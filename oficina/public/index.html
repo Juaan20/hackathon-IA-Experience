@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oficina de agentes · Hackathon</title>
+<style>
+  :root { --fondo:#14121f; --panel:#1f1c30; --borde:#3a3558; --texto:#ece8ff; --suave:#9d97c2; --acento:#ffcc4d; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--fondo); color:var(--texto); font:14px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  header { display:flex; gap:1rem; align-items:center; padding:.8rem 1.2rem; border-bottom:2px solid var(--borde); }
+  h1 { font-size:1.1rem; margin:0; letter-spacing:.05em; }
+  .chip { padding:.15rem .6rem; border:2px solid var(--borde); background:var(--panel); }
+  #fase[data-fase="idea"] { border-color:#7cc4ff; color:#7cc4ff; }
+  #fase[data-fase="codigo"] { border-color:#7dffa8; color:#7dffa8; }
+  #conexion::before { content:"●"; margin-right:.4rem; color:#ff6b6b; }
+  #conexion.ok::before { color:#7dffa8; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:1rem; padding:1rem 1.2rem; }
+  @media (max-width:900px) { main { grid-template-columns:1fr; } }
+  #escena { position:relative; border:2px solid var(--borde); aspect-ratio:16/9; }
+  canvas { display:block; width:100%; height:100%; image-rendering:pixelated; cursor:pointer; }
+  .bocadillo { position:absolute; transform:translate(-50%,-100%); background:#fff; color:#1b1830; padding:.2rem .45rem; font-size:12px; white-space:nowrap; max-width:220px; overflow:hidden; text-overflow:ellipsis; border:2px solid #1b1830; pointer-events:none; }
+  .bocadillo::after { content:""; position:absolute; left:50%; bottom:-7px; border:5px solid transparent; border-top-color:#1b1830; transform:translateX(-50%); }
+  .etiqueta { position:absolute; transform:translateX(-50%); font:inherit; font-size:11px; color:var(--texto); background:#000a; border:0; padding:0 .3rem; cursor:pointer; }
+  .etiqueta:hover, .etiqueta:focus-visible { background:var(--acento); color:#000; outline:none; }
+  aside { background:var(--panel); border:2px solid var(--borde); padding:.8rem; max-height:70vh; overflow:auto; }
+  aside h2 { font-size:.9rem; margin:0 0 .5rem; color:var(--suave); }
+  #log { list-style:none; margin:0; padding:0; }
+  #log li { padding:.25rem 0; border-bottom:1px dashed var(--borde); font-size:12px; }
+  #log time { color:var(--suave); margin-right:.4rem; }
+  dialog { background:var(--panel); color:var(--texto); border:3px solid var(--acento); max-width:min(640px,92vw); padding:1.2rem; }
+  dialog::backdrop { background:rgb(0 0 0 / .6); }
+  dialog h2 { margin:0 0 .3rem; text-transform:capitalize; }
+  #d-mensaje { white-space:pre-wrap; background:var(--fondo); padding:.6rem; max-height:45vh; overflow:auto; }
+  dialog button { font:inherit; background:var(--acento); border:0; padding:.3rem .9rem; cursor:pointer; }
+  .ayuda { color:var(--suave); font-size:12px; padding:0 1.2rem 1rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏢 OFICINA DE AGENTES</h1>
+  <span class="chip" id="fase" data-fase="espera">fase: espera</span>
+  <span class="chip" id="conexion">desconectado</span>
+</header>
+<main>
+  <div id="escena"><canvas id="lienzo" width="320" height="180" aria-label="Oficina pixel-art con los agentes trabajando"></canvas></div>
+  <aside aria-live="polite"><h2>REGISTRO</h2><ul id="log"></ul></aside>
+</main>
+<p class="ayuda">Haz clic en un agente (o en su nombre) para ver su último mensaje. Trabaja con <code>/hackaton</code> en Claude Code y la oficina se mueve sola.</p>
+
+<dialog id="detalle" closedby="any" aria-labelledby="d-nombre">
+  <h2 id="d-nombre"></h2>
+  <p id="d-accion"></p>
+  <h3>Archivos</h3><p id="d-archivos"></p>
+  <h3>Último mensaje</h3><div id="d-mensaje"></div>
+  <form method="dialog"><p><button>Cerrar</button></p></form>
+</dialog>
+
+<script type="module">
+import { AGENTES } from '/estado.js';
+
+const W = 320, H = 180;
+const ctx = document.getElementById('lienzo').getContext('2d');
+const escena = document.getElementById('escena');
+const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Aspecto propio de cada uno: pelo, camiseta y un detalle.
+const ASPECTO = {
+  jefe:         { pelo:'#3b2a1a', ropa:'#2b2b2b', extra:'corbata' },
+  analista:     { pelo:'#1d1d1d', ropa:'#4f8cff', extra:'gafas' },
+  investigador: { pelo:'#a0522d', ropa:'#2fbf71', extra:'gorra' },
+  ideador:      { pelo:'#ffb000', ropa:'#ff5fa2', extra:'bombilla' },
+  arquitecto:   { pelo:'#6b6b6b', ropa:'#9b6bff', extra:'casco' },
+  jurado:       { pelo:'#f4f4f4', ropa:'#1a1a1a', extra:'peluca' },
+  frontend:     { pelo:'#ff7a00', ropa:'#00c2d1', extra:'auriculares' },
+  backend:      { pelo:'#2d1b0e', ropa:'#525a6e', extra:'barba' },
+  tester:       { pelo:'#d94141', ropa:'#ffd23f', extra:'gafas' },
+  pitch:        { pelo:'#f0e0c0', ropa:'#ff6b4a', extra:'lazo' },
+};
+
+// Fila de arriba: fase de idea (5). Fila de abajo: fase de código (4).
+const mesa = (i) => (i < 5 ? { x: 28 + i * 48, y: 66 } : { x: 40 + (i - 5) * 56, y: 126 });
+const MESAS = Object.fromEntries(AGENTES.map((a, i) => [a, mesa(i)]));
+MESAS.jefe = { x: 290, y: 52 };
+const CAFE = { x0: 255, x1: 312, y0: 118, y1: 172 };
+const azar = (a, b) => a + Math.random() * (b - a);
+
+// Muñecos: posición, destino y estado que llega del servidor.
+const munecos = {};
+for (const nombre of ['jefe', ...AGENTES]) {
+  munecos[nombre] = { nombre, x: azar(CAFE.x0, CAFE.x1), y: azar(CAFE.y0, CAFE.y1), dx: 0, dy: 0, estado: 'libre', accion: '', mensaje: '', archivos: [], desde: 0, proximoPaseo: 0 };
+  const b = document.createElement('div'); b.className = 'bocadillo'; b.hidden = true; escena.append(b); munecos[nombre].bocadillo = b;
+  const e = document.createElement('button'); e.className = 'etiqueta'; e.textContent = nombre;
+  e.style.left = `${MESAS[nombre].x / W * 100}%`; e.style.top = `${(MESAS[nombre].y + 12) / H * 100}%`;
+  e.addEventListener('click', () => abrir(nombre)); escena.append(e);
+}
+
+// ---------- dibujo ----------
+function dibujarOficina() {
+  for (let y = 0; y < H; y += 10) for (let x = 0; x < W; x += 10) {
+    ctx.fillStyle = (x + y) % 20 === 0 ? '#2a2540' : '#262138'; ctx.fillRect(x, y, 10, 10);
+  }
+  ctx.fillStyle = '#3d3560'; ctx.fillRect(0, 0, W, 28);           // pared
+  ctx.fillStyle = '#5a4f8a'; ctx.fillRect(0, 26, W, 2);
+  for (const wx of [30, 120, 210]) {                               // ventanas
+    ctx.fillStyle = '#1a1630'; ctx.fillRect(wx, 6, 40, 16);
+    ctx.fillStyle = '#7cc4ff55'; ctx.fillRect(wx + 2, 8, 17, 12); ctx.fillRect(wx + 21, 8, 17, 12);
+  }
+  ctx.fillStyle = '#3a2f2a'; ctx.fillRect(CAFE.x0 - 4, CAFE.y0 - 6, CAFE.x1 - CAFE.x0 + 8, CAFE.y1 - CAFE.y0 + 10); // alfombra café
+  ctx.fillStyle = '#4a3d36'; ctx.fillRect(CAFE.x0 - 2, CAFE.y0 - 4, CAFE.x1 - CAFE.x0 + 4, CAFE.y1 - CAFE.y0 + 6);
+  ctx.fillStyle = '#888'; ctx.fillRect(300, 96, 12, 18); ctx.fillStyle = '#c33'; ctx.fillRect(303, 99, 6, 4);   // cafetera
+  ctx.fillStyle = '#2f8f4f'; ctx.fillRect(6, 150, 10, 10); ctx.fillStyle = '#7a4a2a'; ctx.fillRect(8, 160, 6, 8); // planta
+}
+
+function dibujarMesa({ x, y }, encendida) {
+  ctx.fillStyle = '#8a5a3c'; ctx.fillRect(x - 14, y, 28, 9);
+  ctx.fillStyle = '#6b432c'; ctx.fillRect(x - 14, y + 9, 28, 2);
+  ctx.fillStyle = '#222'; ctx.fillRect(x - 6, y - 7, 12, 8);
+  ctx.fillStyle = encendida ? '#7dffa8' : '#334'; ctx.fillRect(x - 5, y - 6, 10, 6);
+}
+
+function dibujarMuneco(m, t) {
+  const a = ASPECTO[m.nombre];
+  let x = Math.round(m.x), y = Math.round(m.y);
+  const andando = Math.hypot(m.dx, m.dy) > 0.01;
+  if (m.estado === 'terminado' && t - m.desde < 2000 && !sinMovimiento.matches) y -= Math.abs(Math.sin(t / 120)) * 6 | 0;
+  ctx.fillStyle = '#0005'; ctx.fillRect(x - 4, y + 1, 8, 2);                      // sombra
+  const paso = andando && !sinMovimiento.matches ? (Math.floor(t / 150) % 2) : 0;
+  ctx.fillStyle = '#2a2a3a'; ctx.fillRect(x - 3, y - 3, 2, 3 - paso); ctx.fillRect(x + 1, y - 3, 2, 2 + paso); // piernas
+  ctx.fillStyle = a.ropa; ctx.fillRect(x - 4, y - 9, 8, 6);                       // cuerpo
+  const tecleando = m.estado === 'trabajando' && !andando && !sinMovimiento.matches;
+  ctx.fillRect(x - 5, y - 8 + (tecleando && Math.floor(t / 120) % 2 ? 1 : 0), 1, 4); ctx.fillRect(x + 4, y - 8, 1, 4); // brazos
+  ctx.fillStyle = '#f1c27d'; ctx.fillRect(x - 3, y - 14, 6, 5);                   // cara
+  ctx.fillStyle = a.pelo; ctx.fillRect(x - 3, y - 15, 6, 2);                      // pelo
+  ctx.fillStyle = '#000'; ctx.fillRect(x - 2, y - 12, 1, 1); ctx.fillRect(x + 1, y - 12, 1, 1); // ojos
+  switch (a.extra) {
+    case 'gafas': ctx.fillStyle = '#000'; ctx.fillRect(x - 3, y - 12, 6, 1); break;
+    case 'gorra': ctx.fillStyle = '#2fbf71'; ctx.fillRect(x - 3, y - 16, 6, 2); ctx.fillRect(x + 2, y - 15, 3, 1); break;
+    case 'bombilla': if (m.estado === 'trabajando') { ctx.fillStyle = '#ffe14d'; ctx.fillRect(x - 1, y - 20, 3, 3); ctx.fillRect(x, y - 17, 1, 1); } break;
+    case 'casco': ctx.fillStyle = '#ffd23f'; ctx.fillRect(x - 4, y - 16, 8, 2); break;
+    case 'auriculares': ctx.fillStyle = '#222'; ctx.fillRect(x - 4, y - 16, 8, 1); ctx.fillRect(x - 4, y - 13, 1, 2); ctx.fillRect(x + 3, y - 13, 1, 2); break;
+    case 'barba': ctx.fillStyle = a.pelo; ctx.fillRect(x - 3, y - 10, 6, 1); break;
+    case 'lazo': ctx.fillStyle = '#ff4fa0'; ctx.fillRect(x + 2, y - 16, 3, 2); break;
+    case 'corbata': ctx.fillStyle = '#d33'; ctx.fillRect(x, y - 9, 1, 4); break;
+    case 'peluca': ctx.fillStyle = a.pelo; ctx.fillRect(x - 4, y - 15, 1, 5); ctx.fillRect(x + 3, y - 15, 1, 5); ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, y - 9, 2, 2); break;
+  }
+}
+
+// ---------- movimiento ----------
+function actualizar(m, t, dt) {
+  let destino;
+  if (m.estado === 'trabajando') destino = { x: MESAS[m.nombre].x, y: MESAS[m.nombre].y - 1 };
+  else {
+    if (t > m.proximoPaseo) { m.paseo = { x: azar(CAFE.x0, CAFE.x1), y: azar(CAFE.y0, CAFE.y1) }; m.proximoPaseo = t + azar(3000, 8000); }
+    destino = m.paseo ?? m;
+  }
+  const vx = destino.x - m.x, vy = destino.y - m.y, d = Math.hypot(vx, vy);
+  if (sinMovimiento.matches || d < 1) { m.x = destino.x; m.y = destino.y; m.dx = m.dy = 0; return; }
+  const v = Math.min(d, 90 * dt);            // 90 px/s: cruza la oficina en ~3 s
+  m.dx = vx / d * v; m.dy = vy / d * v; m.x += m.dx; m.y += m.dy;
+}
+
+let anterior = performance.now();
+function bucle(t) {
+  const dt = Math.min((t - anterior) / 1000, 1); anterior = t; // hasta 1 s: pestañas ralentizadas siguen a tiempo real
+  dibujarOficina();
+  const lista = Object.values(munecos);
+  lista.forEach((m) => actualizar(m, t, dt));
+  // Mesas y muñecos ordenados por altura para que se tapen bien.
+  const capas = [
+    ...Object.entries(MESAS).map(([n, p]) => ({ y: p.y + 0.5, pintar: () => dibujarMesa(p, munecos[n].estado === 'trabajando') })),
+    ...lista.map((m) => ({ y: m.y, pintar: () => dibujarMuneco(m, t) })),
+  ].sort((a, b) => a.y - b.y);
+  capas.forEach((c) => c.pintar());
+  for (const m of lista) {
+    const ver = m.accion && m.estado !== 'libre' && !(m.estado === 'terminado' && t - m.desde > 4000);
+    m.bocadillo.hidden = !ver;
+    if (ver) {
+      const b = m.bocadillo, ancho = escena.clientWidth, mitad = b.offsetWidth / 2;
+      b.textContent = m.accion;
+      b.style.left = `${Math.min(Math.max(m.x / W * ancho, mitad), ancho - mitad)}px`; // que no se salga por los lados
+      b.style.top = `${(m.y - 18) / H * 100}%`;
+    }
+  }
+  requestAnimationFrame(bucle);
+}
+requestAnimationFrame(bucle);
+
+// ---------- datos en directo ----------
+function aplicar(s) {
+  const nuevos = { jefe: s.jefe, ...s.agentes };
+  for (const [n, d] of Object.entries(nuevos)) {
+    const m = munecos[n];
+    if (d.estado !== m.estado) m.desde = performance.now();
+    Object.assign(m, { estado: d.estado, accion: d.accion, mensaje: d.mensaje ?? '', archivos: d.archivos ?? [] });
+  }
+  const fase = document.getElementById('fase');
+  fase.dataset.fase = s.fase; fase.textContent = `fase: ${s.fase === 'codigo' ? 'código' : s.fase}`;
+  document.getElementById('log').replaceChildren(...s.log.toReversed().map(({ hora, texto }) => {
+    const li = document.createElement('li'); const tm = document.createElement('time');
+    tm.textContent = hora; li.append(tm, texto); return li;
+  }));
+}
+
+const conexion = document.getElementById('conexion');
+const fuente = new EventSource('/eventos');   // se reconecta sola si el servidor se reinicia
+fuente.onopen = () => { conexion.classList.add('ok'); conexion.textContent = 'conectado'; };
+fuente.onerror = () => { conexion.classList.remove('ok'); conexion.textContent = 'desconectado'; };
+fuente.onmessage = (e) => aplicar(JSON.parse(e.data));
+
+// ---------- panel de detalle ----------
+const dialogo = document.getElementById('detalle');
+function abrir(nombre) {
+  const m = munecos[nombre];
+  document.getElementById('d-nombre').textContent = nombre;
+  document.getElementById('d-accion').textContent = `Estado: ${m.estado}${m.accion ? ' · ' + m.accion : ''}`;
+  document.getElementById('d-archivos').textContent = m.archivos.length ? m.archivos.join(', ') : '—';
+  document.getElementById('d-mensaje').textContent = m.mensaje || 'Todavía no ha dicho nada.';
+  dialogo.showModal();
+}
+document.getElementById('lienzo').addEventListener('click', (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  const cerca = Object.values(munecos).find((m) => Math.abs(m.x - x) < 6 && y > m.y - 16 && y < m.y + 2);
+  if (cerca) abrir(cerca.nombre);
+});
+// Safari aún no soporta closedby="any": cerrar al pulsar fuera.
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  dialogo.addEventListener('click', (e) => {
+    if (e.target !== dialogo) return;
+    const r = dialogo.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialogo.close();
+  });
+}
+</script>
+</body>
+</html>

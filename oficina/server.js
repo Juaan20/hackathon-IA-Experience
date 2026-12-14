@@ -44,6 +44,7 @@ createServer(async (req, res) => {
 
     if (req.method === 'POST' && req.url === '/evento') {
       let cuerpo = '';
+      req.setEncoding('utf8'); // decodifica bien aunque una ñ o un emoji quede partido entre dos trozos
       for await (const trozo of req) {
         cuerpo += trozo;
         if (cuerpo.length > LIMITE) { res.writeHead(413).end(); return; }

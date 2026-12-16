@@ -1,14 +1,15 @@
 // Sección 5: platos, 56 días de histórico y 11 pedidos de hoy. Sin números aleatorios en las ventas.
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { db, enTransaccion, leerPlatos, MESAS } from './db.js';
+import { clavePersonal, contrasenaDemo, hashear } from './cuenta.js';
+import { db, DEMO, enTransaccion, leerPlatos, MESAS } from './db.js';
 import { decidir } from './decidir.js';
 import { analizarNota } from './notas.js';
 
-const E = 'entrantes';
-const P = 'principales';
-const D = 'postres';
-const B = 'bebidas';
+// Categorías de la demo con id fijo (plan 7.3: Principales es la 2). Un registro nuevo crea las mismas, sin id fijo.
+export const CATEGORIAS_INICIALES = ['Entrantes', 'Principales', 'Postres', 'Bebidas'];
+const [E, P, D, B] = [1, 2, 3, 4];
+export const EMAIL_DEMO = 'demo@lacomanda.test';
 const ing = (nombre, ...alergenos) => ({ nombre, alergenos });
 
 // [id, nombre, categoría, precio, coste, base, formas cortas, descripción, ingredientes, trazas]
@@ -52,16 +53,38 @@ const PLATOS = [
 ];
 const SIN_REVISAR = 14;
 
+// Los platos del seed tienen dibujo propio; los del editor, la imagen genérica (decisión 17).
+const CON_DIBUJO = new Set(PLATOS.map(([id]) => id));
+export const imagenDe = (plato) =>
+  plato.restaurante_id === DEMO && CON_DIBUJO.has(plato.id) ? `/platos/${plato.id}.svg` : '/platos/generico.svg';
+
 const FACTOR_DIA = [1.2, 0.7, 0.8, 0.9, 1, 1.3, 1.5]; // de domingo a sábado
 const VARIACION = [0.9, 1, 1.1];
 const fechaMadrid = (f) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(f);
 
+// El restaurante y la cuenta de la demo se crean una vez; reiniciar no los toca (salvo las claves, que se renuevan).
+function sembrarRestaurante(ahora) {
+  db.prepare(
+    `INSERT INTO restaurantes (id, nombre, mesas, clave_cocina_hash, creado_en) VALUES (?, 'La Comanda', ?, ?, ?)
+     ON CONFLICT (id) DO UPDATE SET clave_cocina_hash = excluded.clave_cocina_hash`,
+  ).run(DEMO, MESAS, hashear(clavePersonal()), ahora.toISOString());
+  db.prepare(
+    `INSERT INTO duenos (email, password_hash, restaurante_id, creado_en) VALUES (?, ?, ?, ?)
+     ON CONFLICT (email) DO UPDATE SET password_hash = excluded.password_hash`,
+  ).run(EMAIL_DEMO, hashear(contrasenaDemo()), DEMO, ahora.toISOString());
+  const categoria = db.prepare('INSERT INTO categorias (id, restaurante_id, nombre, orden) VALUES (?, ?, ?, ?)');
+  CATEGORIAS_INICIALES.forEach((nombre, i) => categoria.run(i + 1, DEMO, nombre, i + 1));
+}
+
 function sembrarPlatos() {
-  const plato = db.prepare('INSERT INTO platos VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+  const plato = db.prepare(
+    `INSERT INTO platos (id, restaurante_id, categoria_id, nombre, alias, descripcion, precio_centimos, coste_centimos, trazas, ficha_revisada)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
   const ingrediente = db.prepare('INSERT INTO ingredientes (plato_id, nombre, alergenos) VALUES (?, ?, ?)');
   for (const [id, nombre, categoria, precio, coste, , cortas, descripcion, ingredientes, trazas] of PLATOS) {
     const alias = [nombre.toLowerCase(), ...cortas];
-    plato.run(id, nombre, JSON.stringify(alias), categoria, descripcion, precio, coste, JSON.stringify(trazas), Number(id !== SIN_REVISAR));
+    plato.run(id, DEMO, categoria, nombre, JSON.stringify(alias), descripcion, precio, coste, JSON.stringify(trazas), Number(id !== SIN_REVISAR));
     for (const i of ingredientes) ingrediente.run(id, i.nombre, JSON.stringify(i.alergenos));
   }
 }
@@ -69,7 +92,8 @@ function sembrarPlatos() {
 function crearInsertor() {
   const platos = new Map(leerPlatos().map((p) => [p.id, p]));
   const pedido = db.prepare(
-    "INSERT INTO pedidos (codigo, mesa, estado, alergenos_marcados, requiere_aviso, modo, creado_en, enviado_en, fecha) VALUES (?, ?, ?, '[]', ?, 'diccionario', ?, ?, ?)",
+    `INSERT INTO pedidos (restaurante_id, codigo, mesa, estado, alergenos_marcados, requiere_aviso, modo, creado_en, enviado_en, fecha)
+     VALUES ('${DEMO}', ?, ?, ?, '[]', ?, 'diccionario', ?, ?, ?)`,
   );
   const linea = db.prepare(
     'INSERT INTO lineas (pedido_numero, plato_id, cantidad, precio_centimos, coste_centimos, nota, analisis) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -133,11 +157,16 @@ const HOY = [
   [11, 'recibido', 4, [[10, 1]]],
 ];
 
-// Borra todo y vuelve a crear el seed. "ahora" se recibe para poder probarlo.
+// Borra los datos del restaurante demo y vuelve a crear su seed; los demás restaurantes no se tocan.
+// "ahora" se recibe para poder probarlo.
 export function sembrar(ahora = new Date()) {
   const hoy = fechaMadrid(ahora);
   enTransaccion(() => {
-    for (const tabla of ['lineas', 'pedidos', 'ingredientes', 'platos']) db.exec(`DELETE FROM ${tabla}`);
+    const deDemo = `IN (SELECT numero FROM pedidos WHERE restaurante_id = '${DEMO}')`;
+    db.exec(`DELETE FROM lineas WHERE pedido_numero ${deDemo}`);
+    db.exec(`DELETE FROM ingredientes WHERE plato_id IN (SELECT id FROM platos WHERE restaurante_id = '${DEMO}')`);
+    for (const tabla of ['pedidos', 'platos', 'categorias']) db.exec(`DELETE FROM ${tabla} WHERE restaurante_id = '${DEMO}'`);
+    sembrarRestaurante(ahora);
     sembrarPlatos();
     const insertar = crearInsertor();
     sembrarHistorico(insertar, hoy);
@@ -149,7 +178,7 @@ export function sembrar(ahora = new Date()) {
 }
 
 export function sembrarSiVacio(ahora) {
-  if (!db.prepare('SELECT 1 FROM platos LIMIT 1').get()) sembrar(ahora);
+  if (!db.prepare('SELECT 1 FROM platos WHERE restaurante_id = ? LIMIT 1').get(DEMO)) sembrar(ahora);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) sembrar();

@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { CODIGOS, NOMBRE } from './alergenos.js';
 import { ErrorApi, cuerpoObjeto, datosNoValidos } from './app.js';
-import { db, enTransaccion, leerPlatos, MESAS } from './db.js';
+import { db, DEMO, enTransaccion, leerPlatos, MESAS } from './db.js';
 import { activosDe, decidir, necesitaRevisar } from './decidir.js';
 import { analizarNota } from './notas.js';
 import { completarConIA } from './notasIA.js';
@@ -96,9 +96,9 @@ export async function crearPedido(cuerpo, ahora = new Date(), { usarIA = true } 
     db.prepare("DELETE FROM pedidos WHERE estado = 'borrador' AND creado_en < ?").run(haceUnaHora);
     const { lastInsertRowid } = db
       .prepare(
-        "INSERT INTO pedidos (codigo, mesa, estado, alergenos_marcados, requiere_aviso, modo, creado_en) VALUES (?, ?, 'borrador', ?, ?, ?, ?)",
+        "INSERT INTO pedidos (restaurante_id, codigo, mesa, estado, alergenos_marcados, requiere_aviso, modo, creado_en) VALUES (?, ?, ?, 'borrador', ?, ?, ?, ?)",
       )
-      .run(codigo, mesa, JSON.stringify(marcados), Number(decision.requiere_aviso), modo, ahora.toISOString());
+      .run(DEMO, codigo, mesa, JSON.stringify(marcados), Number(decision.requiere_aviso), modo, ahora.toISOString());
     const insertar = db.prepare(
       'INSERT INTO lineas (pedido_numero, plato_id, cantidad, precio_centimos, coste_centimos, nota, analisis) VALUES (?, ?, ?, ?, ?, ?, ?)',
     );

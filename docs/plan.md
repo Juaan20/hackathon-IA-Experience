@@ -127,8 +127,8 @@ Una mesa fuera de 1-15 muestra "Esta mesa no existe. Pide ayuda al personal".
 
 - **Cabecera**: "Mesa 4", botón "Mis alergias" con las marcadas siempre a la vista y etiqueta "Modo sin IA" si toca.
 - **HojaAlergias**: los 14 alérgenos como casillas. Se aplican a toda la ronda.
-- **ListaPlatos**: por categoría; nombre, precio y alérgenos. Ficha sin revisar: "No consta, pregunta en cocina". Ficha revisada sin alérgenos: "La ficha no indica ninguno de los 14".
-- **HojaPlato**: ingredientes, alérgenos, trazas, cantidad, nota (200 caracteres) y "Añadir". Frase fija: "Consulta al personal si tienes alguna alergia".
+- **ListaPlatos**: por categoría; dibujo, nombre, precio y alérgenos. Ficha sin revisar: "No consta, pregunta en cocina". Ficha revisada sin alérgenos: "La ficha no indica ninguno de los 14".
+- **HojaPlato**: dibujo, ingredientes, alérgenos, trazas, cantidad, nota (200 caracteres) y "Añadir". Frase fija: "Consulta al personal si tienes alguna alergia".
 - **BarraPedido**: número de platos, total y "Revisar pedido".
 - **Revision**: el boceto de abajo.
 - **EstadoPedido**: una tarjeta por ronda de este móvil (tabla siguiente).
@@ -842,6 +842,7 @@ backend/
 frontend/
   package.json            react-router; lucide-react si lo pide docs/diseno.md
   vite.config.js          tailwindcss(), proxy /api → http://localhost:3001
+  public/platos/          {id}.svg, copiados de docs/platos/ (ver docs/diseno.md)
   src/
     main.jsx  App.jsx  index.css
     api.js                todas las llamadas; USAR_MOCK = false al terminar

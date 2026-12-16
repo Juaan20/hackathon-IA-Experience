@@ -17,7 +17,7 @@
 
 ## 2. Qué tiene que verse en la demo (3 min)
 
-**Preparación:** `/mesa/4` en ventana estrecha junto a `/cocina`; clave puesta en `/cocina` y en otra pestaña con `/panel` (se guarda por pestaña, no cerrarlas); "Reiniciar demo"; "Mis alergias" vacía en mesas 4 y 5. Solo con clave de IA: `/mesa/5` y `/mesa/5?ia=no` con el Arroz y la nota `a mi hija los bichos con pinzas la mandan al hospital`, parado antes de "Revisar pedido".
+**Preparación:** `/mesa/4` en ventana estrecha junto a `/cocina`; clave puesta en `/cocina` y en otra pestaña con `/panel` (se guarda por pestaña, no cerrarlas); "Reiniciar demo"; "Mis alergias" vacía en mesas 4 y 5. Solo con clave de IA: `/mesa/5` y `/mesa/5?ia=no` con el Arroz y la nota `a mi hija los bichos con pinzas y antenas la mandan al hospital`, parado antes de "Revisar pedido".
 
 | Tiempo | Qué se hace | Qué tiene que verse |
 |---|---|---|
@@ -197,7 +197,7 @@ Contrato completo y JSON de ejemplo: **`plan.md`, sección 7**. Resumen:
 | PATCH `/api/cocina/pedidos/:codigo` | Sí | `{estado}` (`preparando`, `listo`, `servido`, `anulado`) | Pedido. 409 `aviso_sin_ver`, `transicion_no_valida` |
 | POST `/api/demo/reiniciar` | Sí | `{"confirmar": true}` | `{ok: true}` |
 | GET `/api/panel?dia_semana=&orden=` *(etapa 2)* | Sí | — | `{hoy, rentabilidad}` |
-| POST `/api/panel/chat` *(etapa 3)* | Sí | `{pregunta}` | `{respuesta, consulta, platos, modo}` |
+| POST `/api/panel/chat` *(etapa 3)* | Sí | `{pregunta, sin_ia?}` | `{respuesta, consulta, platos, modo}` |
 | GET `/api/panel/prevision?fecha=` *(etapa 4)* | Sí | — | `{fecha, dia_semana, fechas_usadas, platos}` |
 
 **Objeto Pedido** (igual en todas las rutas): `codigo`, `numero`, `mesa`, `estado`, `creado_en`, `enviado_en`, `aviso_visto_en`, `requiere_aviso`, `modo`, `total_centimos`, `alergenos_marcados`, `alergenos_activos` y `lineas[]` con `id`, `plato_id`, `nombre`, `cantidad`, `precio_centimos`, `nota`, `modificaciones[]`, `detecciones[{alergeno, origen, texto, inicio, fin, corregida}]`, `sin_entender`, `revisar` y `avisos[{tipo, alergeno, ingredientes, mensaje}]`.

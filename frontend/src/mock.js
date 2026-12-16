@@ -2,6 +2,8 @@
 // Los pedidos viven en localStorage para que /mesa/4 y /cocina compartan estado entre pestañas.
 // El análisis de notas es una simulación pequeña: el de verdad está en backend/src/notas.js.
 
+import { DIAS, euros, hoyEnMadrid, sumarDias, unidades as textoUnidades } from './formato.js'
+
 const GUARDADO = 'comanda:mock'
 const CLAVE = 'cocina-local'
 const MESAS = 15
@@ -161,16 +163,24 @@ function nuevoPedido(base, { mesa, alergenos_marcados, lineas }, extra) {
   return pedido
 }
 
-// Solo los tres pedidos activos de hoy: el histórico y los servidos no se ven en la etapa 1.
+// Los 11 pedidos de hoy: 8 servidos, que solo se ven en el panel, y 3 activos. El histórico no se guarda.
 function sembrar() {
-  const base = { fecha: hoy(), siguiente: 1841, pedidos: [] }
-  for (const [mesa, plato_id, cantidad, nota, estado, minutos] of [
-    [2, 19, 2, '', 'listo', 18],
-    [7, 9, 1, 'poco hecho', 'preparando', 12],
-    [11, 10, 1, '', 'recibido', 4],
+  const base = { fecha: hoy(), siguiente: 1833, pedidos: [] }
+  for (const [mesa, platos, nota, estado, minutos] of [
+    [1, [[9, 2], [20, 2]], '', 'servido', 110],
+    [5, [[1, 1], [8, 1], [18, 1]], '', 'servido', 100],
+    [12, [[10, 2], [19, 2]], '', 'servido', 90],
+    [3, [[3, 1], [11, 2]], '', 'servido', 80],
+    [9, [[4, 1], [12, 1], [19, 1]], '', 'servido', 70],
+    [14, [[2, 1], [7, 2], [20, 2]], '', 'servido', 60],
+    [6, [[13, 2], [15, 1]], '', 'servido', 50],
+    [8, [[1, 1], [9, 1], [20, 1]], '', 'servido', 40],
+    [2, [[19, 2]], '', 'listo', 18],
+    [7, [[9, 1]], 'poco hecho', 'preparando', 12],
+    [11, [[10, 1]], '', 'recibido', 4],
   ]) {
     const momento = new Date(Date.now() - minutos * 60_000).toISOString()
-    nuevoPedido(base, { mesa, alergenos_marcados: [], lineas: [{ plato_id, cantidad, nota }] }, { estado, creado_en: momento, enviado_en: momento })
+    nuevoPedido(base, { mesa, alergenos_marcados: [], lineas: platos.map(([plato_id, cantidad]) => ({ plato_id, cantidad, nota })) }, { estado, creado_en: momento, enviado_en: momento })
   }
   return base
 }
@@ -283,11 +293,102 @@ function responderAsistente({ pregunta, plato_id }) {
   return contesta('no_consta', 'No consta, pregunta en cocina.')
 }
 
+// --- Panel ---
+// "Hoy" sale de los pedidos guardados. Rentabilidad, chatbot y previsión son una SIMULACIÓN:
+// un histórico fijo que no cambia con los pedidos. Las cuentas de verdad las hace el backend.
+
+// Por id de plato, del seed de plan.md: coste en céntimos y unidades de un día normal.
+const COSTES = [240, 210, 160, 430, 620, 410, 420, 710, 980, 460, 310, 360, 170, 190, 180, 120, 80, 40, 70, 130]
+const BASES = [12, 8, 5, 7, 6, 5, 7, 6, 10, 10, 5, 7, 9, 4, 5, 4, 3, 25, 30, 12]
+const FACTOR_DIA = [1.2, 0.7, 0.8, 0.9, 1, 1.3, 1.5] // de domingo a sábado
+
+const sinIva = (centimos) => Math.round(centimos / 1.1)
+const margenUnidad = (id, precio) => sinIva(precio) - COSTES[id - 1]
+const vendidasAlDia = (id, dia) => Math.round(BASES[id - 1] * FACTOR_DIA[dia] * (id === 7 && dia === 2 ? 2 : 1))
+
+function ventasDeHoy(base) {
+  const sumar = (lineas, valor) => lineas.reduce((suma, l) => suma + l.cantidad * valor(l), 0)
+  const margen = (lineas) => sumar(lineas, (l) => margenUnidad(l.plato_id, l.precio_centimos))
+  const pedidos = base.pedidos
+    .filter((p) => !['borrador', 'anulado'].includes(p.estado))
+    .sort((a, b) => b.enviado_en.localeCompare(a.enviado_en) || b.numero - a.numero)
+  const lineas = pedidos.flatMap((p) => p.lineas)
+  return {
+    fecha: base.fecha,
+    pedidos: pedidos.length,
+    ventas_centimos: sumar(lineas, (l) => sinIva(l.precio_centimos)),
+    margen_centimos: margen(lineas),
+    ultimas: pedidos.slice(0, 5).map((p) => ({
+      numero: p.numero, mesa: p.mesa, enviado_en: p.enviado_en,
+      resumen: p.lineas.map((l) => l.nombre + (l.cantidad > 1 ? ` x${l.cantidad}` : '')).join(', '),
+      margen_centimos: margen(p.lineas),
+    })),
+  }
+}
+
+function rentabilidad(dia_semana, orden) {
+  const campo = { margen_total: 'margen_total_centimos', margen_unidad: 'margen_unidad_centimos', unidades: 'unidades' }[orden]
+  if (!campo || (dia_semana !== null && !DIAS[dia_semana])) throw noValidos()
+  const dias = dia_semana === null ? [0, 1, 2, 3, 4, 5, 6] : [dia_semana]
+  const platos = PLATOS.map(({ publico: { id, nombre, precio_centimos } }) => {
+    const unidades = 4 * dias.reduce((suma, dia) => suma + vendidasAlDia(id, dia), 0)
+    const margen = margenUnidad(id, precio_centimos)
+    return {
+      plato_id: id, nombre, unidades, ventas_centimos: unidades * sinIva(precio_centimos),
+      margen_unidad_centimos: margen, margen_total_centimos: unidades * margen,
+    }
+  })
+  const hasta = hoyEnMadrid()
+  return { desde: sumarDias(hasta, -27), hasta, dia_semana, orden, platos: platos.sort((a, b) => b[campo] - a[campo]) }
+}
+
+// Aquí no hay IA: `modo` es siempre "diccionario".
+function responderChat({ pregunta }) {
+  if (!entero(pregunta?.trim().length, 300)) throw noValidos()
+  const texto = normalizar(pregunta)
+  const dia = DIAS.findIndex((d) => texto.includes(normalizar(d).replace(/(sabado|domingo)s/, '$1')))
+  const orden = /por unidad/.test(texto) ? 'margen_unidad' : /vend/.test(texto) ? 'unidades' : /rentable|margen/.test(texto) ? 'margen_total' : null
+  if (!orden) {
+    return {
+      respuesta: 'Puedo decirte qué platos dejan más margen o se venden más, en general o un día de la semana.',
+      consulta: null, platos: [], modo: 'diccionario',
+    }
+  }
+  const dia_semana = dia < 0 ? null : dia
+  const platos = rentabilidad(dia_semana, orden).platos.slice(0, 3)
+  const [{ nombre: plato, unidades, margen_total_centimos, margen_unidad_centimos }] = platos
+  const cuando = dia_semana === null ? 'En los últimos 28 días' : `Los ${DIAS[dia]} de los últimos 28 días`
+  const frase = {
+    margen_total: `el plato con más margen total es ${plato}: ${euros(margen_total_centimos)} con ${textoUnidades(unidades)}.`,
+    margen_unidad: `el plato con más margen por unidad es ${plato}: ${euros(margen_unidad_centimos)} por unidad y ${textoUnidades(unidades)}.`,
+    unidades: `el plato más vendido es ${plato}: ${textoUnidades(unidades)} y ${euros(margen_total_centimos)} de margen total.`,
+  }[orden]
+  return { respuesta: `${cuando}, ${frase}`, consulta: { dia_semana, orden }, platos, modo: 'diccionario' }
+}
+
+function prevision(fecha) {
+  const hoyMadrid = hoyEnMadrid()
+  if (![0, 1, 2, 3, 4, 5, 6].some((dias) => sumarDias(hoyMadrid, dias) === fecha)) throw noValidos()
+  const dia_semana = new Date(fecha).getUTCDay()
+  const platos = PLATOS.map(({ publico: { id, nombre } }) => {
+    const unidades = [0.9, 1, 1.1, 1].map((variacion) => Math.round(vendidasAlDia(id, dia_semana) * variacion))
+    const media = unidades.reduce((a, b) => a + b) / 4
+    return { plato_id: id, nombre, unidades, media, preparar: Math.ceil(media) }
+  })
+  return {
+    fecha, dia_semana,
+    fechas_usadas: [7, 14, 21, 28].map((dias) => sumarDias(fecha, -dias)),
+    platos: platos.sort((a, b) => b.preparar - a.preparar),
+  }
+}
+
 // --- Rutas ---
 
 function atender(base, metodo, ruta, cuerpo, clave) {
-  const [zona, a, b, c] = ruta.slice(1).split('/')
-  if (['cocina', 'demo'].includes(zona) && clave !== CLAVE) throw fallo(401, 'clave_incorrecta', 'La clave no es correcta.')
+  const [camino, consulta] = ruta.split('?')
+  const parametros = new URLSearchParams(consulta)
+  const [zona, a, b, c] = camino.slice(1).split('/')
+  if (['cocina', 'demo', 'panel'].includes(zona) && clave !== CLAVE) throw fallo(401, 'clave_incorrecta', 'La clave no es correcta.')
   switch (`${metodo} ${zona}`) {
     case 'GET carta':
       return { restaurante: 'La Comanda', mesas: MESAS, alergenos: ALERGENOS, platos: PLATOS.map((p) => p.publico) }
@@ -306,6 +407,14 @@ function atender(base, metodo, ruta, cuerpo, clave) {
       break
     case 'PATCH cocina':
       return cambiarEstado(base, b, cuerpo.estado)
+    case 'GET panel': {
+      if (a === 'prevision') return prevision(parametros.get('fecha') ?? sumarDias(hoyEnMadrid(), 1))
+      const dia = parametros.get('dia_semana')
+      return { hoy: ventasDeHoy(base), rentabilidad: rentabilidad(dia === null ? null : Number(dia), parametros.get('orden') ?? 'margen_total') }
+    }
+    case 'POST panel':
+      if (a === 'chat') return responderChat(cuerpo)
+      break
     case 'POST demo':
       if (cuerpo?.confirmar !== true) throw noValidos()
       Object.assign(base, sembrar())

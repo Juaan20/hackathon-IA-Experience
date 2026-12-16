@@ -86,8 +86,8 @@ Pocas: la demo es la protagonista. Se proyectan solo antes y después de la demo
 
 ## 6. Pendiente de confirmar cuando el código exista
 
-- [ ] **Clave de Groq:** ¿la hay? Decide qué variante de la escena 2:00 se dice y si la diapositiva 5 puede hablar de la IA "en acción".
-- [ ] **Frase de los "bichos con pinzas":** 10 aciertos de 10 con el modelo real. Si falla una, otra frase y actualizar el guion.
+- [x] **Clave de Groq:** sí, probada el 16/12 con `openai/gpt-oss-20b` (plan gratis: 100 peticiones/día y 8.000 tokens/min). Decide qué variante de la escena 2:00 se dice y si la diapositiva 5 puede hablar de la IA "en acción".
+- [x] **Frase de los "bichos con pinzas":** 20/20 con el modelo real el 16/12 usando `…con pinzas y antenas…`. Si falla una en el ensayo, otra frase y actualizar el guion.
 - [ ] **Textos exactos en pantalla:** "Lo ha entendido la IA", "Modo sin IA", "Cocina te pide que elijas otro plato…", "Alergias declaradas: …". El guion los cita: que coincidan con el front.
 - [ ] **Margen del pollo en el panel:** que salga "+7,31 €" y la mesa 4 la primera en "Hoy".
 - [ ] **Chatbot (etapa 3):** ¿se ha construido? Si se recorta, quitarlo de la diapositiva 6 y de las respuestas. Si existe, confirmar las cifras reales de la respuesta del martes (el plan espera 44 unidades y 415,36 € con el seed; no decirlas hasta verlas en pantalla).

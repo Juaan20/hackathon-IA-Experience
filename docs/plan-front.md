@@ -17,7 +17,7 @@
 
 ## 2. Qué tiene que verse en la demo (3 min)
 
-**Preparación:** `/mesa/4` en ventana estrecha junto a `/cocina`; clave puesta en `/cocina` y en otra pestaña con `/panel` (se guarda por pestaña, no cerrarlas); "Reiniciar demo"; "Mis alergias" vacía en mesas 4 y 5. Solo con clave de IA: `/mesa/5` y `/mesa/5?ia=no` con el Arroz y la nota `a mi hija los bichos con pinzas la mandan al hospital`, parado antes de "Revisar pedido".
+**Preparación:** `/mesa/4` en ventana estrecha junto a `/cocina`; clave puesta en `/cocina` y en otra pestaña con `/panel` (se guarda por pestaña, no cerrarlas); "Reiniciar demo"; "Mis alergias" vacía en mesas 4 y 5. Solo con clave de IA: `/mesa/5` y `/mesa/5?ia=no` con el Arroz y la nota `a mi hija los bichos con pinzas y antenas la mandan al hospital`, parado antes de "Revisar pedido".
 
 | Tiempo | Qué se hace | Qué tiene que verse |
 |---|---|---|

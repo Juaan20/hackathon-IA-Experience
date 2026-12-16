@@ -1,0 +1,22 @@
+import { Router } from 'express';
+import { ErrorApi, cuerpoObjeto, datosNoValidos } from '../app.js';
+import { responder } from '../asistente.js';
+import { db } from '../db.js';
+
+const router = Router();
+
+router.post('/asistente', async (req, res) => {
+  const { pregunta, plato_id = null, sin_ia = false } = cuerpoObjeto(req.body);
+  if (typeof pregunta !== 'string' || !pregunta.trim() || pregunta.length > 300) {
+    throw datosNoValidos('La pregunta debe tener de 1 a 300 caracteres.');
+  }
+  if (typeof sin_ia !== 'boolean' || (plato_id !== null && !Number.isInteger(plato_id))) {
+    throw datosNoValidos('Los datos de la pregunta no son válidos.');
+  }
+  if (plato_id !== null && !db.prepare('SELECT 1 FROM platos WHERE id = ?').get(plato_id)) {
+    throw new ErrorApi(404, 'plato_no_existe', 'Ese plato no está en la carta.');
+  }
+  res.json(await responder({ pregunta, plato_id, sin_ia }));
+});
+
+export default router;

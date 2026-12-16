@@ -1,0 +1,72 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, test, vi } from 'vitest'
+import { preguntarAsistente } from '../../api.js'
+import Asistente from './Asistente.jsx'
+
+vi.mock('../../api.js')
+
+// JSON de docs/plan.md 7.3
+const RESPUESTA = {
+  tipo: 'alergenos',
+  respuesta: 'Arroz meloso de setas. La ficha indica crustáceos: fumet de gamba. La ficha no indica moluscos. Confírmalo con el personal.',
+  plato_id: 7,
+  alergenos: ['crustaceos', 'moluscos'],
+  modo: 'diccionario',
+}
+const NO_CONSTA = {
+  tipo: 'no_consta', respuesta: 'No consta, pregunta en cocina.', plato_id: 14, alergenos: ['cacahuetes', 'frutos_cascara'], modo: 'diccionario',
+}
+const preguntar = () => screen.getByRole('button', { name: 'Preguntar' })
+
+test.each([
+  ['¿El arroz meloso de setas lleva marisco?', RESPUESTA],
+  ['¿La tarta del día lleva frutos secos?', NO_CONSTA],
+  ['¿Qué platos llevan sésamo?', RESPUESTA],
+])('el ejemplo "%s" pregunta al pulsarlo y pinta la respuesta', async (ejemplo, respuesta) => {
+  preguntarAsistente.mockResolvedValue(respuesta)
+  render(<Asistente />)
+  await userEvent.click(screen.getByRole('button', { name: ejemplo }))
+  expect(preguntarAsistente).toHaveBeenCalledExactlyOnceWith({ pregunta: ejemplo, sin_ia: false })
+  expect(await screen.findByText(respuesta.respuesta)).toBeVisible()
+})
+
+test.each([
+  ['Con IA', 'ia', false],
+  ['Sin IA', 'diccionario', true],
+])('muestra "%s" según el modo de la respuesta y manda sin_ia', async (etiqueta, modo, sinIA) => {
+  preguntarAsistente.mockResolvedValue({ ...RESPUESTA, modo })
+  render(<Asistente sinIA={sinIA} />)
+  await userEvent.type(screen.getByLabelText('Tu pregunta'), ' ¿Lleva leche? {Enter}')
+  expect(preguntarAsistente).toHaveBeenCalledExactlyOnceWith({ pregunta: '¿Lleva leche?', sin_ia: sinIA })
+  expect(await screen.findByText(etiqueta)).toBeVisible()
+})
+
+test('los botones se desactivan mientras espera', async () => {
+  const { promise, resolve } = Promise.withResolvers()
+  preguntarAsistente.mockReturnValue(promise)
+  render(<Asistente />)
+  await userEvent.type(screen.getByLabelText('Tu pregunta'), '¿Lleva leche?')
+  await userEvent.click(preguntar())
+  for (const boton of screen.getAllByRole('button')) expect(boton).toBeDisabled()
+
+  resolve(RESPUESTA)
+  await screen.findByText(RESPUESTA.respuesta)
+  expect(preguntar()).toBeEnabled()
+})
+
+test.each([
+  ['de la API: su texto', Object.assign(new Error('La pregunta no es válida.'), { status: 400, codigo: 'datos_no_validos' }), 'La pregunta no es válida.'],
+  ['de red: un texto propio', new TypeError('Failed to fetch'), 'No se ha podido consultar. Inténtalo de nuevo.'],
+])('error %s, y se puede volver a preguntar', async (_, error, texto) => {
+  preguntarAsistente.mockRejectedValue(error)
+  render(<Asistente />)
+  await userEvent.type(screen.getByLabelText('Tu pregunta'), '¿Lleva leche?{Enter}')
+  expect(await screen.findByRole('alert')).toHaveTextContent(texto)
+  expect(preguntar()).toBeEnabled()
+})
+
+test('la pregunta no pasa de 300 caracteres', () => {
+  render(<Asistente />)
+  expect(screen.getByLabelText('Tu pregunta')).toHaveAttribute('maxlength', '300')
+})

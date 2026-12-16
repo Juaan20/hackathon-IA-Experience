@@ -1,0 +1,770 @@
+<!doctype html><html lang=es><meta charset=utf-8><link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Gochi+Hand&display=swap"><title>Muestra de diseño</title><style>/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
+@layer properties;
+@layer theme, base, components, utilities;
+@layer theme {
+  :root, :host {
+    --font-sans: "Archivo", "Arial", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+      "Courier New", monospace;
+    --color-white: #fff;
+    --spacing: 0.25rem;
+    --text-base: 1rem;
+    --text-base--line-height: calc(1.5 / 1);
+    --text-lg: 1.125rem;
+    --text-lg--line-height: calc(1.75 / 1.125);
+    --text-xl: 1.25rem;
+    --text-xl--line-height: calc(1.75 / 1.25);
+    --text-2xl: 1.5rem;
+    --text-2xl--line-height: calc(2 / 1.5);
+    --text-4xl: 2.25rem;
+    --text-4xl--line-height: calc(2.5 / 2.25);
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --leading-tight: 1.25;
+    --leading-snug: 1.375;
+    --radius-md: 0.375rem;
+    --radius-lg: 0.5rem;
+    --animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    --default-font-family: var(--font-sans);
+    --default-mono-font-family: var(--font-mono);
+    --color-boli: #1f3fbf;
+    --color-boli-fuerte: #17309a;
+    --color-boli-claro: #dde5ff;
+    --color-barra: #e4e9ee;
+    --color-papel: #ffffff;
+    --color-linea: #b9c3d0;
+    --color-control: #6b7a93;
+    --color-tinta: #16213d;
+    --color-tinta-suave: #4d5a78;
+    --color-revisar: #ffe08a;
+    --color-revisar-borde: #8a5a00;
+    --color-alergia: #d01b22;
+    --color-alergia-claro: #fdebeb;
+    --color-cocina: #0e1730;
+    --color-cocina-ficha: #1c2949;
+    --color-cocina-borde: #6f80ab;
+    --color-cocina-texto: #f3f6fb;
+    --color-cocina-suave: #b5c0d8;
+    --color-foco-cocina: #9db4ff;
+    --font-boli: "Gochi Hand", "Segoe Print", cursive;
+    --text-nota: 1.5rem;
+    --text-nota--line-height: 1.3;
+    --text-titulo: 1.75rem;
+    --text-titulo--line-height: 1.1;
+    --ease-papel: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+  html, :host {
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+    font-family: var(--default-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji");
+    font-feature-settings: var(--default-font-feature-settings, normal);
+    font-variation-settings: var(--default-font-variation-settings, normal);
+    -webkit-tap-highlight-color: transparent;
+  }
+  hr {
+    height: 0;
+    color: inherit;
+    border-top-width: 1px;
+  }
+  abbr:where([title]) {
+    -webkit-text-decoration: underline dotted;
+    text-decoration: underline dotted;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  a {
+    color: inherit;
+    -webkit-text-decoration: inherit;
+    text-decoration: inherit;
+  }
+  b, strong {
+    font-weight: bolder;
+  }
+  code, kbd, samp, pre {
+    font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
+    font-feature-settings: var(--default-mono-font-feature-settings, normal);
+    font-variation-settings: var(--default-mono-font-variation-settings, normal);
+    font-size: 1em;
+  }
+  small {
+    font-size: 80%;
+  }
+  sub, sup {
+    font-size: 75%;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+  sub {
+    bottom: -0.25em;
+  }
+  sup {
+    top: -0.5em;
+  }
+  table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+  :-moz-focusring:where(:not(iframe)) {
+    outline: auto;
+  }
+  progress {
+    vertical-align: baseline;
+  }
+  summary {
+    display: list-item;
+  }
+  ol, ul, menu {
+    list-style: none;
+  }
+  img, svg, video, canvas, audio, iframe, embed, object {
+    display: block;
+    vertical-align: middle;
+  }
+  img, video {
+    max-width: 100%;
+    height: auto;
+  }
+  button, input, select, optgroup, textarea, ::file-selector-button {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+  :where(select:is([multiple], [size])) optgroup {
+    font-weight: bolder;
+  }
+  :where(select:is([multiple], [size])) optgroup option {
+    padding-inline-start: 20px;
+  }
+  ::file-selector-button {
+    margin-inline-end: 4px;
+  }
+  ::placeholder {
+    opacity: 1;
+  }
+  @supports (not (-webkit-appearance: -apple-pay-button))  or (contain-intrinsic-size: 1px) {
+    ::placeholder {
+      color: currentcolor;
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, currentcolor 50%, transparent);
+      }
+    }
+  }
+  textarea {
+    resize: vertical;
+  }
+  ::-webkit-search-decoration {
+    -webkit-appearance: none;
+  }
+  ::-webkit-date-and-time-value {
+    min-height: 1lh;
+    text-align: inherit;
+  }
+  ::-webkit-datetime-edit {
+    display: inline-flex;
+  }
+  ::-webkit-datetime-edit-fields-wrapper {
+    padding: 0;
+  }
+  ::-webkit-datetime-edit, ::-webkit-datetime-edit-year-field, ::-webkit-datetime-edit-month-field, ::-webkit-datetime-edit-day-field, ::-webkit-datetime-edit-hour-field, ::-webkit-datetime-edit-minute-field, ::-webkit-datetime-edit-second-field, ::-webkit-datetime-edit-millisecond-field, ::-webkit-datetime-edit-meridiem-field {
+    padding-block: 0;
+  }
+  ::-webkit-calendar-picker-indicator {
+    line-height: 1;
+  }
+  :-moz-ui-invalid {
+    box-shadow: none;
+  }
+  button, input:where([type="button"], [type="reset"], [type="submit"]), ::file-selector-button {
+    appearance: button;
+  }
+  ::-webkit-inner-spin-button, ::-webkit-outer-spin-button {
+    height: auto;
+  }
+  [hidden]:where(:not([hidden="until-found"])) {
+    display: none !important;
+  }
+}
+@layer utilities {
+  .rodeado {
+    position: relative;
+    display: inline-block;
+    color: var(--color-alergia);
+    & > svg {
+      position: absolute;
+      inset: -0.2em -0.45em;
+      width: calc(100% + 0.9em);
+      height: calc(100% + 0.4em);
+      overflow: visible;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      pointer-events: none;
+    }
+    & > svg path {
+      vector-effect: non-scaling-stroke;
+      stroke-dasharray: 1;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: rodear 450ms var(--ease-papel) 150ms backwards;
+      }
+    }
+  }
+  .sticky {
+    position: sticky;
+  }
+  .top-0 {
+    top: 0px;
+  }
+  .bottom-0 {
+    bottom: 0px;
+  }
+  .z-10 {
+    z-index: 10;
+  }
+  .mt-2 {
+    margin-top: calc(var(--spacing) * 2);
+  }
+  .mt-3 {
+    margin-top: calc(var(--spacing) * 3);
+  }
+  .mt-4 {
+    margin-top: calc(var(--spacing) * 4);
+  }
+  .mt-5 {
+    margin-top: calc(var(--spacing) * 5);
+  }
+  .mb-3 {
+    margin-bottom: calc(var(--spacing) * 3);
+  }
+  .ml-2 {
+    margin-left: calc(var(--spacing) * 2);
+  }
+  .flex {
+    display: flex;
+  }
+  .grid {
+    display: grid;
+  }
+  .inline-flex {
+    display: inline-flex;
+  }
+  .size-6 {
+    width: calc(var(--spacing) * 6);
+    height: calc(var(--spacing) * 6);
+  }
+  .size-16 {
+    width: calc(var(--spacing) * 16);
+    height: calc(var(--spacing) * 16);
+  }
+  .size-32 {
+    width: calc(var(--spacing) * 32);
+    height: calc(var(--spacing) * 32);
+  }
+  .min-h-8 {
+    min-height: calc(var(--spacing) * 8);
+  }
+  .min-h-11 {
+    min-height: calc(var(--spacing) * 11);
+  }
+  .min-h-12 {
+    min-height: calc(var(--spacing) * 12);
+  }
+  .min-h-14 {
+    min-height: calc(var(--spacing) * 14);
+  }
+  .min-h-24 {
+    min-height: calc(var(--spacing) * 24);
+  }
+  .min-h-dvh {
+    min-height: 100dvh;
+  }
+  .min-h-screen {
+    min-height: 100vh;
+  }
+  .w-20 {
+    width: calc(var(--spacing) * 20);
+  }
+  .w-\[390px\] {
+    width: 390px;
+  }
+  .w-full {
+    width: 100%;
+  }
+  .min-w-0 {
+    min-width: 0px;
+  }
+  .flex-1 {
+    flex: 1;
+  }
+  .shrink-0 {
+    flex-shrink: 0;
+  }
+  .transform {
+    transform: var(--tw-rotate-x, ) var(--tw-rotate-y, ) var(--tw-rotate-z, ) var(--tw-skew-x, ) var(--tw-skew-y, );
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .entra {
+      animation: entrar 320ms var(--ease-papel) backwards;
+    }
+  }
+  .grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .flex-wrap {
+    flex-wrap: wrap;
+  }
+  .items-baseline {
+    align-items: baseline;
+  }
+  .items-center {
+    align-items: center;
+  }
+  .justify-between {
+    justify-content: space-between;
+  }
+  .gap-1\.5 {
+    gap: calc(var(--spacing) * 1.5);
+  }
+  .gap-2 {
+    gap: calc(var(--spacing) * 2);
+  }
+  .gap-3 {
+    gap: calc(var(--spacing) * 3);
+  }
+  .gap-4 {
+    gap: calc(var(--spacing) * 4);
+  }
+  :where(.space-y-2 > :not(:last-child)) {
+    --tw-space-y-reverse: 0;
+    margin-block-start: calc(calc(var(--spacing) * 2) * var(--tw-space-y-reverse));
+    margin-block-end: calc(calc(var(--spacing) * 2) * calc(1 - var(--tw-space-y-reverse)));
+  }
+  :where(.space-y-3 > :not(:last-child)) {
+    --tw-space-y-reverse: 0;
+    margin-block-start: calc(calc(var(--spacing) * 3) * var(--tw-space-y-reverse));
+    margin-block-end: calc(calc(var(--spacing) * 3) * calc(1 - var(--tw-space-y-reverse)));
+  }
+  .overflow-x-auto {
+    overflow-x: auto;
+  }
+  .rounded-lg {
+    border-radius: var(--radius-lg);
+  }
+  .rounded-md {
+    border-radius: var(--radius-md);
+  }
+  .border-2 {
+    border-style: var(--tw-border-style);
+    border-width: 2px;
+  }
+  .border-t-2 {
+    border-top-style: var(--tw-border-style);
+    border-top-width: 2px;
+  }
+  .border-dashed {
+    --tw-border-style: dashed;
+    border-style: dashed;
+  }
+  .border-alergia {
+    border-color: var(--color-alergia);
+  }
+  .border-boli {
+    border-color: var(--color-boli);
+  }
+  .border-cocina-borde {
+    border-color: var(--color-cocina-borde);
+  }
+  .border-control {
+    border-color: var(--color-control);
+  }
+  .border-linea {
+    border-color: var(--color-linea);
+  }
+  .border-revisar-borde {
+    border-color: var(--color-revisar-borde);
+  }
+  .border-white {
+    border-color: var(--color-white);
+  }
+  .bg-alergia {
+    background-color: var(--color-alergia);
+  }
+  .bg-alergia-claro {
+    background-color: var(--color-alergia-claro);
+  }
+  .bg-barra {
+    background-color: var(--color-barra);
+  }
+  .bg-boli {
+    background-color: var(--color-boli);
+  }
+  .bg-boli-claro {
+    background-color: var(--color-boli-claro);
+  }
+  .bg-cocina {
+    background-color: var(--color-cocina);
+  }
+  .bg-cocina-ficha {
+    background-color: var(--color-cocina-ficha);
+  }
+  .bg-cocina-texto {
+    background-color: var(--color-cocina-texto);
+  }
+  .bg-linea {
+    background-color: var(--color-linea);
+  }
+  .bg-papel {
+    background-color: var(--color-papel);
+  }
+  .bg-revisar {
+    background-color: var(--color-revisar);
+  }
+  .bg-tinta {
+    background-color: var(--color-tinta);
+  }
+  .bg-white {
+    background-color: var(--color-white);
+  }
+  .p-3 {
+    padding: calc(var(--spacing) * 3);
+  }
+  .p-4 {
+    padding: calc(var(--spacing) * 4);
+  }
+  .p-5 {
+    padding: calc(var(--spacing) * 5);
+  }
+  .px-1 {
+    padding-inline: var(--spacing);
+  }
+  .px-2\.5 {
+    padding-inline: calc(var(--spacing) * 2.5);
+  }
+  .px-3 {
+    padding-inline: calc(var(--spacing) * 3);
+  }
+  .px-4 {
+    padding-inline: calc(var(--spacing) * 4);
+  }
+  .px-5 {
+    padding-inline: calc(var(--spacing) * 5);
+  }
+  .px-6 {
+    padding-inline: calc(var(--spacing) * 6);
+  }
+  .py-2 {
+    padding-block: calc(var(--spacing) * 2);
+  }
+  .py-3 {
+    padding-block: calc(var(--spacing) * 3);
+  }
+  .py-4 {
+    padding-block: calc(var(--spacing) * 4);
+  }
+  .py-12 {
+    padding-block: calc(var(--spacing) * 12);
+  }
+  .pt-4 {
+    padding-top: calc(var(--spacing) * 4);
+  }
+  .pt-5 {
+    padding-top: calc(var(--spacing) * 5);
+  }
+  .hoja {
+    background: var(--color-papel);
+    padding-bottom: 1.75rem;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+  }
+  .pb-3 {
+    padding-bottom: calc(var(--spacing) * 3);
+  }
+  .text-center {
+    text-align: center;
+  }
+  .font-boli {
+    font-family: var(--font-boli);
+  }
+  .text-2xl {
+    font-size: var(--text-2xl);
+    line-height: var(--tw-leading, var(--text-2xl--line-height));
+  }
+  .text-4xl {
+    font-size: var(--text-4xl);
+    line-height: var(--tw-leading, var(--text-4xl--line-height));
+  }
+  .text-base {
+    font-size: var(--text-base);
+    line-height: var(--tw-leading, var(--text-base--line-height));
+  }
+  .text-lg {
+    font-size: var(--text-lg);
+    line-height: var(--tw-leading, var(--text-lg--line-height));
+  }
+  .text-nota {
+    font-size: var(--text-nota);
+    line-height: var(--tw-leading, var(--text-nota--line-height));
+  }
+  .text-titulo {
+    font-size: var(--text-titulo);
+    line-height: var(--tw-leading, var(--text-titulo--line-height));
+  }
+  .text-xl {
+    font-size: var(--text-xl);
+    line-height: var(--tw-leading, var(--text-xl--line-height));
+  }
+  .leading-snug {
+    --tw-leading: var(--leading-snug);
+    line-height: var(--leading-snug);
+  }
+  .leading-tight {
+    --tw-leading: var(--leading-tight);
+    line-height: var(--leading-tight);
+  }
+  .titular {
+    font-stretch: 75%;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .font-bold {
+    --tw-font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-bold);
+  }
+  .font-semibold {
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+  }
+  .text-alergia {
+    color: var(--color-alergia);
+  }
+  .text-boli {
+    color: var(--color-boli);
+  }
+  .text-cocina-suave {
+    color: var(--color-cocina-suave);
+  }
+  .text-cocina-texto {
+    color: var(--color-cocina-texto);
+  }
+  .text-tinta {
+    color: var(--color-tinta);
+  }
+  .text-tinta-suave {
+    color: var(--color-tinta-suave);
+  }
+  .text-white {
+    color: var(--color-white);
+  }
+  .tabular-nums {
+    --tw-numeric-spacing: tabular-nums;
+    font-variant-numeric: var(--tw-ordinal, ) var(--tw-slashed-zero, ) var(--tw-numeric-figure, ) var(--tw-numeric-spacing, ) var(--tw-numeric-fraction, );
+  }
+  .placeholder\:text-tinta-suave::placeholder {
+    color: var(--color-tinta-suave);
+  }
+  @media (hover: hover) {
+    .hover\:bg-boli-claro:hover {
+      background-color: var(--color-boli-claro);
+    }
+    .hover\:bg-boli-fuerte:hover {
+      background-color: var(--color-boli-fuerte);
+    }
+    .hover\:bg-white:hover {
+      background-color: var(--color-white);
+    }
+  }
+  .active\:translate-y-px:active {
+    --tw-translate-y: 1px;
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+  .disabled\:bg-cocina-ficha:disabled {
+    background-color: var(--color-cocina-ficha);
+  }
+  .disabled\:bg-linea:disabled {
+    background-color: var(--color-linea);
+  }
+  .disabled\:text-cocina-suave:disabled {
+    color: var(--color-cocina-suave);
+  }
+  .disabled\:text-tinta:disabled {
+    color: var(--color-tinta);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .motion-safe\:animate-pulse {
+      animation: var(--animate-pulse);
+    }
+  }
+}
+@layer base {
+  html {
+    font-size-adjust: from-font;
+  }
+  body {
+    background-color: var(--color-barra);
+    font-family: var(--font-sans);
+    color: var(--color-tinta);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-boli);
+    outline-offset: 2px;
+  }
+  .cocina :focus-visible {
+    outline-color: var(--color-foco-cocina);
+  }
+  .cocina .bg-alergia :focus-visible {
+    outline-color: #fff;
+  }
+}
+@keyframes rodear {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes entrar {
+  from {
+    translate: 0 -24px;
+    opacity: 0;
+  }
+}
+@property --tw-rotate-x {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-rotate-y {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-rotate-z {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-skew-x {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-skew-y {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-space-y-reverse {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-border-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@property --tw-leading {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-font-weight {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ordinal {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-slashed-zero {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-numeric-figure {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-numeric-spacing {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-numeric-fraction {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-translate-x {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-translate-y {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-translate-z {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+@layer properties {
+  @supports ((-webkit-hyphens: none) and (not (margin-trim: block))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
+    *, ::before, ::after, ::backdrop {
+      --tw-rotate-x: initial;
+      --tw-rotate-y: initial;
+      --tw-rotate-z: initial;
+      --tw-skew-x: initial;
+      --tw-skew-y: initial;
+      --tw-space-y-reverse: 0;
+      --tw-border-style: solid;
+      --tw-leading: initial;
+      --tw-font-weight: initial;
+      --tw-ordinal: initial;
+      --tw-slashed-zero: initial;
+      --tw-numeric-figure: initial;
+      --tw-numeric-spacing: initial;
+      --tw-numeric-fraction: initial;
+      --tw-translate-x: 0;
+      --tw-translate-y: 0;
+      --tw-translate-z: 0;
+    }
+  }
+}
+</style><body><div class="flex">
+<main class="w-[390px] shrink-0 px-3 py-4">
+<header class="flex items-center justify-between px-1 pb-3"><p class="titular text-2xl">La Comanda</p><p class="text-base font-semibold">Mesa 4</p><button class="min-h-11 rounded-lg border-2 border-control bg-papel px-3 font-semibold">Mis alergias: 0</button></header>
+<section class="hoja px-4 pt-5"><h1 class="titular text-titulo">Revisa tu pedido</h1>
+<div class="mt-4 flex gap-3 border-t-2 border-dashed border-linea pt-4"><svg class="size-16 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none" stroke="#1F3FBF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M38 22c-4-5 4-7 0-13M50 20c-4-5 4-7 0-13M62 22c-4-5 4-7 0-13"/><g fill="#fff"><ellipse cx="48" cy="56" rx="40" ry="15"/><path d="M8 56c3 15 18 23 40 23s37-8 40-23"/></g><g fill="#fff"><ellipse cx="48" cy="56" rx="40" ry="15"/></g><ellipse cx="48" cy="56" rx="32" ry="11"/><path d="M24 55l4-1M28 60l4 1M38 63l4-1M50 64l4 1M62 62l4-2M70 57l3 1M44 52l3-1M60 51l4 1M54 58l4-1M36 57l3 1M33 51l3-1M69 52l3 1"/><g fill="#fff" transform="translate(36 50) rotate(-10) scale(0.72)"><path d="M-4 0c0 5-1 8-2 11h12c-1-3-2-6-2-11"/><path d="M-13 1c0-9 6-14 13-14s13 5 13 14c-5 2-21 2-26 0z"/><path d="M-6-5l3 2M3-8l2 3"/></g><g fill="#fff" transform="translate(57 49) rotate(10) scale(0.85)"><path d="M-4 0c0 5-1 8-2 11h12c-1-3-2-6-2-11"/><path d="M-13 1c0-9 6-14 13-14s13 5 13 14c-5 2-21 2-26 0z"/><path d="M-6-5l3 2M3-8l2 3"/></g></svg>
+<div class="min-w-0 flex-1"><div class="flex justify-between gap-3"><h2 class="text-lg font-bold leading-tight">Arroz meloso de setas</h2><p class="text-lg font-semibold tabular-nums">15,00&nbsp;€</p></div>
+<p class="mt-2 font-boli text-nota text-boli">sin cebolla, es alérgica al <span class="rodeado ml-2">marisco<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M18 7C45-1 92 2 97 18c4 15-35 21-58 19C15 35 1 28 4 17 7 8 30 3 60 5"/></svg></span></p></div></div>
+<dl class="mt-4 space-y-2"><div class="flex items-baseline gap-2"><dt class="w-20 text-tinta-suave">Cambios</dt><dd><span class="inline-flex min-h-8 items-center rounded-md bg-boli-claro px-2.5 font-semibold text-boli">sin cebolla</span></dd></div>
+<div class="flex items-baseline gap-2"><dt class="w-20 text-tinta-suave">Alergias</dt><dd class="flex flex-wrap gap-2"><span class="inline-flex min-h-8 items-center rounded-md border-2 border-alergia bg-alergia-claro px-2.5 font-bold text-alergia">crustáceos</span><span class="inline-flex min-h-8 items-center rounded-md border-2 border-alergia bg-alergia-claro px-2.5 font-bold text-alergia">moluscos</span></dd></div></dl>
+<div role=alert class="mt-4 flex gap-3 rounded-lg bg-alergia p-4 text-white"><svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/></svg><p class="text-lg font-bold leading-snug">La ficha indica crustáceos: fumet de gamba.</p></div>
+<div class="mt-5 space-y-3"><button class="min-h-12 w-full rounded-lg bg-boli px-5 text-lg font-bold text-white hover:bg-boli-fuerte active:translate-y-px disabled:bg-linea disabled:text-tinta">Enviar con aviso a cocina</button><button class="min-h-12 w-full rounded-lg border-2 border-boli bg-papel px-5 text-lg font-bold text-boli hover:bg-boli-claro">Cambiar de plato</button></div></section>
+<section class="mt-4 rounded-lg bg-papel"><div class="flex items-center gap-3 p-3"><svg class="size-16 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none" stroke="#1F3FBF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="48" cy="66" rx="40" ry="15"/><path d="M18 68c4 7 16 10 30 10s26-3 30-10"/><g fill="#fff"><path d="M18 58c0-15 13-25 29-24 14 1 23 10 23 22 0 11-11 16-27 16-15 0-25-4-25-14z"/></g><g fill="#fff"><path d="M50 62c2-11 13-16 21-11l8-6c0-4 5-5 6-1 4 1 3 6-1 6l-8 6c1 9-8 14-17 12-6-1-9-3-9-6z"/></g><path d="M26 54c3-8 10-12 18-12M30 60c2 4 6 6 10 6M58 58c2-3 5-4 8-3"/><g fill="#fff"><ellipse cx="24" cy="72" rx="8" ry="8"/></g><ellipse cx="24" cy="72" rx="5.5" ry="5.5"/><path d="M24 67v10M19 70l10 4M19 75l10 -6"/></svg>
+<div class="flex-1"><h3 class="text-lg font-bold leading-tight">Pollo asado con limón</h3><p class="text-tinta-suave">La ficha no indica ninguno de los 14</p></div><p class="text-lg font-semibold tabular-nums">12,00&nbsp;€</p></div></section>
+</main>
+<section class="cocina min-h-screen flex-1 bg-cocina p-5 text-cocina-texto"><h1 class="titular text-4xl">Cocina</h1><div class="mt-4 grid grid-cols-2 gap-4"><div><h2 class="mb-3 text-xl font-bold">Recibido</h2>
+<article class="entra rounded-lg bg-alergia p-4 text-white"><div class="flex justify-between"><h3 class="titular text-4xl">Mesa 4</h3><time class="text-xl tabular-nums">13:42</time></div><div class="mt-2 flex gap-2 text-xl font-bold"><svg class="size-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/></svg><p>Alergia a crustáceos: fumet de gamba</p></div><p class="mt-3 text-2xl font-bold">1 × Arroz meloso de setas</p><p class="text-xl">sin cebolla</p><p class="mt-3 rounded-md bg-papel p-3 font-boli text-nota text-boli">sin cebolla, es alérgica al marisco</p><button class="mt-4 min-h-14 w-full rounded-lg bg-white text-xl font-bold text-alergia">Aviso visto</button></article>
+<article class="mt-4 rounded-lg border-2 border-cocina-borde bg-cocina-ficha p-4"><div class="flex justify-between"><h3 class="titular text-4xl">Mesa 11</h3><time class="text-xl tabular-nums text-cocina-suave">13:40</time></div><p class="mt-2 text-2xl font-bold">1 × Hamburguesa de la casa</p><button class="mt-4 min-h-14 w-full rounded-lg bg-cocina-texto text-xl font-bold text-tinta">Empezar a preparar</button></article></div>
+<div><h2 class="mb-3 text-xl font-bold">Preparando</h2><article class="rounded-lg border-2 border-cocina-borde bg-cocina-ficha p-4"><h3 class="titular text-4xl">Mesa 7</h3><p class="mt-2 text-2xl font-bold">1 × Entrecot con patatas</p><p class="mt-2 rounded-md bg-revisar p-3 text-lg font-semibold text-tinta">Revisar la nota: no hemos entendido «vuelta y vuelta»</p><button class="mt-4 min-h-14 w-full rounded-lg bg-cocina-texto text-xl font-bold text-tinta">Listo</button></article></div></div></section></div></body></html>

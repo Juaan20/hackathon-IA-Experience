@@ -396,7 +396,7 @@ function atender(base, metodo, ruta, cuerpo, clave) {
   if (['cocina', 'demo', 'panel'].includes(zona) && clave !== CLAVE) throw fallo(401, 'clave_incorrecta', 'La clave no es correcta.')
   switch (`${metodo} ${zona}`) {
     case 'GET carta':
-      return { restaurante_id: 'demo', restaurante: 'La Comanda', mesas: MESAS, alergenos: ALERGENOS, categorias: CATEGORIAS, platos: PLATOS.map((p) => p.publico) }
+      return { restaurante_id: 'lacomanda', restaurante: 'La Comanda', mesas: MESAS, alergenos: ALERGENOS, categorias: CATEGORIAS, platos: PLATOS.map((p) => p.publico) }
     case 'POST asistente':
       return responderAsistente(cuerpo)
     case 'GET pedidos':

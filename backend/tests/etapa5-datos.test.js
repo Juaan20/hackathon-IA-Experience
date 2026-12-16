@@ -3,12 +3,12 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { coincide, hashear } from '../src/cuenta.js';
 import { db, leerPlatos } from '../src/db.js';
-import { EMAIL_DEMO, sembrar } from '../src/seed.js';
+import { EMAIL_DEMO, sembrar, sembrarSiVacio } from '../src/seed.js';
 import { app } from './ayuda.js';
 
 // Un segundo restaurante con un plato y un pedido, para comprobar que el seed no lo toca.
 function crearOtroRestaurante() {
-  db.prepare("INSERT INTO restaurantes VALUES ('otro0001', 'Casa Ana', 5, NULL, '2026-12-16T10:00:00Z')").run();
+  db.prepare("INSERT INTO restaurantes VALUES ('otro0001', 'Casa Ana', 5, NULL, '2026-12-16T10:00:00Z', NULL)").run();
   db.prepare("INSERT INTO duenos (email, password_hash, restaurante_id, creado_en) VALUES ('ana@ejemplo.test', ?, 'otro0001', '2026-12-16T10:00:00Z')")
     .run(hashear('contrasena-de-ana'));
   const { lastInsertRowid: categoria } = db
@@ -36,27 +36,35 @@ beforeEach(() => {
 
 describe('B1: seed del restaurante demo', () => {
   it('crea La Comanda con 15 mesas, 4 categorías y los 20 platos', () => {
-    expect(db.prepare("SELECT nombre, mesas FROM restaurantes WHERE id = 'demo'").get()).toEqual({ nombre: 'La Comanda', mesas: 15 });
-    expect(db.prepare("SELECT id, nombre FROM categorias WHERE restaurante_id = 'demo' ORDER BY orden").all()).toEqual([
+    expect(db.prepare("SELECT nombre, mesas FROM restaurantes WHERE id = 'lacomanda'").get()).toEqual({ nombre: 'La Comanda', mesas: 15 });
+    expect(db.prepare("SELECT id, nombre FROM categorias WHERE restaurante_id = 'lacomanda' ORDER BY orden").all()).toEqual([
       { id: 1, nombre: 'Entrantes' }, { id: 2, nombre: 'Principales' }, { id: 3, nombre: 'Postres' }, { id: 4, nombre: 'Bebidas' },
     ]);
-    expect(contar("SELECT COUNT(*) AS n FROM platos WHERE restaurante_id = 'demo'")).toBe(20);
-    expect(contar("SELECT COUNT(*) AS n FROM pedidos WHERE restaurante_id <> 'demo'")).toBe(0);
+    expect(contar("SELECT COUNT(*) AS n FROM platos WHERE restaurante_id = 'lacomanda'")).toBe(20);
+    expect(contar("SELECT COUNT(*) AS n FROM pedidos WHERE restaurante_id <> 'lacomanda'")).toBe(0);
   });
 
   it('crea la cuenta de la demo con contraseña y clave de cocina guardadas con hash', () => {
     const dueno = db.prepare('SELECT password_hash, restaurante_id FROM duenos WHERE email = ?').get(EMAIL_DEMO);
-    expect(dueno.restaurante_id).toBe('demo');
+    expect(dueno.restaurante_id).toBe('lacomanda');
     expect(dueno.password_hash).not.toContain('1234');
     expect(coincide('1234', dueno.password_hash)).toBe(true);
-    const { clave_cocina_hash } = db.prepare("SELECT clave_cocina_hash FROM restaurantes WHERE id = 'demo'").get();
-    expect(coincide('clave-de-prueba-123', clave_cocina_hash)).toBe(true);
+    const { clave_cocina_hash } = db.prepare("SELECT clave_cocina_hash FROM restaurantes WHERE id = 'lacomanda'").get();
+    expect(coincide('cocina1234', clave_cocina_hash)).toBe(true);
+  });
+
+  it('la clave de cocina que pone el dueño sobrevive a reiniciar y a arrancar de nuevo', () => {
+    db.prepare("UPDATE restaurantes SET clave_cocina_hash = ? WHERE id = 'lacomanda'").run(hashear('clave-del-dueno'));
+    sembrar(new Date('2026-12-16T13:00:00Z'));
+    sembrarSiVacio();
+    const { clave_cocina_hash } = db.prepare("SELECT clave_cocina_hash FROM restaurantes WHERE id = 'lacomanda'").get();
+    expect(coincide('clave-del-dueno', clave_cocina_hash)).toBe(true);
   });
 
   it('reiniciar dos veces no duplica la cuenta ni las categorías', () => {
     sembrar(new Date('2026-12-16T13:00:00Z'));
     expect(contar('SELECT COUNT(*) AS n FROM duenos')).toBe(1);
-    expect(contar("SELECT COUNT(*) AS n FROM categorias WHERE restaurante_id = 'demo'")).toBe(4);
+    expect(contar("SELECT COUNT(*) AS n FROM categorias WHERE restaurante_id = 'lacomanda'")).toBe(4);
   });
 
   it('reiniciar no toca los platos, pedidos ni cuentas de otro restaurante (T24)', () => {
@@ -78,7 +86,7 @@ describe('B1: seed del restaurante demo', () => {
 describe('B1: carta con categorías e imagen (plan 7.3)', () => {
   it('trae restaurante_id, categorías en orden y categoria_id e imagen en cada plato, sin coste', async () => {
     const { body } = await request(app).get('/api/carta');
-    expect(body.restaurante_id).toBe('demo');
+    expect(body.restaurante_id).toBe('lacomanda');
     expect(body.restaurante).toBe('La Comanda');
     expect(body.categorias.map((c) => c.nombre)).toEqual(['Entrantes', 'Principales', 'Postres', 'Bebidas']);
     const arroz = body.platos.find((p) => p.id === 7);

@@ -18,10 +18,10 @@ import { useConsulta } from '../usarConsulta.js'
 
 export default function Mesa() {
   const { n, rid } = useParams()
-  fijarRestaurante(rid) // /r/:rid/mesa/:n; sin rid, la demo
-  // Lo que recuerda el móvil va por restaurante y mesa (la demo conserva su clave de siempre).
+  fijarRestaurante(rid) // /r/:rid/mesa/:n; sin rid, las rutas /api sin restaurante
+  // Lo que recuerda el móvil va por restaurante y mesa.
   const mesa = Number(n)
-  const guardada = rid && rid !== 'demo' ? `${rid}:${n}` : mesa
+  const guardada = rid ? `${rid}:${n}` : mesa
   const sinIA = new URLSearchParams(useLocation().search).get('ia') === 'no'
 
   const { datos: carta, sinConexion: sinCarta } = useConsulta((previa) => previa ?? leerCarta(), 2500)

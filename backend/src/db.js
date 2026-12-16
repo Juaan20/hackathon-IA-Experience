@@ -25,8 +25,8 @@ function abrir() {
 export const db = abrir();
 db.exec('PRAGMA foreign_keys = ON');
 
-// Restaurante fijo de la demo (decisiones 14 y 18).
-export const DEMO = 'demo';
+// Restaurante de la cuenta de prueba (decisiones 14 y 18). Es el de las rutas /api sin :rid.
+export const DEMO = 'lacomanda';
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS restaurantes (
@@ -34,7 +34,8 @@ CREATE TABLE IF NOT EXISTS restaurantes (
   nombre TEXT NOT NULL,
   mesas INTEGER NOT NULL,
   clave_cocina_hash TEXT,
-  creado_en TEXT NOT NULL
+  creado_en TEXT NOT NULL,
+  cocina_usuario TEXT
 );
 CREATE TABLE IF NOT EXISTS duenos (
   id INTEGER PRIMARY KEY,
@@ -100,6 +101,23 @@ CREATE TABLE IF NOT EXISTS lineas (
 );
 CREATE INDEX IF NOT EXISTS lineas_pedido ON lineas(pedido_numero);
 `);
+
+// Bases creadas antes de la cuenta de cocina: se les añade la columna del usuario.
+if (!db.prepare("SELECT name FROM pragma_table_info('restaurantes')").all().some((c) => c.name === 'cocina_usuario')) {
+  db.exec('ALTER TABLE restaurantes ADD COLUMN cocina_usuario TEXT');
+}
+
+// El restaurante de prueba se llamaba "demo": se le cambia el id en todas las tablas que lo usan.
+if (db.prepare("SELECT 1 FROM restaurantes WHERE id = 'demo'").get() && !db.prepare('SELECT 1 FROM restaurantes WHERE id = ?').get(DEMO)) {
+  db.exec('PRAGMA foreign_keys = OFF');
+  db.exec('BEGIN');
+  db.prepare("UPDATE restaurantes SET id = ? WHERE id = 'demo'").run(DEMO);
+  for (const tabla of ['duenos', 'categorias', 'platos', 'pedidos']) {
+    db.prepare(`UPDATE ${tabla} SET restaurante_id = ? WHERE restaurante_id = 'demo'`).run(DEMO);
+  }
+  db.exec('COMMIT');
+  db.exec('PRAGMA foreign_keys = ON');
+}
 
 // Ejecuta fn dentro de una transacción: todo o nada.
 export function enTransaccion(fn) {

@@ -20,23 +20,11 @@ export function coincide(texto, guardado) {
   return timingSafeEqual(scryptSync(texto, Buffer.from(sal, 'hex'), LONGITUD), esperado);
 }
 
-// En producción, sin un valor de 12 caracteres o más el servidor no arranca; en local, vale el de por defecto.
-function secreto(nombre, porDefecto) {
-  const valor = process.env[nombre];
-  if (process.env.NODE_ENV !== 'production') return valor || porDefecto;
-  if (!valor || valor.length < 12) throw new Error(`${nombre} es obligatoria y de 12 caracteres o más.`);
-  return valor;
-}
+/** Cuenta de cocina con la que nace el restaurante de prueba. Después la cambia su dueño en "Mesas y cocina", como cualquier otro. */
+export const COCINA_PRUEBA = { usuario: 'cocina', clave: 'cocina1234' };
 
-/** Clave de cocina del restaurante demo. */
-export const clavePersonal = () => secreto('CLAVE_PERSONAL', 'cocina-local');
-
-/** Contraseña de la cuenta de prueba (por defecto 1234). Si es igual a la de cocina, quien la tenga puede ver los márgenes: solo se avisa. */
-export function contrasenaDemo() {
-  const contrasena = process.env.CONTRASENA_DEMO || '1234';
-  if (contrasena === clavePersonal()) console.warn('Aviso: CONTRASENA_DEMO es igual a CLAVE_PERSONAL; con la clave de cocina se puede entrar en la cuenta.');
-  return contrasena;
-}
+/** Contraseña de la cuenta de prueba (por defecto 1234). */
+export const contrasenaDemo = () => process.env.CONTRASENA_DEMO || '1234';
 
 // ---- Sesiones ----
 
@@ -88,12 +76,15 @@ export function cerrarSesion(req) {
 /** Objeto Cuenta (plan 7.3). */
 export function leerCuenta(duenoId) {
   const fila = db.prepare(
-    `SELECT d.email, r.id, r.nombre, r.mesas, r.clave_cocina_hash FROM duenos d JOIN restaurantes r ON r.id = d.restaurante_id
+    `SELECT d.email, r.id, r.nombre, r.mesas, r.clave_cocina_hash, r.cocina_usuario FROM duenos d JOIN restaurantes r ON r.id = d.restaurante_id
      WHERE d.id = ?`,
   ).get(duenoId);
   return {
     email: fila.email,
-    restaurante: { id: fila.id, nombre: fila.nombre, mesas: fila.mesas, clave_cocina_creada: fila.clave_cocina_hash !== null },
+    restaurante: {
+      id: fila.id, nombre: fila.nombre, mesas: fila.mesas,
+      clave_cocina_creada: fila.clave_cocina_hash !== null && fila.cocina_usuario !== null, cocina_usuario: fila.cocina_usuario,
+    },
   };
 }
 

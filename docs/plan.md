@@ -18,7 +18,7 @@ El plan ya está escrito con la propuesta. Si nadie dice que no, se construye as
 | 5 | **D2.** Una comanda con aviso no pasa a "preparando" ni a "anulado" hasta pulsar "Aviso visto". | Se quita el error `aviso_sin_ver`. El aviso sigue rojo, pero nadie confirma que lo ha visto. |
 | 6 | Una alergia escrita en un plato se cruza con **todos los platos de esa ronda**, porque la app no sabe quién come cada uno. | Se cruza solo con su plato: menos avisos, y se escapa el plato compartido. |
 | 7 | En alérgenos, la IA entiende la pregunta y **el texto de la respuesta es una plantilla del código**. N12 pide que la IA explique: aquí se sacrifica por N13. En el chatbot del jefe sí redacta la IA. | Segunda llamada a la IA para redactar, con el veredicto del código siempre visible encima. Más espera y más riesgo. |
-| 8 | ~~Cocina y panel comparten una clave de acceso (`CLAVE_PERSONAL`).~~ **Sustituida por la 16 y la 18 en la etapa 5:** cocina usa la clave de su restaurante y el panel, la sesión del dueño. `CLAVE_PERSONAL` queda solo para la cocina del restaurante `demo`. | Cualquiera con la URL ve las alergias y los márgenes, y puede cambiar estados. |
+| 8 | ~~Cocina y panel comparten una clave de acceso (`CLAVE_PERSONAL`).~~ **Sustituida por la 16 y la 18 en la etapa 5:** cocina usa la clave de su restaurante y el panel, la sesión del dueño. `CLAVE_PERSONAL` queda solo para la cocina del restaurante `lacomanda`. | Cualquiera con la URL ve las alergias y los márgenes, y puede cambiar estados. |
 | 9 | **IA: ¿quién pone la clave?** Por defecto, Groq (gratis, contad con unas 100 peticiones al día). | Con Claude (mínimo 5 $) hay que escribir su adaptador dentro de `ia.js`. Sin clave, la demo funciona, pero N4 ("asistente con IA") queda sin demostrar. |
 | 10 | **Railway: ¿quién pone la cuenta?** Verificarla hoy en `railway.com/verify`. | Plan B: Render, que borra la base al reiniciar y se duerme. |
 | 11 | **Nueva.** La alergia de una nota se recuerda con **un toque** ("Recordar para las próximas rondas"), no sola. Así "sin queso" no se convierte en una alergia a la leche. | Automático: nadie la olvida, pero cada "sin queso" deja avisos de leche en todas las rondas siguientes. |
@@ -33,7 +33,7 @@ El plan ya está escrito con la propuesta. Si nadie dice que no, se construye as
 | 15 | El editor pide el **coste** del plato, opcional. Sin coste, el plato sale en el panel sin margen. | El panel lo necesita para el margen. |
 | 16 | El **panel** se abre con la **sesión del dueño**, ya no con una clave. | La clave de cocina la conoce todo el personal. |
 | 17 | **Fotos fuera de esta entrega:** cada plato lleva un dibujo fijo o una imagen genérica. | Ahorra la subida, el almacenamiento y sus límites. |
-| 18 | Cada restaurante tiene un **id aleatorio de 8 caracteres** (`[a-z0-9]`), creado al registrarse y que **no cambia nunca**. El de la demo es `demo`. La clave de cocina es una por restaurante y se guarda con hash. | Un número correlativo permite adivinar restaurantes; el QR no debe cambiar al editar nada. |
+| 18 | Cada restaurante tiene un **id aleatorio de 8 caracteres** (`[a-z0-9]`), creado al registrarse y que **no cambia nunca**. El de la cuenta de prueba es `lacomanda` (antes `demo`: nada de «demo» a la vista). La clave de cocina es una por restaurante y se guarda con hash. | Un número correlativo permite adivinar restaurantes; el QR no debe cambiar al editar nada. |
 
 ## 1. Idea y enfoque
 
@@ -121,10 +121,10 @@ Objetivo: desplegada el jueves 17 a las 10:00. **Control a las 21:00 del miérco
 |---|---|---|
 | F19 | **Cuenta de dueño:** registro y login con email y contraseña (hash `scrypt`), sesión con cookie. Cada cuenta tiene **un** restaurante | B: back · A: front |
 | F20 | **Editor de carta, mínimo:** crear y renombrar categorías; crear y editar platos con nombre, categoría, precio, coste opcional, descripción, ingredientes con sus alérgenos (los 14 fijos), trazas y "ficha revisada". Sin foto: imagen fija | B · A |
-| F21 | **Clave de cocina por restaurante:** la crea y la cambia el dueño. Sustituye a `CLAVE_PERSONAL` global | B · A |
+| F21 | **Cuenta de cocina por restaurante:** el dueño crea un usuario y una contraseña de cocina y recibe el **enlace de cocina** (`/r/<id>/cocina`). Quien abre el enlace entra con ese usuario y esa contraseña, sin la cuenta del dueño. Sustituye a `CLAVE_PERSONAL`, que desaparece | B · A |
 | F22 | **QR por mesa automáticos**, con URL estable `/r/<idRestaurante>/mesa/<n>`. El dueño fija el número de mesas (1-100) | B · A |
 | F23 | **Agente de correos del dueño:** el dueño escribe qué quiere decir y a quién; la IA redacta asunto y cuerpo (sin IA, plantilla). El dueño lo edita y "Abrir en mi correo" abre un enlace `mailto:` en su propio programa. El servidor no envía nada nunca | B · A |
-| F24 | **La portada `/` es el login.** Con sesión abierta lleva directo al panel. Hay una cuenta de prueba ya creada con el restaurante `demo` y sus datos | B · A |
+| F24 | **La portada `/` es el login.** Con sesión abierta lleva directo al panel. Hay una cuenta de prueba ya creada con el restaurante `lacomanda` y sus datos | B · A |
 
 Tareas y horas (estimadas):
 
@@ -160,7 +160,7 @@ Ordenado por impacto/coste. No se toca nada hasta cerrar las etapas anteriores.
 |---|---|---|
 | `/` | Equipo | Los QR de las 15 mesas, imprimibles, y enlaces a cocina y panel |
 | `/mesa/:n` | Cliente, móvil | Carta, ficha, revisión, estado y asistente |
-| `/cocina` | Cocina, pantalla grande | Comandas en columnas: Recibido, Preparando, Listo. Botón "Reiniciar demo" con confirmación |
+| `/cocina` | Cocina, pantalla grande | Comandas en columnas: Recibido, Preparando, Listo. ~~Botón "Reiniciar demo"~~: **desde la etapa 5 la cocina no tiene ese botón**; `POST /api/demo/reiniciar` queda solo para los tests y los ensayos |
 | `/panel` *(etapa 2)* | Dueño | Hoy, rentabilidad, chatbot y previsión |
 
 Una mesa fuera de 1-15 muestra "Esta mesa no existe. Pide ayuda al personal".
@@ -413,7 +413,7 @@ Estos `id` son fijos: los usan los tests. "Base" son unidades por día para gene
 - "Ahora" es el momento de ejecutar el seed, que lo recibe como parámetro para poder probarlo (`new Date()` por defecto). En estos 11 pedidos `creado_en` = `enviado_en` y `fecha` es **siempre la de hoy**, aunque se reinicie poco después de medianoche.
 - **Comprobación:** en los últimos 28 días el mayor margen total es Entrecot con patatas; filtrando martes, Arroz meloso de setas.
 - El seed se ejecuta al arrancar si `platos` está vacía. Como las fechas son relativas, hay que **reiniciar la demo el mismo día que se presenta**.
-- **Etapa 5:** al arrancar con la demo ya sembrada, solo se renuevan su clave de cocina y la contraseña de su dueño con las variables del entorno. El seed crea el restaurante `demo` (La Comanda, 15 mesas), sus 4 categorías y los 20 platos y pedidos de arriba, todos con `restaurante_id = 'demo'`. También crea la cuenta de prueba del dueño, `tecnara.grupo04@gmail.com`, con la contraseña de `CONTRASENA_DEMO` (por defecto `1234`), y la clave de cocina de `demo` a partir de `CLAVE_PERSONAL`. **"Reiniciar demo" solo toca el restaurante `demo`:** borra sus pedidos y vuelve a crear sus platos; los demás restaurantes y todas las cuentas no se tocan.
+- **Etapa 5:** al arrancar con el restaurante de prueba ya sembrado, solo se renueva la contraseña de la cuenta de prueba (`CONTRASENA_DEMO`). El seed crea el restaurante `lacomanda` (La Comanda, 15 mesas), sus 4 categorías y los 20 platos y pedidos de arriba, todos con `restaurante_id = 'lacomanda'`. También crea la cuenta de prueba del dueño, `tecnara.grupo04@gmail.com`, con la contraseña de `CONTRASENA_DEMO` (por defecto `1234`), y la clave de cocina de `demo` a partir de `CLAVE_PERSONAL`. **"Reiniciar demo" solo toca el restaurante `lacomanda`:** borra sus pedidos y vuelve a crear sus platos; los demás restaurantes y todas las cuentas no se tocan.
 
 ## 6. Reglas de negocio (backend)
 
@@ -559,7 +559,7 @@ Los alérgenos se enumeran en el orden del anexo II (el de `GET /api/carta`) y l
 
 - JSON en UTF-8. Cuerpo máximo: 20 KB. Fechas con hora en ISO UTC.
 - Error, siempre: `{ "error": "mensaje para mostrar", "codigo": "codigo_fijo" }`.
-- Rutas con **clave**: cabecera `X-Clave`. Si falta o no coincide, `401 clave_incorrecta`. Desde la etapa 5 es la **clave de cocina del restaurante** de la ruta (para las rutas sin `:rid`, la de `demo`).
+- Rutas con **clave**: cabeceras `X-Usuario` y `X-Clave`. Si falta alguna o no coincide, `401 clave_incorrecta` (sin decir cuál falla). Desde la etapa 5 es la **cuenta de cocina del restaurante** de la ruta (para las rutas sin `:rid`, la del restaurante de prueba `lacomanda`). El usuario no distingue mayúsculas.
 - Rutas con **sesión** (etapa 5): cookie `sesion` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` con `NODE_ENV=production`, 7 días). Si falta, ha caducado o no existe, `401 sesion_no_valida`. Las de escritura solo aceptan `Content-Type: application/json`.
 - En todas las rutas: `400 datos_no_validos`, `404 ruta_no_encontrada` y `500 error_interno` (sin detalles).
 
@@ -581,7 +581,7 @@ Los alérgenos se enumeran en el orden del anexo II (el de `GET /api/carta`) y l
 | POST `/api/panel/chat` *(etapa 3)* | Sí · **sesión desde la etapa 5** | `{pregunta, sin_ia?}` | 200 Chat | — |
 | GET `/api/panel/prevision` *(etapa 4)* | Sí · **sesión desde la etapa 5** | — | 200 Previsión | — |
 
-El `codigo` es aleatorio. En la parte pública solo lo recibe el móvil que pide. No hay ninguna ruta pública que liste los pedidos de una mesa, porque llevan alergias. "Reiniciar demo" borra los pedidos **del restaurante `demo`** y vuelve a crear su seed (etapa 5: los demás restaurantes no se tocan).
+El `codigo` es aleatorio. En la parte pública solo lo recibe el móvil que pide. No hay ninguna ruta pública que liste los pedidos de una mesa, porque llevan alergias. "Reiniciar demo" borra los pedidos **del restaurante `lacomanda`** y vuelve a crear su seed (etapa 5: los demás restaurantes no se tocan).
 
 **Etapa 5 · Rutas por restaurante.** Las rutas de arriba sin `:rid` siguen existiendo y equivalen a `:rid = demo`. Cualquier `:rid` que no exista da `404 restaurante_no_existe`. El panel, el chatbot y la previsión usan siempre el restaurante del dueño de la sesión.
 
@@ -599,7 +599,7 @@ El `codigo` es aleatorio. En la parte pública solo lo recibe el móvil que pide
 | POST `/api/cuenta/salir` | Sesión | — | 200 `{ok: true}` y borra la cookie | — |
 | GET `/api/cuenta` | Sesión | — | 200 Cuenta | — |
 | PUT `/api/dueno/restaurante` | Sesión | `{nombre, mesas}` | 200 Cuenta | — |
-| PUT `/api/dueno/clave-cocina` | Sesión | `{clave}` | 200 `{ok: true}` | — |
+| PUT `/api/dueno/clave-cocina` | Sesión | `{usuario, clave}` (cuenta de cocina; sustituye a la anterior) | 200 `{ok: true}` | — |
 | GET `/api/dueno/carta` | Sesión | — | 200 Carta del dueño (con `coste_centimos`) | — |
 | POST `/api/dueno/categorias` | Sesión | `{nombre}` | 201 Categoría | 409 `categoria_repetida` |
 | PUT `/api/dueno/categorias/:id` | Sesión | `{nombre}` | 200 Categoría | 404 `categoria_no_existe`; 409 `categoria_repetida` |
@@ -607,7 +607,7 @@ El `codigo` es aleatorio. En la parte pública solo lo recibe el móvil que pide
 | PUT `/api/dueno/platos/:id` | Sesión | Plato editado (sustituye todo, ingredientes incluidos) | 200 Plato del dueño | 404 `plato_no_existe`, `categoria_no_existe` |
 | POST `/api/dueno/correos/borrador` | Sesión | `{objetivo, destinatario?}` | 200 Borrador de correo | — |
 
-- **Validación:** `email` con `@`, de 3 a 120 caracteres, se guarda en minúsculas. `password` de 10 a 200 caracteres. `restaurante` de 1 a 60. `mesas` entero de 1 a 100. `clave` de cocina de 8 a 100.
+- **Validación:** `email` con `@`, de 3 a 120 caracteres, se guarda en minúsculas. `password` de 10 a 200 caracteres. `restaurante` de 1 a 60. `mesas` entero de 1 a 100. `usuario` de cocina de 3 a 40 (se guarda en minúsculas); `clave` de cocina de 4 a 100.
 - **Límite de intentos:** registro y entrar comparten 5 intentos por minuto e IP (como `limite.js`). Con `credenciales_incorrectas` no se dice si falla el email o la contraseña.
 - Una categoría o un plato de otro restaurante da 404, nunca 403: no se revela que existe.
 - Bajar el número de mesas no rompe nada: el QR de una mesa que ya no existe abre la página de "Esta mesa no existe". Las URL de los QR no dependen del nombre ni del número de mesas.
@@ -693,7 +693,7 @@ La API permite anular también una ronda sin aviso; la pantalla solo ofrece el b
 
 Códigos y nombres siguen el orden de la tabla de 6.1. Nombres: gluten, crustáceos, huevos, pescado, cacahuetes, soja, leche, frutos de cáscara, apio, mostaza, sésamo, sulfitos, altramuces, moluscos.
 
-**Etapa 5:** `categoria` (texto) pasa a `categoria_id`, y `categorias` va en el orden de `orden`. La carta solo trae las categorías con algún plato. `imagen`: `/platos/<id>.svg` en los 20 platos de la demo y `/platos/generico.svg` en los del editor (decisión 17). Para `demo`, `/api/carta` y `/api/r/demo/carta` devuelven lo mismo.
+**Etapa 5:** `categoria` (texto) pasa a `categoria_id`, y `categorias` va en el orden de `orden`. La carta solo trae las categorías con algún plato. `imagen`: `/platos/<id>.svg` en los 20 platos de la demo y `/platos/generico.svg` en los del editor (decisión 17). Para `demo`, `/api/carta` y `/api/r/lacomanda/carta` devuelven lo mismo.
 
 **POST `/api/asistente`**. `pregunta`: de 1 a 300 caracteres. `plato_id` y `sin_ia` son opcionales.
 
@@ -937,7 +937,7 @@ Las ventas van sin IVA. `dia_semana` es `null` sin filtro. `ultimas` trae 5, de 
 **Etapa 5 · POST `/api/cuenta/registro`** → 201 y cabecera `Set-Cookie: sesion=...`. `GET /api/cuenta`, `entrar` y `PUT /api/dueno/restaurante` devuelven el mismo objeto **Cuenta**:
 
 ```json
-{ "email": "ana@ejemplo.test", "restaurante": { "id": "k3m9x2qa", "nombre": "Casa Ana", "mesas": 12, "clave_cocina_creada": false } }
+{ "email": "ana@ejemplo.test", "restaurante": { "id": "k3m9x2qa", "nombre": "Casa Ana", "mesas": 12, "clave_cocina_creada": false, "cocina_usuario": null } }
 ```
 
 **Plato editado** (body de `POST` y `PUT /api/dueno/platos`). Los alérgenos de cada ingrediente y las trazas solo admiten los 14 códigos, sin repetir; de 0 a 30 ingredientes de 1 a 60 caracteres. `precio_centimos` entero de 0 a 100000; `coste_centimos` igual o `null`. `descripcion` de 0 a 200 caracteres.
@@ -974,7 +974,7 @@ package.json              build y start para el despliegue; engines ">=24.0.0 <2
 backend/
   package.json            dependencias: express, qrcode · desarrollo: vitest, supertest
   .env.example
-  vitest.config.js        DB_FILE=:memory:, CLAVE_PERSONAL de prueba, sin IA_API_KEY
+  vitest.config.js        DB_FILE=:memory:, sin IA_API_KEY
   src/
     index.js              listen en PORT || 3001
     app.js                rutas, errores y, si existe, ../frontend/dist
@@ -991,7 +991,7 @@ backend/
     chat.js               chatbot del dueño (etapa 3)
     panel.js              consulta de rentabilidad compartida (etapa 2)
     pedidos.js            guardar, leer, transiciones y forma del objeto Pedido
-    clave.js              comprueba X-Clave (etapa 5: contra la clave del restaurante)
+    clave.js              comprueba X-Usuario y X-Clave (etapa 5: contra la cuenta de cocina del restaurante)
     cuenta.js             etapa 5: scrypt, sesiones, registro y login
     restaurantes.js       etapa 5: leer el restaurante de :rid y el editor de carta
     routes/  carta.js  asistente.js  pedidos.js  cocina.js  panel.js  demo.js
@@ -1015,13 +1015,13 @@ frontend/
       PuertaClave.jsx  NotaResaltada.jsx
 ```
 
-**Variables (`.env.example`, sin valores reales):** `PORT`, `DB_FILE`, `PUBLIC_URL`, `CLAVE_PERSONAL`, `CONTRASENA_DEMO` (etapa 5), `IA_API_KEY`, `IA_MODELO`, `IA_TIMEOUT_MS`, `LIMITE_IA_POR_MINUTO` (por defecto 8 por IP; 0 lo desactiva). En local se cargan con `node --env-file-if-exists=.env`.
+**Variables (`.env.example`, sin valores reales):** `PORT`, `DB_FILE`, `PUBLIC_URL`, `CONTRASENA_DEMO` (etapa 5), `IA_API_KEY`, `IA_MODELO`, `IA_TIMEOUT_MS`, `LIMITE_IA_POR_MINUTO` (por defecto 8 por IP; 0 lo desactiva). En local se cargan con `node --env-file-if-exists=.env`.
 
 **`PUBLIC_URL`:** si falta, `http://localhost:5173`. Para probar el QR en la wifi, `http://<IP del portátil>:5173` y `vite --host`.
 
-**`CLAVE_PERSONAL`:** con `NODE_ENV=production` es obligatoria y de 12 caracteres o más; si no, el servidor **no arranca**. En local, si falta, vale `cocina-local`. Desde la etapa 5 solo es la clave de cocina del restaurante `demo`.
+**`CLAVE_PERSONAL`:** desaparece en la etapa 5. Cada restaurante tiene su cuenta de cocina, que crea el dueño en "Mesas y cocina". El restaurante de prueba nace con el usuario `cocina` y la contraseña `cocina1234`; su dueño puede cambiarlos y ni reiniciar ni arrancar el servidor los pisan.
 
-**`CONTRASENA_DEMO`** (etapa 5, nueva): contraseña de la cuenta de prueba (`tecnara.grupo04@gmail.com`). Si falta, vale `1234`, también en producción (decisión del equipo: cualquiera que lea el repositorio puede entrar en esa cuenta). Si es igual que `CLAVE_PERSONAL`, el servidor arranca con un aviso: quien tenga la de cocina podría ver los márgenes.
+**`CONTRASENA_DEMO`** (etapa 5, nueva): contraseña de la cuenta de prueba (`tecnara.grupo04@gmail.com`). Si falta, vale `1234`, también en producción (decisión del equipo: cualquiera que lea el repositorio puede entrar en esa cuenta).
 
 **Rutas del front (etapa 5):** `/r/:rid/mesa/:n` y `/r/:rid/cocina` (las de siempre, con restaurante); `/` (login; con sesión lleva a `/panel`), `/registro`, `/entrar` (igual que `/`), `/dueno/carta` y `/dueno/ajustes` (clave de cocina, mesas y QR para imprimir). `/mesa/:n` y `/cocina` siguen siendo las de `demo`. `/panel` pide la sesión: si no hay, lleva a `/entrar`. El front envía la cookie solo (misma web, sin CORS). `frontend/public/platos/generico.svg` es la imagen de los platos nuevos. `mock.js` no se amplía con la etapa 5.
 
@@ -1052,10 +1052,10 @@ frontend/
 16. **Registro y login:** registro → 201, cookie `HttpOnly` y `GET /api/cuenta` responde; email repetido (también con mayúsculas) → 409; contraseña incorrecta y email inexistente dan el mismo 401; la contraseña no aparece en la base en claro; tras `salir`, la cookie ya no vale.
 17. **Límite de intentos:** el sexto intento en un minuto desde la misma IP → 429.
 18. **Aislamiento:** dos restaurantes A y B. A no ve, edita ni pide platos de B (404); la cocina de A no ve ni cambia pedidos de B (404); el panel de A no suma ventas de B.
-19. **Clave de cocina:** sin clave creada → 401; tras `PUT /api/dueno/clave-cocina`, la nueva vale y la de `demo` no sirve en A.
+19. **Cuenta de cocina:** sin cuenta creada → 401; tras `PUT /api/dueno/clave-cocina` con `{usuario, clave}`, vale ese usuario (sin distinguir mayúsculas) con esa contraseña; otro usuario, sin usuario o la contraseña del restaurante de prueba → 401.
 20. **Editor:** crear y editar un plato con ingredientes, alérgenos y trazas; un código que no está entre los 14 → 400; la carta pública lo muestra sin `coste_centimos`; un pedido con una nota "es alérgica al marisco" sobre ese plato avisa con el ingrediente que lleva `moluscos`.
 21. **QR estable:** `GET /api/r/:rid/mesas/3/qr` contiene `/r/:rid/mesa/3` y no cambia al editar el nombre o el número de mesas; mesa fuera de rango → 404.
-22. **Alias de `demo`:** `/api/carta` y `/api/r/demo/carta` dan lo mismo; los tests 1-15 pasan sin cambios en sus rutas.
+22. **Alias de `demo`:** `/api/carta` y `/api/r/lacomanda/carta` dan lo mismo; los tests 1-15 pasan sin cambios en sus rutas.
 23. **Panel con sesión:** sin sesión → 401 `sesion_no_valida`; con `X-Clave` y sin sesión, también 401.
 24. **Reiniciar demo** no borra los platos, pedidos ni cuentas de otro restaurante.
 

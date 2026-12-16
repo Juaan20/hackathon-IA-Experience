@@ -67,12 +67,17 @@ export function actualizarRestaurante(rid, cuerpo) {
   db.prepare('UPDATE restaurantes SET nombre = ?, mesas = ? WHERE id = ?').run(validarNombreRestaurante(nombre), validarMesas(mesas), rid);
 }
 
+/** Cuenta de cocina del restaurante: usuario (3-40, se guarda en minúsculas) y contraseña (4-100). Sustituye a la anterior. */
 export function guardarClaveCocina(rid, cuerpo) {
-  const { clave } = cuerpoObjeto(cuerpo);
-  if (typeof clave !== 'string' || clave.length < 8 || clave.length > 100) {
-    throw datosNoValidos('La clave de cocina debe tener de 8 a 100 caracteres.');
+  const { usuario, clave } = cuerpoObjeto(cuerpo);
+  if (typeof usuario !== 'string' || usuario.trim().length < 3 || usuario.length > 40) {
+    throw datosNoValidos('El usuario de cocina debe tener de 3 a 40 caracteres.');
   }
-  db.prepare('UPDATE restaurantes SET clave_cocina_hash = ? WHERE id = ?').run(hashear(clave), rid);
+  if (typeof clave !== 'string' || clave.length < 4 || clave.length > 100) {
+    throw datosNoValidos('La contraseña de cocina debe tener de 4 a 100 caracteres.');
+  }
+  db.prepare('UPDATE restaurantes SET cocina_usuario = ?, clave_cocina_hash = ? WHERE id = ?')
+    .run(usuario.trim().toLowerCase(), hashear(clave), rid);
 }
 
 // ---- Categorías ----

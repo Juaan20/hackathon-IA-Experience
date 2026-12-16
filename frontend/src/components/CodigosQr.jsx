@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { urlQr } from '../api.js'
 
-// Un QR por mesa, listo para imprimir. `rid`: restaurante (null = la demo). El servidor crea el QR con la URL estable.
+// Un QR por mesa, listo para imprimir. `rid`: restaurante (null = el de las rutas sin restaurante). El servidor crea el QR con la URL estable.
 export default function CodigosQr({ mesas, rid = null }) {
   const enlaceMesa = (mesa) => (rid ? `/r/${rid}/mesa/${mesa}` : `/mesa/${mesa}`)
   return (

@@ -8,7 +8,7 @@ import PuertaDueno from '../components/dueno/PuertaDueno.jsx'
 import { botonPrincipal, botonSecundario, campo } from '../estilos.js'
 import { mensajeDe } from '../formato.js'
 
-// /dueno/ajustes (etapa 5): nombre y mesas, clave de cocina y QR para imprimir.
+// /dueno/ajustes (etapa 5): nombre y mesas, cuenta de cocina con su enlace y QR para imprimir.
 export default function Ajustes() {
   return (
     <PuertaDueno>
@@ -44,7 +44,9 @@ function useEnvio() {
 }
 
 function Contenido({ cuenta, recargar }) {
-  const { id, nombre, mesas, clave_cocina_creada } = cuenta.restaurante
+  const { id, nombre, mesas, clave_cocina_creada, cocina_usuario } = cuenta.restaurante
+  const enlaceCocina = `${window.location.origin}/r/${id}/cocina`
+  const [copiado, setCopiado] = useState(false)
   const datos = useEnvio()
   const clave = useEnvio()
 
@@ -60,11 +62,17 @@ function Contenido({ cuenta, recargar }) {
   function guardarClave(evento) {
     evento.preventDefault()
     const formulario = evento.currentTarget
+    const f = new FormData(formulario)
     clave.enviar(async () => {
-      await guardarClaveCocina(new FormData(formulario).get('clave'))
-      formulario.reset()
+      await guardarClaveCocina({ usuario: f.get('usuario'), clave: f.get('clave') })
+      formulario.querySelector('[name=clave]').value = ''
       await recargar()
-    }, 'Clave guardada. Dásela a tu equipo de cocina.')
+    }, 'Cuenta de cocina guardada. Pasa el enlace, el usuario y la contraseña a tu equipo.')
+  }
+
+  async function copiar() {
+    await navigator.clipboard.writeText(enlaceCocina)
+    setCopiado(true)
   }
 
   return (
@@ -87,21 +95,34 @@ function Contenido({ cuenta, recargar }) {
         </form>
 
         <form onSubmit={guardarClave} className="space-y-3 rounded-lg bg-papel p-4">
-          <h2 className="titular text-titulo">Clave de cocina</h2>
+          <h2 className="titular text-titulo">Cuenta de cocina</h2>
           <p className="text-tinta-suave">
             {clave_cocina_creada
-              ? 'La cocina ya tiene clave. Si escribes otra, la anterior deja de valer.'
-              : 'Tu cocina aún no tiene clave: créala para poder abrir la pantalla de cocina.'}
+              ? 'Tu cocina entra con este usuario. Si cambias la contraseña, la anterior deja de valer.'
+              : 'Crea un usuario y una contraseña para tu cocina. Con ellos y el enlace, entran sin tu cuenta.'}
           </p>
           <label className="block">
-            <span className="font-semibold">{clave_cocina_creada ? 'Nueva clave' : 'Clave'}</span>
-            <input name="clave" type="password" minLength={8} maxLength={100} required autoComplete="new-password" className={`mt-1 ${campo}`} />
+            <span className="font-semibold">Usuario de cocina</span>
+            <input name="usuario" defaultValue={cocina_usuario ?? ''} minLength={3} maxLength={40} required autoComplete="off" autoCapitalize="none" className={`mt-1 ${campo}`} />
           </label>
-          <p className="text-sm text-tinta-suave">Mínimo 8 caracteres. No uses tu contraseña de la cuenta.</p>
+          <label className="block">
+            <span className="font-semibold">{clave_cocina_creada ? 'Nueva contraseña de cocina' : 'Contraseña de cocina'}</span>
+            <input name="clave" type="password" minLength={4} maxLength={100} required autoComplete="new-password" className={`mt-1 ${campo}`} />
+          </label>
+          <p className="text-sm text-tinta-suave">Mínimo 4 caracteres. No uses la contraseña de tu cuenta.</p>
           {clave.error && <AvisoApp>{clave.error}</AvisoApp>}
           {clave.hecho && <p role="status" className="font-semibold text-exito">{clave.hecho}</p>}
-          <button disabled={clave.ocupado} className={botonPrincipal}>Guardar clave</button>
-          <Link to={`/r/${id}/cocina`} className={`${botonSecundario} inline-flex items-center justify-center`}>Abrir la cocina</Link>
+          <button disabled={clave.ocupado} className={botonPrincipal}>Guardar cuenta de cocina</button>
+          {clave_cocina_creada && (
+            <div className="space-y-2 border-t-2 border-linea pt-3">
+              <p className="font-semibold">Enlace de cocina</p>
+              <p className="break-all rounded-lg bg-boli-claro px-3 py-2 font-mono text-sm" aria-label="Enlace de cocina">{enlaceCocina}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={copiar} className={`${botonSecundario} w-auto!`}>{copiado ? 'Enlace copiado' : 'Copiar enlace'}</button>
+                <Link to={`/r/${id}/cocina`} className={`${botonSecundario} inline-flex w-auto! items-center`}>Abrir la cocina</Link>
+              </div>
+            </div>
+          )}
         </form>
       </div>
 

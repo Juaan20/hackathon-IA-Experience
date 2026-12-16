@@ -5,7 +5,7 @@ const NOMBRES = {
 }
 
 export const CARTA = {
-  restaurante_id: 'demo',
+  restaurante_id: 'lacomanda',
   restaurante: 'La Comanda',
   mesas: 15,
   alergenos: Object.entries(NOMBRES).map(([codigo, nombre]) => ({ codigo, nombre })),

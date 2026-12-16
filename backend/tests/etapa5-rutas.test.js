@@ -31,7 +31,7 @@ const ARROZ_NEGRO = (categoria_id) => ({
 // Restaurante con cuenta, clave de cocina y un plato. Devuelve lo necesario para usarlo.
 async function restauranteCompleto(email) {
   const { cookie, rid } = await registrar(email);
-  await comoDueno(cookie, 'put', '/api/dueno/clave-cocina').send({ clave: `cocina-${rid}` });
+  await comoDueno(cookie, 'put', '/api/dueno/clave-cocina').send({ usuario: 'cocina', clave: `cocina-${rid}` });
   const plato = (await comoDueno(cookie, 'post', '/api/dueno/platos').send(ARROZ_NEGRO(await primeraCategoria(cookie)))).body;
   return { cookie, rid, plato, clave: `cocina-${rid}` };
 }
@@ -53,7 +53,7 @@ describe('T16: registro, login y sesión', () => {
     expect(res.headers['set-cookie'][0]).toMatch(/SameSite=Lax/i);
     expect(res.body).toEqual({
       email: 'ana@ejemplo.test',
-      restaurante: { id: expect.stringMatching(/^[a-z0-9]{8}$/), nombre: 'Casa Ana', mesas: 5, clave_cocina_creada: false },
+      restaurante: { id: expect.stringMatching(/^[a-z0-9]{8}$/), nombre: 'Casa Ana', mesas: 5, clave_cocina_creada: false, cocina_usuario: null },
     });
     const cuenta = await comoDueno(cookie, 'get', '/api/cuenta');
     expect(cuenta.body).toEqual(res.body);
@@ -125,10 +125,10 @@ describe('T18: aislamiento entre restaurantes', () => {
 
     const deB = (await pedir(b.rid, b.plato.id)).body.codigo;
     await api('post', `/api/pedidos/${deB}/confirmar`).send({ acepta_avisos: true });
-    const cocinaA = (metodo, ruta) => api(metodo, `/api/r/${a.rid}${ruta}`).set('X-Clave', a.clave);
+    const cocinaA = (metodo, ruta) => api(metodo, `/api/r/${a.rid}${ruta}`).set('X-Usuario', 'cocina').set('X-Clave', a.clave);
     expect((await cocinaA('get', '/cocina/pedidos')).body.pedidos).toEqual([]);
     expect((await cocinaA('patch', `/cocina/pedidos/${deB}`).send({ estado: 'preparando' })).status).toBe(404);
-    expect((await api('get', `/api/r/${b.rid}/cocina/pedidos`).set('X-Clave', b.clave)).body.pedidos).toHaveLength(1);
+    expect((await api('get', `/api/r/${b.rid}/cocina/pedidos`).set('X-Usuario', 'cocina').set('X-Clave', b.clave)).body.pedidos).toHaveLength(1);
 
     const panelA = await comoDueno(a.cookie, 'get', '/api/panel');
     expect(panelA.body.hoy.pedidos).toBe(0);
@@ -146,23 +146,41 @@ describe('T18: aislamiento entre restaurantes', () => {
 describe('T19: clave de cocina por restaurante', () => {
   it('sin clave creada da 401; con la nueva vale y la de la demo no sirve en A', async () => {
     const { cookie, rid } = await registrar();
-    const cocina = (clave) => api('get', `/api/r/${rid}/cocina/pedidos`).set('X-Clave', clave);
+    const cocina = (clave) => api('get', `/api/r/${rid}/cocina/pedidos`).set('X-Usuario', 'cocina').set('X-Clave', clave);
     expect((await cocina('cualquiera')).status).toBe(401);
-    expect((await comoDueno(cookie, 'put', '/api/dueno/clave-cocina').send({ clave: 'corta' })).status).toBe(400);
-    expect((await comoDueno(cookie, 'put', '/api/dueno/clave-cocina').send({ clave: 'nueva-clave-a' })).status).toBe(200);
+    expect((await comoDueno(cookie, 'put', '/api/dueno/clave-cocina').send({ usuario: 'cocina', clave: 'abc' })).status).toBe(400);
+    expect((await comoDueno(cookie, 'put', '/api/dueno/clave-cocina').send({ usuario: 'cocina', clave: 'nueva-clave-a' })).status).toBe(200);
     expect((await cocina('nueva-clave-a')).status).toBe(200);
     expect((await cocina(CLAVE)).status).toBe(401);
     expect((await comoDueno(cookie, 'get', '/api/cuenta')).body.restaurante.clave_cocina_creada).toBe(true);
     // La clave de A no abre la cocina de la demo.
-    expect((await api('get', '/api/cocina/pedidos').set('X-Clave', 'nueva-clave-a')).status).toBe(401);
+    expect((await api('get', '/api/cocina/pedidos').set('X-Usuario', 'cocina').set('X-Clave', 'nueva-clave-a')).status).toBe(401);
   });
 
   it('al cambiar la clave, la antigua deja de valer', async () => {
     const { cookie, rid, clave } = await restauranteCompleto('c@ejemplo.test');
-    const cocina = (c) => api('get', `/api/r/${rid}/cocina/pedidos`).set('X-Clave', c);
+    const cocina = (c) => api('get', `/api/r/${rid}/cocina/pedidos`).set('X-Usuario', 'cocina').set('X-Clave', c);
     expect((await cocina(clave)).status).toBe(200);
-    await comoDueno(cookie, 'put', '/api/dueno/clave-cocina').send({ clave: 'otra-clave-distinta' });
+    await comoDueno(cookie, 'put', '/api/dueno/clave-cocina').send({ usuario: 'cocina', clave: 'otra-clave-distinta' });
     expect((await cocina(clave)).status).toBe(401);
+  });
+
+  it('la cuenta de cocina pide usuario y contraseña; el usuario no distingue mayúsculas', async () => {
+    const { cookie, rid } = await registrar('d@ejemplo.test');
+    const guardar = (cuerpo) => comoDueno(cookie, 'put', '/api/dueno/clave-cocina').send(cuerpo);
+    expect((await guardar({ clave: 'clave-buena' })).status).toBe(400);
+    expect((await guardar({ usuario: 'ab', clave: 'clave-buena' })).status).toBe(400);
+    expect((await guardar({ usuario: ' Cocina-Ana ', clave: '1234' })).status).toBe(200);
+    expect((await comoDueno(cookie, 'get', '/api/cuenta')).body.restaurante.cocina_usuario).toBe('cocina-ana');
+
+    const cocina = (usuario, clave) => {
+      const peticion = api('get', `/api/r/${rid}/cocina/pedidos`).set('X-Clave', clave);
+      return usuario === null ? peticion : peticion.set('X-Usuario', usuario);
+    };
+    expect((await cocina('COCINA-ANA', '1234')).status).toBe(200);
+    expect((await cocina('otro', '1234')).status).toBe(401);
+    expect((await cocina(null, '1234')).status).toBe(401);
+    expect((await cocina('cocina-ana', '12345')).status).toBe(401);
   });
 });
 
@@ -249,11 +267,11 @@ describe('T21: QR estable', () => {
 });
 
 describe('T22: alias de la demo', () => {
-  it('/api/carta y /api/r/demo/carta dan lo mismo, y el QR de la demo apunta a /r/demo', async () => {
-    const [alias, conRid] = await Promise.all([api('get', '/api/carta'), api('get', '/api/r/demo/carta')]);
+  it('/api/carta y /api/r/lacomanda/carta dan lo mismo, y el QR de la demo apunta a /r/demo', async () => {
+    const [alias, conRid] = await Promise.all([api('get', '/api/carta'), api('get', '/api/r/lacomanda/carta')]);
     expect(alias.body).toEqual(conRid.body);
     const demo = await svg('/api/mesas/4/qr');
-    expect(demo).toBe(await qrDe('http://localhost:5173/r/demo/mesa/4'));
-    expect(demo).toBe(await svg('/api/r/demo/mesas/4/qr'));
+    expect(demo).toBe(await qrDe('http://localhost:5173/r/lacomanda/mesa/4'));
+    expect(demo).toBe(await svg('/api/r/lacomanda/mesas/4/qr'));
   });
 });

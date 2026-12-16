@@ -1,7 +1,7 @@
 // Sección 5: platos, 56 días de histórico y 11 pedidos de hoy. Sin números aleatorios en las ventas.
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { CATEGORIAS_INICIALES, clavePersonal, contrasenaDemo, hashear } from './cuenta.js';
+import { CATEGORIAS_INICIALES, COCINA_PRUEBA, contrasenaDemo, hashear } from './cuenta.js';
 import { db, DEMO, enTransaccion, leerPlatos, MESAS } from './db.js';
 import { decidir } from './decidir.js';
 import { analizarNota } from './notas.js';
@@ -69,12 +69,12 @@ function guardarCuentaDePrueba(ahora) {
   ).run(EMAIL_DEMO, hashear(contrasenaDemo()), DEMO, ahora.toISOString());
 }
 
-// El restaurante y la cuenta de la demo se crean una vez; reiniciar no los toca (salvo las claves, que se renuevan).
+// El restaurante se crea una vez: reiniciar no toca su nombre ni su clave de cocina (la gestiona el dueño).
 function sembrarRestaurante(ahora) {
   db.prepare(
-    `INSERT INTO restaurantes (id, nombre, mesas, clave_cocina_hash, creado_en) VALUES (?, 'La Comanda', ?, ?, ?)
-     ON CONFLICT (id) DO UPDATE SET clave_cocina_hash = excluded.clave_cocina_hash`,
-  ).run(DEMO, MESAS, hashear(clavePersonal()), ahora.toISOString());
+    `INSERT INTO restaurantes (id, nombre, mesas, cocina_usuario, clave_cocina_hash, creado_en) VALUES (?, 'La Comanda', ?, ?, ?, ?)
+     ON CONFLICT (id) DO NOTHING`,
+  ).run(DEMO, MESAS, COCINA_PRUEBA.usuario, hashear(COCINA_PRUEBA.clave), ahora.toISOString());
   guardarCuentaDePrueba(ahora);
   const categoria = db.prepare('INSERT INTO categorias (id, restaurante_id, nombre, orden) VALUES (?, ?, ?, ?)');
   CATEGORIAS_INICIALES.forEach((nombre, i) => categoria.run(i + 1, DEMO, nombre, i + 1));
@@ -181,11 +181,13 @@ export function sembrar(ahora = new Date()) {
   });
 }
 
-// Al arrancar: siembra si no hay demo; si ya la hay, solo renueva su clave de cocina y su contraseña con las del entorno.
+// Al arrancar: siembra si no hay restaurante de prueba; si ya lo hay, renueva la contraseña de la cuenta de prueba.
 export function sembrarSiVacio(ahora = new Date()) {
   if (!db.prepare('SELECT 1 FROM platos WHERE restaurante_id = ? LIMIT 1').get(DEMO)) return sembrar(ahora);
-  db.prepare('UPDATE restaurantes SET clave_cocina_hash = ? WHERE id = ?').run(hashear(clavePersonal()), DEMO);
   guardarCuentaDePrueba(ahora);
+  // Una base de antes de la cuenta de cocina: el restaurante de prueba recibe la suya.
+  db.prepare('UPDATE restaurantes SET cocina_usuario = ?, clave_cocina_hash = ? WHERE id = ? AND cocina_usuario IS NULL')
+    .run(COCINA_PRUEBA.usuario, hashear(COCINA_PRUEBA.clave), DEMO);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) sembrar();

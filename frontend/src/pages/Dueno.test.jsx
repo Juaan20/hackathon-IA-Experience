@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
 import {
-  entrar, fijarRestaurante, guardarClaveCocina, guardarPlato, hayClave, leerCarta, leerCartaDueno, leerCocina, leerCuenta, registrar,
+  entrar, fijarRestaurante, guardarClave, guardarClaveCocina, guardarPlato, hayClave, leerCarta, leerCartaDueno, leerCocina, leerCuenta, registrar,
 } from '../api.js'
 import { CARTA } from '../datosPrueba.js'
 import Ajustes from './Ajustes.jsx'
@@ -15,7 +15,7 @@ import Mesa from './Mesa.jsx'
 
 vi.mock('../api.js')
 
-const CUENTA = { email: 'ana@ejemplo.test', restaurante: { id: 'k3m9x2qa', nombre: 'Casa Ana', mesas: 3, clave_cocina_creada: false } }
+const CUENTA = { email: 'ana@ejemplo.test', restaurante: { id: 'k3m9x2qa', nombre: 'Casa Ana', mesas: 3, clave_cocina_creada: false, cocina_usuario: null } }
 const CARTA_DUENO = {
   ...CARTA,
   restaurante_id: 'k3m9x2qa',
@@ -135,13 +135,20 @@ test('un precio que no es un número no se envía', async () => {
   expect(guardarPlato).not.toHaveBeenCalled()
 })
 
-test('ajustes guarda la clave de cocina y enseña un QR por mesa con la URL del restaurante', async () => {
+test('ajustes crea la cuenta de cocina, enseña su enlace y un QR por mesa con la URL del restaurante', async () => {
   guardarClaveCocina.mockResolvedValue({ ok: true })
   render(<MemoryRouter><Ajustes /></MemoryRouter>)
-  await userEvent.type(await screen.findByLabelText('Clave'), 'cocina-de-ana')
-  await userEvent.click(screen.getByRole('button', { name: 'Guardar clave' }))
-  expect(guardarClaveCocina).toHaveBeenCalledExactlyOnceWith('cocina-de-ana')
-  expect(await screen.findByText(/Clave guardada/)).toBeVisible()
+  expect(await screen.findByLabelText('Usuario de cocina')).toBeVisible()
+  expect(screen.queryByText('Enlace de cocina')).not.toBeInTheDocument()
+
+  leerCuenta.mockResolvedValue({ ...CUENTA, restaurante: { ...CUENTA.restaurante, clave_cocina_creada: true, cocina_usuario: 'cocina-ana' } })
+  await userEvent.type(screen.getByLabelText('Usuario de cocina'), 'cocina-ana')
+  await userEvent.type(screen.getByLabelText('Contraseña de cocina'), '1234')
+  await userEvent.click(screen.getByRole('button', { name: 'Guardar cuenta de cocina' }))
+  expect(guardarClaveCocina).toHaveBeenCalledExactlyOnceWith({ usuario: 'cocina-ana', clave: '1234' })
+  expect(await screen.findByText(/Cuenta de cocina guardada/)).toBeVisible()
+  expect(screen.getByLabelText('Enlace de cocina')).toHaveTextContent(`${window.location.origin}/r/k3m9x2qa/cocina`)
+  expect(screen.getByRole('link', { name: 'Abrir la cocina' })).toHaveAttribute('href', '/r/k3m9x2qa/cocina')
   expect(screen.getAllByRole('link', { name: /^Abrir la mesa/ }).map((a) => a.getAttribute('href')))
     .toEqual(['/r/k3m9x2qa/mesa/1', '/r/k3m9x2qa/mesa/2', '/r/k3m9x2qa/mesa/3'])
 })
@@ -154,12 +161,25 @@ test('/r/:rid/mesa/:n usa ese restaurante y las categorías de su carta', async 
   expect(screen.getByRole('link', { name: 'Principales' })).toHaveAttribute('href', '#categoria-2')
 })
 
-test('la cocina de otro restaurante no ofrece "Reiniciar datos de prueba"', async () => {
+test('el enlace de cocina pide usuario y contraseña, sin la cuenta del dueño', async () => {
+  hayClave.mockReturnValue(false)
+  leerCarta.mockResolvedValue({ ...CARTA, restaurante: 'Casa Ana' })
+  leerCocina.mockResolvedValue({ pedidos: [] })
+  render(<MemoryRouter initialEntries={['/r/k3m9x2qa/cocina']}><Routes><Route path="/r/:rid/cocina" element={<Cocina />} /></Routes></MemoryRouter>)
+  await userEvent.type(screen.getByLabelText('Usuario'), 'cocina-ana')
+  await userEvent.type(screen.getByLabelText('Contraseña'), '1234')
+  await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+  expect(guardarClave).toHaveBeenCalledExactlyOnceWith('cocina-ana', '1234')
+  expect(await screen.findByText(/Sin comandas/)).toBeVisible()
+  expect(leerCuenta).not.toHaveBeenCalled()
+})
+
+test('la cocina no tiene botón de reiniciar', async () => {
   hayClave.mockReturnValue(true)
   leerCarta.mockResolvedValue({ ...CARTA, restaurante: 'Casa Ana' })
   leerCocina.mockResolvedValue({ pedidos: [] })
   render(<MemoryRouter initialEntries={['/r/k3m9x2qa/cocina']}><Routes><Route path="/r/:rid/cocina" element={<Cocina />} /></Routes></MemoryRouter>)
   expect(await screen.findByText(/Sin comandas/)).toBeVisible()
   expect(fijarRestaurante).toHaveBeenCalledWith('k3m9x2qa')
-  expect(screen.queryByRole('button', { name: 'Reiniciar datos de prueba' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Reiniciar/ })).not.toBeInTheDocument()
 })

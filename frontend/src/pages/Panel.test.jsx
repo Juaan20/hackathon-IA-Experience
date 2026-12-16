@@ -22,7 +22,7 @@ const PREVISION = {
 }
 
 // Etapa 5: el panel se abre con la sesión del dueño.
-const CUENTA = { email: 'tecnara.grupo04@gmail.com', restaurante: { id: 'demo', nombre: 'La Comanda', mesas: 15, clave_cocina_creada: true } }
+const CUENTA = { email: 'tecnara.grupo04@gmail.com', restaurante: { id: 'lacomanda', nombre: 'La Comanda', mesas: 15, clave_cocina_creada: true, cocina_usuario: 'cocina' } }
 
 beforeEach(() => {
   leerCuenta.mockResolvedValue(CUENTA)

@@ -1,6 +1,9 @@
 // Chatbot del dueño: diccionario, plantillas y validador de la redacción de la IA (docs/planIA.md, tareas 6 y 7).
 import { pedirJson } from './ia.js';
-import { normalizar } from './provisional.js';
+import { normalizar } from './notas.js';
+import { consultarRentabilidad } from './panel.js';
+
+const NO_ENTIENDE = 'Puedo decirte qué platos dejan más margen o se venden más, en general o un día de la semana.';
 
 const DIAS = ['domingos?', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabados?'];
 const DIAS_PLURAL = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
@@ -105,4 +108,38 @@ export async function interpretarConIA(pregunta) {
 export async function redactarConIA(plantilla, nombrePlato) {
   const r = await pedirJson({ sistema: SISTEMA_REDACTAR, usuario: JSON.stringify({ frase: plantilla }), esquema: ESQUEMA_REDACTAR });
   return r !== null && validarRedaccion(r.respuesta, plantilla, nombrePlato) ? r.respuesta : null;
+}
+
+// 7.3: interpretar (IA solo si el diccionario no tiene orden), consultar y redactar (IA validada).
+export async function responderChat({ pregunta, sinIa = false, ahora = new Date() }) {
+  const sinEntender = { respuesta: NO_ENTIENDE, consulta: null, platos: [], modo: 'diccionario' };
+  const dict = interpretarConDiccionario(pregunta);
+  if (dict.ambiguo) return sinEntender;
+
+  let consulta = dict.orden ? { dia_semana: dict.dia_semana, orden: dict.orden } : null;
+  let usada = false;
+
+  if (!consulta && !sinIa) {
+    const ia = await interpretarConIA(pregunta);
+    if (ia?.orden) {
+      consulta = { dia_semana: dict.dia_semana ?? ia.dia_semana ?? null, orden: ia.orden };
+      usada = true;
+    }
+  }
+  if (!consulta) return sinEntender;
+
+  const { platos: todos } = consultarRentabilidad({ ...consulta, ahora });
+  const platos = todos.slice(0, 3);
+  const plantilla = construirPlantilla({ consulta, platos });
+  let respuesta = plantilla;
+
+  if (!sinIa && platos.length > 0) {
+    const redaccion = await redactarConIA(plantilla, platos[0].nombre);
+    if (redaccion) {
+      respuesta = redaccion;
+      usada = true;
+    }
+  }
+
+  return { respuesta, consulta, platos, modo: usada ? 'ia' : 'diccionario' };
 }

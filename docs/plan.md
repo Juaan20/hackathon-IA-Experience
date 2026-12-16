@@ -830,8 +830,8 @@ backend/
     decidir.js            6.2
     ia.js                 6.3
     limite.js             límite de llamadas de IA por IP (docs/planIA.md)
-    carta.js              catálogo interno de platos
     asistente.js          6.4
+    asistenteIA.js        extracción con IA del asistente (docs/planIA.md)
     notasIA.js            une la IA al análisis de las notas
     chat.js               chatbot del dueño (etapa 3)
     panel.js              consulta de rentabilidad compartida (etapa 2)

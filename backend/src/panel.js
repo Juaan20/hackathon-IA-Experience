@@ -1,0 +1,135 @@
+// 6.6 y 7.3: consulta de rentabilidad compartida, panel, previsión y chatbot.
+import { datosNoValidos } from './app.js';
+import { db } from './db.js';
+import { fechaMadrid } from './pedidos.js';
+
+const ORDENES = ['margen_total', 'margen_unidad', 'unidades'];
+const ESTADOS_VENTA = "('recibido', 'preparando', 'listo', 'servido')";
+
+const sumarDias = (fecha, dias) => {
+  const dia = new Date(`${fecha}T00:00:00Z`);
+  dia.setUTCDate(dia.getUTCDate() + dias);
+  return dia.toISOString().slice(0, 10);
+};
+
+// 28 días con hoy incluido, en fechas de Madrid.
+export function rangoRentabilidad(ahora = new Date()) {
+  const hasta = fechaMadrid(ahora);
+  return { desde: sumarDias(hasta, -27), hasta };
+}
+
+const sinIva = (centimos) => Math.round(centimos / 1.10);
+
+export function consultarRentabilidad({ dia_semana = null, orden = 'margen_total', ahora = new Date() } = {}) {
+  if (!ORDENES.includes(orden)) throw datosNoValidos('Ese orden no es válido.');
+  if (dia_semana !== null && (!Number.isInteger(dia_semana) || dia_semana < 0 || dia_semana > 6)) {
+    throw datosNoValidos('Ese día de la semana no es válido.');
+  }
+
+  const { desde, hasta } = rangoRentabilidad(ahora);
+  const filas = db.prepare(
+    `SELECT l.plato_id, p.nombre, l.cantidad, l.precio_centimos, l.coste_centimos, pe.fecha
+     FROM lineas l
+     JOIN pedidos pe ON pe.numero = l.pedido_numero
+     JOIN platos p ON p.id = l.plato_id
+     WHERE pe.estado IN ${ESTADOS_VENTA} AND pe.fecha BETWEEN ? AND ?`,
+  ).all(desde, hasta);
+
+  const porPlato = new Map();
+  for (const fila of filas) {
+    if (dia_semana !== null && new Date(`${fila.fecha}T00:00:00Z`).getUTCDay() !== dia_semana) continue;
+    const actual = porPlato.get(fila.plato_id) ?? {
+      plato_id: fila.plato_id,
+      nombre: fila.nombre,
+      unidades: 0,
+      ventas_centimos: 0,
+      margen_total_centimos: 0,
+    };
+    actual.unidades += fila.cantidad;
+    actual.ventas_centimos += sinIva(fila.precio_centimos) * fila.cantidad;
+    actual.margen_total_centimos += (sinIva(fila.precio_centimos) - fila.coste_centimos) * fila.cantidad;
+    porPlato.set(fila.plato_id, actual);
+  }
+
+  const campo = { margen_total: 'margen_total_centimos', margen_unidad: 'margen_unidad_centimos', unidades: 'unidades' }[orden];
+  const platos = [...porPlato.values()]
+    .map((p) => ({ ...p, margen_unidad_centimos: Math.round(p.margen_total_centimos / p.unidades) }))
+    .sort((a, b) => b[campo] - a[campo] || a.plato_id - b.plato_id);
+
+  return { desde, hasta, dia_semana, orden, platos };
+}
+
+export function leerHoy(ahora = new Date()) {
+  const fecha = fechaMadrid(ahora);
+  const pedidos = db.prepare(
+    `SELECT * FROM pedidos
+     WHERE fecha = ? AND estado IN ${ESTADOS_VENTA}
+     ORDER BY enviado_en DESC, numero DESC`,
+  ).all(fecha);
+
+  const lineasDe = db.prepare(
+    `SELECT l.plato_id, l.cantidad, l.precio_centimos, l.coste_centimos, p.nombre
+     FROM lineas l JOIN platos p ON p.id = l.plato_id
+     WHERE l.pedido_numero = ? ORDER BY l.id`,
+  );
+  const margenDe = (lineas) => lineas.reduce(
+    (suma, l) => suma + (sinIva(l.precio_centimos) - l.coste_centimos) * l.cantidad,
+    0,
+  );
+
+  let ventas = 0;
+  let margen = 0;
+  for (const pedido of pedidos) {
+    for (const linea of lineasDe.all(pedido.numero)) {
+      ventas += sinIva(linea.precio_centimos) * linea.cantidad;
+      margen += (sinIva(linea.precio_centimos) - linea.coste_centimos) * linea.cantidad;
+    }
+  }
+
+  const ultimas = pedidos.slice(0, 5).map((pedido) => {
+    const lineas = lineasDe.all(pedido.numero);
+    return {
+      numero: pedido.numero,
+      mesa: pedido.mesa,
+      enviado_en: pedido.enviado_en,
+      resumen: lineas.map((l) => `${l.nombre}${l.cantidad > 1 ? ` x${l.cantidad}` : ''}`).join(', '),
+      margen_centimos: margenDe(lineas),
+    };
+  });
+
+  return { fecha, pedidos: pedidos.length, ventas_centimos: ventas, margen_centimos: margen, ultimas };
+}
+
+export function leerPanel({ dia_semana = null, orden = 'margen_total', ahora = new Date() } = {}) {
+  return {
+    hoy: leerHoy(ahora),
+    rentabilidad: consultarRentabilidad({ dia_semana, orden, ahora }),
+  };
+}
+
+export function leerPrevision(fecha = null, ahora = new Date()) {
+  const hoy = fechaMadrid(ahora);
+  const elegida = fecha ?? sumarDias(hoy, 1);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(elegida)) throw datosNoValidos('La fecha no es válida.');
+  if (![0, 1, 2, 3, 4, 5, 6].some((dias) => sumarDias(hoy, dias) === elegida)) {
+    throw datosNoValidos('La fecha debe estar entre hoy y dentro de 6 días.');
+  }
+
+  const dia_semana = new Date(`${elegida}T00:00:00Z`).getUTCDay();
+  const fechas_usadas = [7, 14, 21, 28].map((dias) => sumarDias(elegida, -dias));
+  const filas = db.prepare(
+    `SELECT pe.fecha, l.plato_id, SUM(l.cantidad) AS unidades
+     FROM lineas l JOIN pedidos pe ON pe.numero = l.pedido_numero
+     WHERE pe.estado IN ${ESTADOS_VENTA} AND pe.fecha IN (?, ?, ?, ?)
+     GROUP BY pe.fecha, l.plato_id`,
+  ).all(...fechas_usadas);
+  const ventas = new Map(filas.map((f) => [`${f.fecha}|${f.plato_id}`, f.unidades]));
+
+  const platos = db.prepare('SELECT id, nombre FROM platos ORDER BY id').all().map((plato) => {
+    const unidades = fechas_usadas.map((f) => ventas.get(`${f}|${plato.id}`) ?? 0);
+    const media = unidades.reduce((a, b) => a + b, 0) / 4;
+    return { plato_id: plato.id, nombre: plato.nombre, unidades, media, preparar: Math.ceil(media) };
+  }).sort((a, b) => b.preparar - a.preparar || a.plato_id - b.plato_id);
+
+  return { fecha: elegida, dia_semana, fechas_usadas, platos };
+}

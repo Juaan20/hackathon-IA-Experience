@@ -1,7 +1,8 @@
 // Une la IA al análisis de las notas del diccionario (docs/planIA.md, tarea 5).
 // La IA solo puede añadir: nunca quita modificaciones, detecciones ni texto sin entender.
 import { pedirJson } from './ia.js';
-import { CODIGOS, normalizar } from './provisional.js';
+import { CODIGOS } from './alergenos.js';
+import { normalizar } from './notas.js';
 
 const SISTEMA = 'Extraes datos de las notas de un pedido de restaurante. Para cada línea recibes su índice y el texto literal de la nota. '
   + 'Devuelve un elemento por línea con: linea (el mismo índice), modificaciones (cambios pedidos como frases cortas), '

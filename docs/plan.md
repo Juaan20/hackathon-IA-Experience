@@ -41,7 +41,7 @@ La duración de 3 minutos es un supuesto.
 2. Escribir la clave en `/cocina` y en otra pestaña con `/panel`. **No cerrarlas:** la clave se guarda por pestaña.
 3. Pulsar "Reiniciar demo".
 4. Comprobar que "Mis alergias" está vacía en las mesas 4 y 5. "Reiniciar demo" no limpia el móvil.
-5. **Solo con clave de IA y la frase probada:** abrir `/mesa/5` y `/mesa/5?ia=no` en dos pestañas. En cada una, añadir **Arroz meloso de setas** con la nota `a mi hija los bichos con pinzas la mandan al hospital` y parar antes de "Revisar pedido". No recargar. Es la mesa 5 porque la 4 ya tendrá el marisco recordado y la comparación no valdría.
+5. **Solo con clave de IA y la frase probada:** abrir `/mesa/5` y `/mesa/5?ia=no` en dos pestañas. En cada una, añadir **Arroz meloso de setas** con la nota `a mi hija los bichos con pinzas y antenas la mandan al hospital` (20/20 con Groq el 16/12; la versión sin "y antenas" falló 2 de 16) y parar antes de "Revisar pedido". No recargar. Es la mesa 5 porque la 4 ya tendrá el marisco recordado y la comparación no valdría.
 
 ### Escenas
 

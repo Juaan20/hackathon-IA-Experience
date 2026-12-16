@@ -149,7 +149,7 @@ Ordenado por impacto/coste. No se toca nada hasta cerrar las etapas anteriores.
 4. Código aleatorio por mesa, para que nadie pida por otra.
 5. Etapa 5: borrar y reordenar categorías; borrar platos.
 6. Etapa 5: fotos de los platos (antes B7 y F4): subida reducida en el navegador y guardada en SQLite.
-7. Panel estilo dashboard: tarjetas de cifras y gráficas con los datos de `GET /api/panel`, sin rutas nuevas.
+7. ~~Panel estilo dashboard~~: hecho el 16/12. Tarjetas de cifras con la comparación con el mismo día de la semana anterior, gráfica de ventas y margen de 28 días, media por día de la semana y reparto por categoría. Sin rutas nuevas: `GET /api/panel` añade `tendencia`.
 8. ~~Agente del jefe que redacta correos~~: pasa a la etapa 5 como F23.
 
 **Fuera:** pagos, reservas, delivery, stock, voz, cuentas de cliente, varios restaurantes por cuenta, recuperar la contraseña, idiomas y menú del día como producto compuesto.
@@ -888,9 +888,19 @@ Si el cambio no está permitido, por ejemplo anular algo ya `listo`, 409:
     "platos": [
       { "plato_id": 7, "nombre": "Arroz meloso de setas", "unidades": 44, "ventas_centimos": 60016, "margen_unidad_centimos": 944, "margen_total_centimos": 41536 }
     ]
+  },
+  "tendencia": {
+    "dias": [
+      { "fecha": "2026-11-19", "pedidos": 38, "ventas_centimos": 98120, "margen_centimos": 63410 }
+    ],
+    "categorias": [
+      { "categoria_id": 2, "nombre": "Principales", "ventas_centimos": 912300, "margen_centimos": 601200 }
+    ]
   }
 }
 ```
+
+**`tendencia`** (panel visual, ampliación del 16/12): los mismos 28 días que `rentabilidad` (`desde`..`hasta`), sin filtros. `dias` trae los 28 días en orden, del más antiguo a hoy, con 0 en los días sin ventas. `categorias` suma las ventas y el margen de esos 28 días por categoría, de más a menos ventas, solo las que tienen ventas. Igual que en `hoy`, una línea sin coste cuenta en ventas pero no en margen.
 
 Las ventas van sin IVA. `dia_semana` es `null` sin filtro. `ultimas` trae 5, de la más nueva a la más antigua según `enviado_en`, sin anuladas. `resumen` une los platos con coma y añade "x2" si la cantidad es mayor que 1. `margen_unidad_centimos` es el margen total entre las unidades, redondeado. `hoy` no cambia con los filtros.
 

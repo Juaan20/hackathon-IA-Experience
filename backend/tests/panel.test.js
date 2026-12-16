@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../src/db.js';
-import { consultarRentabilidad, leerHoy, leerPanel, leerPrevision, rangoRentabilidad } from '../src/panel.js';
+import { consultarRentabilidad, leerHoy, leerPanel, leerPrevision, leerTendencia, rangoRentabilidad } from '../src/panel.js';
 import { sembrar } from '../src/seed.js';
 
 const AHORA = new Date('2026-12-16T10:00:00Z');
@@ -72,6 +72,28 @@ describe('panel.js', () => {
     const b = leerPanel({ dia_semana: 2, orden: 'unidades', ahora: AHORA });
     expect(a.hoy).toEqual(b.hoy);
     expect(b.rentabilidad).toMatchObject({ dia_semana: 2, orden: 'unidades' });
+  });
+
+  it('tendencia: 28 días en orden, el último es hoy y cuadra con hoy y con la rentabilidad', () => {
+    const { dias, categorias } = leerTendencia(AHORA);
+    const { desde, hasta, platos } = consultarRentabilidad({ ahora: AHORA });
+    expect(dias).toHaveLength(28);
+    expect(dias[0].fecha).toBe(desde);
+    expect(dias.at(-1).fecha).toBe(hasta);
+    const hoy = leerHoy(AHORA);
+    expect(dias.at(-1)).toEqual({ fecha: hoy.fecha, pedidos: hoy.pedidos, ventas_centimos: hoy.ventas_centimos, margen_centimos: hoy.margen_centimos });
+
+    const suma = (lista, campo) => lista.reduce((t, x) => t + x[campo], 0);
+    expect(suma(dias, 'ventas_centimos')).toBe(suma(platos, 'ventas_centimos'));
+    expect(suma(categorias, 'ventas_centimos')).toBe(suma(dias, 'ventas_centimos'));
+    expect(suma(categorias, 'margen_centimos')).toBe(suma(dias, 'margen_centimos'));
+  });
+
+  it('tendencia: las 4 categorías de la carta, de más a menos ventas, y no cambia con los filtros', () => {
+    const { categorias } = leerTendencia(AHORA);
+    expect(categorias.map((c) => c.nombre).sort()).toEqual(['Bebidas', 'Entrantes', 'Postres', 'Principales']);
+    expect(categorias.map((c) => c.ventas_centimos)).toEqual([...categorias.map((c) => c.ventas_centimos)].sort((a, b) => b - a));
+    expect(leerPanel({ dia_semana: 2, orden: 'unidades', ahora: AHORA }).tendencia).toEqual(leerPanel({ ahora: AHORA }).tendencia);
   });
 
   it('hoy no cuenta los anulados en pedidos ni en ventas', () => {

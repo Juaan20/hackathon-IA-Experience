@@ -1,10 +1,9 @@
-import { leerPanel } from '../../api.js'
-import { diaCompleto, euros, hora, margenConSigno } from '../../formato.js'
-import { useConsulta } from '../../usarConsulta.js'
+import { diaCompleto, hora, margenConSigno } from '../../formato.js'
 import AvisoApp from '../AvisoApp.jsx'
+import Cifras from './Cifras.jsx'
 
-export default function Hoy() {
-  const { datos: hoy, sinConexion } = useConsulta(async () => (await leerPanel()).hoy, 3000)
+// `hoy` y `tendencia` llegan de la consulta del panel (Panel.jsx), que se repite cada 3 s.
+export default function Hoy({ hoy, tendencia, sinConexion }) {
   const [ultima, ...anteriores] = hoy?.ultimas ?? []
 
   return (
@@ -19,25 +18,18 @@ export default function Hoy() {
       )}
       {hoy && (
         <>
-          {ultima ? (
-            <div className="mt-4">
-              <p className="text-lg text-tinta-suave">Última venta, a las <span className="tabular-nums">{hora(ultima.enviado_en)}</span></p>
-              <p aria-live="polite" aria-atomic="true" className="titular text-[clamp(2rem,0.75rem+4.5vw,4.5rem)] leading-tight wrap-break-word">
-                <Venta venta={ultima} />
-              </p>
-            </div>
-          ) : (
-            <p className="px-6 py-12 text-center text-tinta-suave">Todavía no hay ventas hoy. Las nuevas aparecen aquí solas.</p>
-          )}
+          <Cifras hoy={hoy} tendencia={tendencia} />
           <div className="mt-6 grid gap-6 border-t-2 border-linea pt-5 lg:grid-cols-2">
-            <dl className="flex flex-wrap content-start gap-x-8 gap-y-3">
-              {[['Pedidos', hoy.pedidos], ['Ventas sin IVA', euros(hoy.ventas_centimos)], ['Margen', euros(hoy.margen_centimos)]].map(([nombre, valor]) => (
-                <div key={nombre}>
-                  <dt className="text-tinta-suave">{nombre}</dt>
-                  <dd className="titular text-3xl">{valor}</dd>
-                </div>
-              ))}
-            </dl>
+            {ultima ? (
+              <div>
+                <p className="text-lg text-tinta-suave">Última venta, a las <span className="tabular-nums">{hora(ultima.enviado_en)}</span></p>
+                <p aria-live="polite" aria-atomic="true" className="titular text-3xl leading-tight wrap-break-word">
+                  <Venta venta={ultima} />
+                </p>
+              </div>
+            ) : (
+              <p className="px-6 py-12 text-center text-tinta-suave">Todavía no hay ventas hoy. Las nuevas aparecen aquí solas.</p>
+            )}
             {anteriores.length > 0 && (
               <div>
                 <h3 className="font-bold">Ventas anteriores</h3>

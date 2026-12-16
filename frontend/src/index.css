@@ -22,6 +22,13 @@
   --color-cocina-suave: #b5c0d8;
   --color-foco-cocina: #9db4ff;
 
+  /* Gráficas del panel: orden fijo, validado para daltonismo (dataviz). Las claras llevan etiqueta o tabla al lado. */
+  --color-serie-1: #1f3fbf;
+  --color-serie-2: #f47230;
+  --color-serie-3: #00b894;
+  --color-serie-4: #f2a600;
+  --color-rejilla: #e4e9ee;
+
   --font-sans: "Archivo", "Arial", sans-serif;
   --font-boli: "Gochi Hand", "Segoe Print", cursive;
 

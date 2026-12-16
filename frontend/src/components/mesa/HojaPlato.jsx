@@ -41,7 +41,7 @@ export default function HojaPlato({ plato, linea, alergenos, alGuardar, alCerrar
   return (
     <Hoja titulo={plato.nombre} alCerrar={alCerrar}>
       <div className="mt-2 flex items-center gap-4">
-        <img src={`/platos/${plato.id}.svg`} alt="" width="128" height="128" className="size-32 shrink-0" />
+        <img src={plato.imagen} alt="" width="128" height="128" className="size-32 shrink-0" />
         <div className="min-w-0">
           <p>{plato.descripcion}</p>
           <p className="mt-1 text-lg font-semibold tabular-nums">{euros(plato.precio_centimos)}</p>

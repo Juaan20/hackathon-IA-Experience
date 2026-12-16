@@ -1,10 +1,13 @@
 import { Link } from 'react-router'
-import { leerCarta, urlQr } from '../api.js'
+import { fijarRestaurante, leerCarta } from '../api.js'
 import AvisoApp from '../components/AvisoApp.jsx'
+import CodigosQr from '../components/CodigosQr.jsx'
 import { botonPrincipal, botonSecundario } from '../estilos.js'
 import { useConsulta } from '../usarConsulta.js'
 
+// Portada: los QR de la demo y la entrada de los dueños (etapa 5).
 export default function Inicio() {
+  fijarRestaurante(null)
   const { datos: carta, sinConexion } = useConsulta((previa) => previa ?? leerCarta(), 2500)
   return (
     <main className="mx-auto max-w-5xl px-4 py-6">
@@ -20,25 +23,13 @@ export default function Inicio() {
           <button type="button" onClick={() => window.print()} className={`${botonPrincipal} w-auto!`}>Imprimir los QR</button>
         </div>
       </div>
+      <p className="mt-4 print:hidden">
+        ¿Tienes un restaurante?{' '}
+        <Link to="/registro" className="font-semibold text-boli underline">Crea tu cuenta</Link> o{' '}
+        <Link to="/entrar" className="font-semibold text-boli underline">entra</Link> para editar tu carta.
+      </p>
       {sinConexion && <div className="mt-4"><AvisoApp rol="status">Sin conexión, reintentando</AvisoApp></div>}
-      <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 print:mt-0 print:grid-cols-3">
-        {Array.from({ length: carta?.mesas ?? 0 }, (_, i) => i + 1).map((mesa) => (
-          <li key={mesa} className="break-inside-avoid rounded-lg bg-papel p-4 text-center print:border-2 print:border-linea">
-            <h2 className="titular text-2xl">Mesa {mesa}</h2>
-            {urlQr(mesa) ? (
-              <img src={urlQr(mesa)} alt={`Código QR de la mesa ${mesa}`} width="200" height="200" className="mx-auto mt-2 aspect-square w-full max-w-50" />
-            ) : (
-              <p className="mt-2 grid aspect-square place-items-center rounded-lg border-2 border-dashed border-control p-2 text-sm text-tinta-suave">
-                El QR lo crea el servidor. Con datos de prueba no hay.
-              </p>
-            )}
-            <Link to={`/mesa/${mesa}`} className="mt-2 inline-flex min-h-11 items-center font-semibold text-boli underline print:hidden">
-              Abrir la mesa {mesa}
-            </Link>
-          </li>
-        ))}
-        {!carta && Array.from({ length: 15 }, (_, i) => <li key={i} className="h-64 rounded-lg bg-linea motion-safe:animate-pulse" />)}
-      </ul>
+      <CodigosQr mesas={carta?.mesas} />
     </main>
   )
 }

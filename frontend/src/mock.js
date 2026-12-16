@@ -18,6 +18,11 @@ const nombre = (codigo) => ALERGENOS.find((a) => a.codigo === codigo).nombre
 const enOrden = (codigos) => CODIGOS.filter((c) => codigos.includes(c))
 
 // id, nombre, categoría, precio, ingredientes [alérgenos], trazas, descripción, alias cortos
+// Etapa 5: categorías con id, como las del seed (plan 7.3). `codigo` solo lo usa este mock.
+const CATEGORIAS = ['entrantes', 'principales', 'postres', 'bebidas'].map((codigo, i) => ({
+  id: i + 1, codigo, nombre: codigo[0].toUpperCase() + codigo.slice(1), orden: i + 1,
+}))
+
 const PLATOS = [
   [1, 'Croquetas de jamón', 'entrantes', 950, 'leche entera [leche], harina de trigo [gluten], huevo [huevos], pan rallado [gluten], jamón ibérico, cebolla', 'crustaceos moluscos pescado', 'Cremosas por dentro y crujientes por fuera.', 'croquetas'],
   [2, 'Ensaladilla rusa', 'entrantes', 800, 'patata, zanahoria, atún [pescado], mayonesa [huevos mostaza], guisantes', '', 'La de siempre, con atún y mayonesa.'],
@@ -47,7 +52,7 @@ const PLATOS = [
   return {
     alias: [normalizar(nombrePlato), ...alias.split('|').filter(Boolean)],
     publico: {
-      id, nombre: nombrePlato, categoria, descripcion, precio_centimos,
+      id, nombre: nombrePlato, categoria_id: CATEGORIAS.find((c) => c.codigo === categoria).id, imagen: `/platos/${id}.svg`, descripcion, precio_centimos,
       ficha_revisada: texto !== null,
       ingredientes,
       alergenos: enOrden(ingredientes.flatMap((i) => i.alergenos)),
@@ -391,7 +396,7 @@ function atender(base, metodo, ruta, cuerpo, clave) {
   if (['cocina', 'demo', 'panel'].includes(zona) && clave !== CLAVE) throw fallo(401, 'clave_incorrecta', 'La clave no es correcta.')
   switch (`${metodo} ${zona}`) {
     case 'GET carta':
-      return { restaurante: 'La Comanda', mesas: MESAS, alergenos: ALERGENOS, platos: PLATOS.map((p) => p.publico) }
+      return { restaurante_id: 'demo', restaurante: 'La Comanda', mesas: MESAS, alergenos: ALERGENOS, categorias: CATEGORIAS, platos: PLATOS.map((p) => p.publico) }
     case 'POST asistente':
       return responderAsistente(cuerpo)
     case 'GET pedidos':

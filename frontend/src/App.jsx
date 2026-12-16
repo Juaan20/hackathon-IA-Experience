@@ -1,6 +1,9 @@
 import { Link, Route, Routes } from 'react-router'
 import { USAR_MOCK } from './api.js'
+import Ajustes from './pages/Ajustes.jsx'
 import Cocina from './pages/Cocina.jsx'
+import EditorCarta from './pages/EditorCarta.jsx'
+import Entrar from './pages/Entrar.jsx'
 import Inicio from './pages/Inicio.jsx'
 import Mesa from './pages/Mesa.jsx'
 import Panel from './pages/Panel.jsx'
@@ -14,6 +17,12 @@ export default function App() {
         <Route path="/mesa/:n" element={<Mesa />} />
         <Route path="/cocina" element={<Cocina />} />
         <Route path="/panel" element={<Panel />} />
+        <Route path="/r/:rid/mesa/:n" element={<Mesa />} />
+        <Route path="/r/:rid/cocina" element={<Cocina />} />
+        <Route path="/entrar" element={<Entrar />} />
+        <Route path="/registro" element={<Entrar nueva />} />
+        <Route path="/dueno/carta" element={<EditorCarta />} />
+        <Route path="/dueno/ajustes" element={<Ajustes />} />
         <Route
           path="*"
           element={

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { leerCarta, leerCocina, reiniciarDemo } from '../api.js'
+import { useParams } from 'react-router'
+import { fijarRestaurante, leerCarta, leerCocina, reiniciarDemo } from '../api.js'
 import AvisoApp from '../components/AvisoApp.jsx'
 import Comanda from '../components/cocina/Comanda.jsx'
 import Hoja from '../components/Hoja.jsx'
@@ -11,14 +12,17 @@ import { useConsulta } from '../usarConsulta.js'
 const COLUMNAS = [['recibido', 'Recibido'], ['preparando', 'Preparando'], ['listo', 'Listo']]
 
 export default function Cocina() {
+  const { rid } = useParams()
+  fijarRestaurante(rid) // /r/:rid/cocina; sin rid, la demo
   return (
     <PuertaClave>
-      <Tablero />
+      <Tablero esDemo={!rid || rid === 'demo'} />
     </PuertaClave>
   )
 }
 
-function Tablero() {
+// "Reiniciar demo" solo existe en la cocina de la demo: en otro restaurante borraría datos de verdad.
+function Tablero({ esDemo }) {
   const { datos: carta } = useConsulta((previa) => previa ?? leerCarta(), 2500)
   const { datos: pedidos, sinConexion, escribir } = useConsulta(async () => (await leerCocina()).pedidos, 2000)
   const [confirmando, setConfirmando] = useState(false)
@@ -40,18 +44,18 @@ function Tablero() {
 
   return (
     <>
-      <title>Cocina - La Comanda</title>
+      <title>{`Cocina - ${carta?.restaurante ?? 'La Comanda'}`}</title>
       <main className="cocina min-h-dvh bg-cocina p-5 text-xl text-cocina-texto">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="titular text-4xl">Cocina</h1>
-          <button
+          <h1 className="titular text-4xl">Cocina{carta && !esDemo ? ` · ${carta.restaurante}` : ''}</h1>
+          {esDemo && <button
             type="button"
             disabled={reiniciando}
             onClick={() => setConfirmando(true)}
             className="min-h-12 rounded-lg border-2 border-cocina-borde px-4 text-lg font-semibold hover:bg-cocina-ficha disabled:text-cocina-suave"
           >
             Reiniciar demo
-          </button>
+          </button>}
         </div>
         <div className="mt-3 space-y-3 empty:hidden">
           {sinConexion && <AvisoApp rol="status">Sin conexión, reintentando</AvisoApp>}

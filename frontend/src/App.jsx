@@ -3,6 +3,7 @@ import { USAR_MOCK } from './api.js'
 import Cocina from './pages/Cocina.jsx'
 import Inicio from './pages/Inicio.jsx'
 import Mesa from './pages/Mesa.jsx'
+import Panel from './pages/Panel.jsx'
 
 export default function App() {
   return (
@@ -12,6 +13,7 @@ export default function App() {
         <Route path="/" element={<Inicio />} />
         <Route path="/mesa/:n" element={<Mesa />} />
         <Route path="/cocina" element={<Cocina />} />
+        <Route path="/panel" element={<Panel />} />
         <Route
           path="*"
           element={

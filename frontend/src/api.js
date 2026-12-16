@@ -60,3 +60,12 @@ export const leerCocina = () => pedirConClave('GET', '/cocina/pedidos')
 export const marcarAvisoVisto = (codigo) => pedirConClave('POST', `/cocina/pedidos/${codigo}/aviso-visto`)
 export const cambiarEstado = (codigo, estado) => pedirConClave('PATCH', `/cocina/pedidos/${codigo}`, { estado })
 export const reiniciarDemo = () => pedirConClave('POST', '/demo/reiniciar', { confirmar: true })
+
+// `dia_semana`: de 0 (domingo) a 6 (sábado), o null para todos los días.
+export function leerPanel({ dia_semana = null, orden = 'margen_total' } = {}) {
+  const filtros = new URLSearchParams({ orden })
+  if (dia_semana !== null) filtros.set('dia_semana', dia_semana)
+  return pedirConClave('GET', `/panel?${filtros}`)
+}
+export const preguntarChat = ({ pregunta, sin_ia = false }) => pedirConClave('POST', '/panel/chat', { pregunta, sin_ia })
+export const leerPrevision = (fecha) => pedirConClave('GET', `/panel/prevision?fecha=${fecha}`)

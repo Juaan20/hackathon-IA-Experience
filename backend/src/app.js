@@ -5,6 +5,7 @@ import asistente from './routes/asistente.js';
 import carta from './routes/carta.js';
 import cocina from './routes/cocina.js';
 import demo from './routes/demo.js';
+import panel from './routes/panel.js';
 import pedidos from './routes/pedidos.js';
 
 // Error con código de la API. El manejador global lo convierte en { error, codigo }.
@@ -38,8 +39,9 @@ function manejarError(error, req, res, next) {
 export function crearApp() {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '20kb' }));
-  app.use('/api', carta, asistente, pedidos, cocina, demo);
+  app.use('/api', carta, asistente, pedidos, cocina, panel, demo);
   app.use('/api', () => {
     throw new ErrorApi(404, 'ruta_no_encontrada', 'Esa ruta no existe.');
   });

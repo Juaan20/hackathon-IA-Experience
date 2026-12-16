@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { ErrorApi, cuerpoObjeto, datosNoValidos } from '../app.js';
 import { responder } from '../asistente.js';
+import { iaConfigurada } from '../ia.js';
+import { permitirIA } from '../limite.js';
 import { db } from '../db.js';
 
 const router = Router();
@@ -16,7 +18,8 @@ router.post('/asistente', async (req, res) => {
   if (plato_id !== null && !db.prepare('SELECT 1 FROM platos WHERE id = ?').get(plato_id)) {
     throw new ErrorApi(404, 'plato_no_existe', 'Ese plato no está en la carta.');
   }
-  res.json(await responder({ pregunta, plato_id, sin_ia }));
+  const usarIA = !sin_ia && iaConfigurada() && permitirIA(req);
+  res.json(await responder({ pregunta, plato_id, sin_ia: !usarIA }));
 });
 
 export default router;

@@ -1,7 +1,7 @@
 // Parte de IA del asistente de alérgenos (docs/planIA.md, tarea 4).
 // La IA solo extrae plato y alérgenos de la pregunta; el texto de la respuesta lo decide asistente.js.
 import { pedirJson } from './ia.js';
-import { CODIGOS } from './provisional.js';
+import { CODIGOS } from './alergenos.js';
 
 const SISTEMA = 'Eres un extractor de datos para la carta de un restaurante. Recibes una pregunta y la lista de platos con sus alias y los 14 códigos de alérgenos. '
   + 'Devuelve solo el JSON del esquema. No decidas si un plato es seguro ni respondas a la pregunta. '

@@ -10,23 +10,22 @@
 
 **Spec:** `docs/plan.md` (6.3, 6.4, 6.5, 7.1, 7.3, 8 y 11), `docs/04-jurado.md`, `docs/02-investigacion.md`.
 
-## Estado (rama `feat/agentes-ia`, 16/12/2026)
+## Estado (rama `feat/ia-integracion`, 16/12/2026)
 
-Hecho sin esperar a la etapa 1 (97 tests en verde, `npm test --prefix backend`):
+Integración con la base de `origin/back/etapa-1` y el front de `origin/main` (etapas 1-4). `backend/src/provisional.js` eliminado; los módulos importan de `alergenos.js` y `notas.js`.
+
 - Tareas 0, 1 (`ia.js`), 2 (`limite.js`) y 6 (`chat.js`: diccionario, plantillas y validador): completas.
-- Tarea 5, solo el núcleo: `notasIA.js` con `completarConIA`. Falta engancharlo a `pedidos.js` y a la ruta.
-- Tarea 4, solo la parte de IA: `asistenteIA.js` con `extraerConIA({ pregunta, platos })` → `{ plato_id, alergenos }` validado o `null`. Está en un módulo aparte para no pisar `asistente.js` de la etapa 1; `responderAsistente` lo llamará y hará la unión con el diccionario.
-- Tarea 7, solo la parte de IA: `interpretarConIA(pregunta)` y `redactarConIA(plantilla, nombrePlato)` en `chat.js`. Faltan `panel.js`, `responderChat` y la ruta.
+- Tareas 4 y 5: `asistenteIA.js` y `notasIA.js` enchufados en `asistente.js`, `pedidos.js` y sus rutas, con `sin_ia` y límite por IP. El asistente no llama a la IA si la ficha ya se sabe sin revisar.
+- Tarea 7: `panel.js` con `consultarRentabilidad`, `leerPanel` y `leerPrevision`; `responderChat` y rutas `GET /api/panel`, `POST /api/panel/chat` y `GET /api/panel/prevision`.
+- Tarea 8: el front ya trae `Asistente` y `Chatbot` en `/panel` (41 tests en verde). `USAR_MOCK` sigue en `true` en `frontend/src/api.js`: ponerlo en `false` para la demo con el back real.
+- Tests: backend **181 en verde** (16 archivos); frontend **41 en verde** (7 archivos).
 
 **Pruebas reales con Groq** (`backend/scripts/probar-ia.js`, modelo `openai/gpt-oss-20b`, 16/12/2026):
 - Los 4 esquemas en modo estricto (con `anyOf`) dan HTTP 200: no hace falta `strict: false`.
 - Límites reales del plan gratis (cabeceras de Groq): **100 peticiones al día** y **8.000 tokens por minuto**. Cada llamada gasta unos 1.000-1.500 tokens, así que más de unas 6 llamadas por minuto dan 429 y la app pasa sola al diccionario.
 - Frase `a mi hija los bichos con pinzas la mandan al hospital`: 14/16, no vale. Frase nueva `a mi hija los bichos con pinzas y antenas la mandan al hospital`: **20/20** (crustáceos y nada más, 300-850 ms). Es la de la demo.
 - Asistente y chatbot, tras ajustar los prompts (alérgenos indirectos; «conviene» = rentabilidad): marisco → crustáceos y moluscos, caseína → leche, inyección → vacío, «¿qué me conviene más los martes?» → martes y `margen_total`. La redacción del chatbot se acepta con las mismas cifras.
-- Pendiente de la tarea 9: los pasos que necesitan la app entera (captura con «Con IA», paso 4 por la ruta y paso 5 de respaldos).
-- Cambios commiteados y rama al día con `origin/main` (front de la etapa 1 incluido: 21 tests en verde, 16/12).
-
-Al integrar la etapa 1: borrar `backend/src/provisional.js` (copia de `CODIGOS` y `normalizar`) e importar de `alergenos.js` y `notas.js` en `chat.js`, `notasIA.js` y `asistenteIA.js`. Ampliar `backend/package.json`, no sustituirlo.
+- Pendiente de la tarea 9: los pasos por ruta con clave real (captura M4b, chatbot por HTTP y respaldos sin clave) y marcar N4/N12 en `docs/plan.md`.
 
 ---
 

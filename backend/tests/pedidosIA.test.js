@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { pedirJson } from '../src/ia.js';
-import { crear, linea, sembrar } from './ayuda.js';
 
-vi.mock('../src/ia.js', () => ({ pedirJson: vi.fn(), iaConfigurada: () => true }));
+vi.mock('../src/ia.js', () => ({ pedirJson: vi.fn(), iaConfigurada: vi.fn(() => true) }));
+
+const { pedirJson } = await import('../src/ia.js');
+const { crear, linea, sembrar } = await import('./ayuda.js');
 
 const BICHOS = 'a mi hija los bichos con pinzas la mandan al hospital';
 const respuestaIa = (alergenos) => ({ lineas: [{ linea: 0, modificaciones: [], alergenos, no_entendido: '' }] });

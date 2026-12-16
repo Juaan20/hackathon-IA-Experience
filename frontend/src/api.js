@@ -1,5 +1,5 @@
 // Único interruptor del mock: con false, todo va a /api/... y mock.js no entra en el paquete.
-export const USAR_MOCK = true
+export const USAR_MOCK = false
 
 const CLAVE = 'comanda:clave'
 

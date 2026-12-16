@@ -10,6 +10,16 @@
 
 **Spec:** `docs/plan.md` (6.3, 6.4, 6.5, 7.1, 7.3, 8 y 11), `docs/04-jurado.md`, `docs/02-investigacion.md`.
 
+## Estado (rama `feat/agentes-ia`, 16/12/2026)
+
+Hecho sin esperar a la etapa 1 (97 tests en verde, `npm test --prefix backend`):
+- Tareas 0, 1 (`ia.js`), 2 (`limite.js`) y 6 (`chat.js`: diccionario, plantillas y validador): completas.
+- Tarea 5, solo el núcleo: `notasIA.js` con `completarConIA`. Falta engancharlo a `pedidos.js` y a la ruta.
+- Tarea 4, solo la parte de IA: `asistenteIA.js` con `extraerConIA({ pregunta, platos })` → `{ plato_id, alergenos }` validado o `null`. Está en un módulo aparte para no pisar `asistente.js` de la etapa 1; `responderAsistente` lo llamará y hará la unión con el diccionario.
+- Tarea 7, solo la parte de IA: `interpretarConIA(pregunta)` y `redactarConIA(plantilla, nombrePlato)` en `chat.js`. Faltan `panel.js`, `responderChat` y la ruta.
+
+Al integrar la etapa 1: borrar `backend/src/provisional.js` (copia de `CODIGOS` y `normalizar`) e importar de `alergenos.js` y `notas.js` en `chat.js`, `notasIA.js` y `asistenteIA.js`. Ampliar `backend/package.json`, no sustituirlo.
+
 ---
 
 ## Restricciones globales

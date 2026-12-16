@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { CODIGOS, NOMBRE } from './alergenos.js';
 import { ErrorApi, cuerpoObjeto, datosNoValidos } from './app.js';
-import { db, enTransaccion, leerPlatos, MESAS } from './db.js';
+import { db, DEMO, enTransaccion, leerPlatos } from './db.js';
 import { activosDe, decidir, necesitaRevisar } from './decidir.js';
 import { analizarNota } from './notas.js';
 import { completarConIA } from './notasIA.js';
@@ -55,7 +55,7 @@ export function leerPedido(codigo) {
   return forma(fila);
 }
 
-function validarPedido(cuerpo) {
+function validarPedido(cuerpo, mesas) {
   const { mesa, alergenos_marcados = [], sin_ia = false, lineas } = cuerpoObjeto(cuerpo);
   if (!Number.isInteger(mesa)) throw datosNoValidos('La mesa no es válida.');
   if (!Array.isArray(alergenos_marcados) || !alergenos_marcados.every((a) => CODIGOS.includes(a))) {
@@ -72,16 +72,17 @@ function validarPedido(cuerpo) {
     if (typeof nota !== 'string' || nota.length > 200) throw datosNoValidos('La nota admite 200 caracteres.');
     return { plato_id, cantidad, nota: nota.normalize('NFC') };
   });
-  if (mesa < 1 || mesa > MESAS) throw new ErrorApi(404, 'mesa_no_existe', 'Esta mesa no existe. Pide ayuda al personal.');
+  if (mesa < 1 || mesa > mesas) throw new ErrorApi(404, 'mesa_no_existe', 'Esta mesa no existe. Pide ayuda al personal.');
   return { mesa, marcados: CODIGOS.filter((c) => alergenos_marcados.includes(c)), sin_ia, lineas: limpias };
 }
 
 const paraGuardar = ({ modificaciones, detecciones, sin_entender }, avisos) =>
   JSON.stringify({ modificaciones, detecciones, sin_entender, avisos });
 
-export async function crearPedido(cuerpo, ahora = new Date(), { usarIA = true } = {}) {
-  const { mesa, marcados, sin_ia, lineas } = validarPedido(cuerpo);
-  const platos = new Map(leerPlatos().map((p) => [p.id, p]));
+// `restaurante`: el de la ruta (por defecto, la demo con sus 15 mesas). Solo admite platos de ese restaurante.
+export async function crearPedido(cuerpo, ahora = new Date(), { usarIA = true, restaurante = { id: DEMO, mesas: 15 } } = {}) {
+  const { mesa, marcados, sin_ia, lineas } = validarPedido(cuerpo, restaurante.mesas);
+  const platos = new Map(leerPlatos(restaurante.id).map((p) => [p.id, p]));
   if (!lineas.every((l) => platos.has(l.plato_id))) {
     throw new ErrorApi(404, 'plato_no_existe', 'Ese plato no está en la carta.');
   }
@@ -96,9 +97,9 @@ export async function crearPedido(cuerpo, ahora = new Date(), { usarIA = true } 
     db.prepare("DELETE FROM pedidos WHERE estado = 'borrador' AND creado_en < ?").run(haceUnaHora);
     const { lastInsertRowid } = db
       .prepare(
-        "INSERT INTO pedidos (codigo, mesa, estado, alergenos_marcados, requiere_aviso, modo, creado_en) VALUES (?, ?, 'borrador', ?, ?, ?, ?)",
+        "INSERT INTO pedidos (restaurante_id, codigo, mesa, estado, alergenos_marcados, requiere_aviso, modo, creado_en) VALUES (?, ?, ?, 'borrador', ?, ?, ?, ?)",
       )
-      .run(codigo, mesa, JSON.stringify(marcados), Number(decision.requiere_aviso), modo, ahora.toISOString());
+      .run(restaurante.id, codigo, mesa, JSON.stringify(marcados), Number(decision.requiere_aviso), modo, ahora.toISOString());
     const insertar = db.prepare(
       'INSERT INTO lineas (pedido_numero, plato_id, cantidad, precio_centimos, coste_centimos, nota, analisis) VALUES (?, ?, ?, ?, ?, ?, ?)',
     );
@@ -136,7 +137,7 @@ export function corregirPedido(codigo, cuerpo) {
     );
   }
 
-  const platos = new Map(leerPlatos().map((p) => [p.id, p]));
+  const platos = new Map(leerPlatos(fila.restaurante_id).map((p) => [p.id, p]));
   for (const l of lineas) {
     for (const d of l.datos.detecciones) {
       d.corregida = correcciones.some((c) => c.linea_id === l.id && c.alergeno === d.alergeno);
@@ -170,25 +171,25 @@ export function confirmarPedido(codigo, cuerpo, ahora = new Date()) {
   return leerPedido(codigo);
 }
 
-export function pedidosDeCocina() {
+export function pedidosDeCocina(restauranteId = DEMO) {
   return db
     .prepare(
-      `SELECT * FROM pedidos WHERE estado IN ('recibido', 'preparando', 'listo')
+      `SELECT * FROM pedidos WHERE restaurante_id = ? AND estado IN ('recibido', 'preparando', 'listo')
        ORDER BY requiere_aviso DESC, (aviso_visto_en IS NOT NULL) ASC, enviado_en ASC, numero ASC`,
     )
-    .all()
+    .all(restauranteId)
     .map(forma);
 }
 
-// Para cocina, un borrador no existe.
-function filaEnCocina(codigo) {
+// Para cocina, un borrador o un pedido de otro restaurante no existen.
+function filaEnCocina(codigo, restauranteId) {
   const fila = filaDe(codigo);
-  if (!fila || fila.estado === 'borrador') throw noExiste();
+  if (!fila || fila.estado === 'borrador' || fila.restaurante_id !== restauranteId) throw noExiste();
   return fila;
 }
 
-export function marcarAvisoVisto(codigo, ahora = new Date()) {
-  const fila = filaEnCocina(codigo);
+export function marcarAvisoVisto(codigo, restauranteId = DEMO, ahora = new Date()) {
+  const fila = filaEnCocina(codigo, restauranteId);
   if (!fila.requiere_aviso) throw new ErrorApi(409, 'sin_aviso', 'Esta comanda no tiene aviso.');
   if (!fila.aviso_visto_en) {
     db.prepare('UPDATE pedidos SET aviso_visto_en = ? WHERE numero = ?').run(ahora.toISOString(), fila.numero);
@@ -204,10 +205,10 @@ const DESTINOS = {
   anulado: [],
 };
 
-export function cambiarEstado(codigo, cuerpo) {
+export function cambiarEstado(codigo, cuerpo, restauranteId = DEMO) {
   const { estado } = cuerpoObjeto(cuerpo);
   if (typeof estado !== 'string' || !Object.hasOwn(DESTINOS, estado)) throw datosNoValidos('Ese estado no existe.');
-  const fila = filaEnCocina(codigo);
+  const fila = filaEnCocina(codigo, restauranteId);
   if (fila.estado === estado) return forma(fila);
   if (!DESTINOS[fila.estado].includes(estado)) {
     throw new ErrorApi(409, 'transicion_no_valida', 'Esta comanda ya no admite ese cambio.');

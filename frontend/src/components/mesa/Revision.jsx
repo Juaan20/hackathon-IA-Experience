@@ -48,7 +48,7 @@ function Deteccion({ deteccion, nombre, marcada, ocupado, alCorregir }) {
 }
 
 export default function Revision({
-  borrador, errorBorrador, alergenos, misAlergias, ocupado, setOcupado,
+  borrador, errorBorrador, alergenos, platos, misAlergias, ocupado, setOcupado,
   alReintentar, alCorregido, alRecordar, alEnviado, alEditar, alQuitar, alCambiarPlato, alSeguir,
 }) {
   const [error, setError] = useState(null)
@@ -112,7 +112,7 @@ export default function Revision({
       {borrador.lineas.map((linea, indice) => (
         <article key={linea.id} className="mt-4 border-t-2 border-dashed border-linea pt-4">
           <div className="flex gap-3">
-            <img src={`/platos/${linea.plato_id}.svg`} alt="" width="64" height="64" className="size-16 shrink-0" />
+            <img src={platos?.find((p) => p.id === linea.plato_id)?.imagen ?? '/platos/generico.svg'} alt="" width="64" height="64" className="size-16 shrink-0" />
             <div className="min-w-0 flex-1">
               <div className="flex justify-between gap-3 text-lg leading-tight">
                 <h2 className="min-w-0 font-bold">{linea.cantidad} × {linea.nombre}</h2>

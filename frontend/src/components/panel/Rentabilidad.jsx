@@ -5,9 +5,11 @@ import { DIAS, diaYMes, euros, unidades } from '../../formato.js'
 import { useConsulta } from '../../usarConsulta.js'
 import AvisoApp from '../AvisoApp.jsx'
 
+// Un plato sin coste (etapa 5) no tiene margen: se dice, no se pinta como 0 €.
+const margen = (centimos, sufijo) => (centimos === null ? 'margen sin calcular (falta el coste)' : `${euros(centimos)} ${sufijo}`)
 const MEDIDAS = {
-  margen_total: { nombre: 'Margen total', valor: (p) => p.margen_total_centimos, texto: (p) => `${euros(p.margen_total_centimos)} en total` },
-  margen_unidad: { nombre: 'Margen por unidad', valor: (p) => p.margen_unidad_centimos, texto: (p) => `${euros(p.margen_unidad_centimos)} por unidad` },
+  margen_total: { nombre: 'Margen total', valor: (p) => p.margen_total_centimos, texto: (p) => margen(p.margen_total_centimos, 'en total') },
+  margen_unidad: { nombre: 'Margen por unidad', valor: (p) => p.margen_unidad_centimos, texto: (p) => margen(p.margen_unidad_centimos, 'por unidad') },
   unidades: { nombre: 'Unidades vendidas', valor: (p) => p.unidades, texto: (p) => unidades(p.unidades) },
 }
 

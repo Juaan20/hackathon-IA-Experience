@@ -117,3 +117,4 @@ Una línea por cambio importante: fecha, qué cambió y por qué.
 
 - 2026-12-16 · Creado el plan de seguimiento del backend a partir de `docs/plan.md`.
 - 2026-12-16 · Etapa 1 del back escrita: 52 tests en verde con Node 24.24.0 y rutas probadas con curl. Sin probar: Groq real y build de despliegue. Commit en back/etapa-1, pendiente de PR.
+- 2026-12-16 · Etapa 5 del back (B1-B6 y B8) en la rama local `back/etapa-5`: cuentas, sesiones, clave de cocina por restaurante, rutas `/api/r/:rid`, QR estables y editor mínimo. 213 tests en verde con Node 24.24.0 y flujo probado de punta a punta con un servidor real. Sin subir.

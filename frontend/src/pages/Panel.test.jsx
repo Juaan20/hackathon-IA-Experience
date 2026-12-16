@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { hayClave, leerPanel, leerPrevision, preguntarChat } from '../api.js'
+import { leerCuenta, leerPanel, leerPrevision, preguntarChat } from '../api.js'
 import Panel from './Panel.jsx'
 
 vi.mock('../api.js')
@@ -21,23 +21,44 @@ const PREVISION = {
   platos: [{ plato_id: 9, nombre: 'Entrecot con patatas', unidades: [9, 10, 11, 9], media: 9.75, preparar: 10 }],
 }
 
+// Etapa 5: el panel se abre con la sesión del dueño.
+const CUENTA = { email: 'tecnara.grupo04@gmail.com', restaurante: { id: 'lacomanda', nombre: 'La Comanda', mesas: 15, clave_cocina_creada: true, cocina_usuario: 'cocina' } }
+
 beforeEach(() => {
-  hayClave.mockReturnValue(true)
+  leerCuenta.mockResolvedValue(CUENTA)
   leerPanel.mockResolvedValue(panel('Entrecot'))
   leerPrevision.mockResolvedValue(PREVISION)
 })
 
-const abrir = (ruta = '/panel') => render(<MemoryRouter initialEntries={[ruta]}><Panel /></MemoryRouter>)
+const abrir = (ruta = '/panel') => render(
+  <MemoryRouter initialEntries={[ruta]}>
+    <Routes>
+      <Route path="/panel" element={<Panel />} />
+      <Route path="/entrar" element={<p>Página para entrar</p>} />
+    </Routes>
+  </MemoryRouter>,
+)
+// Sin temporizadores falsos: espera a que llegue la cuenta y se pinte el panel.
+const abrirYEsperar = async (ruta) => {
+  abrir(ruta)
+  await screen.findByRole('heading', { level: 1, name: 'Panel' })
+}
 const bloque = (name) => within(screen.getByRole('region', { name }))
 const hoy = () => screen.getByRole('region', { name: /^Hoy/ })
 const rentabilidad = () => bloque('Rentabilidad por plato')
 const elegir = (etiqueta, opcion) => userEvent.selectOptions(screen.getByLabelText(etiqueta), opcion)
 
-test('sin clave no se pide ni se ve nada del panel', () => {
-  hayClave.mockReturnValue(false)
+test('sin sesión lleva a /entrar y no se pide nada del panel', async () => {
+  leerCuenta.mockRejectedValue(Object.assign(new Error('caducada'), { status: 401, codigo: 'sesion_no_valida' }))
   abrir()
-  expect(screen.getByLabelText('Clave de acceso')).toBeVisible()
+  expect(await screen.findByText('Página para entrar')).toBeVisible()
   expect(leerPanel).not.toHaveBeenCalled()
+})
+
+test('con sesión enseña el restaurante del dueño', async () => {
+  await abrirYEsperar()
+  expect(screen.getByRole('navigation', { name: 'Menú del dueño' })).toBeVisible()
+  expect(screen.getByText('La Comanda')).toBeVisible()
 })
 
 test('Hoy enseña la última venta y se actualiza solo a los 3 segundos', async () => {
@@ -64,7 +85,7 @@ test('si falla una consulta se mantiene lo último y se avisa', async () => {
 })
 
 test('cada filtro pide sus datos', async () => {
-  abrir()
+  await abrirYEsperar()
   await rentabilidad().findByText('Entrecot')
   leerPanel.mockImplementation(async ({ dia_semana } = {}) => panel(dia_semana === 2 ? 'Arroz' : 'Entrecot'))
 
@@ -92,7 +113,7 @@ test('los filtros no cambian Hoy, tampoco en sus consultas siguientes', async ()
 })
 
 test('la respuesta de un filtro anterior ni se queda ni pisa a la nueva', async () => {
-  abrir()
+  await abrirYEsperar()
   await rentabilidad().findByText('Entrecot')
   const lunes = Promise.withResolvers()
   const martes = Promise.withResolvers()
@@ -111,7 +132,7 @@ test('la respuesta de un filtro anterior ni se queda ni pisa a la nueva', async 
 
 test('sin ventas: mensajes de vacío y vuelta a todos los días', async () => {
   leerPanel.mockResolvedValue(panel(null, { ...HOY, pedidos: 0, ultimas: [] }))
-  abrir()
+  await abrirYEsperar()
   expect(await screen.findByText('Todavía no hay ventas hoy. Las nuevas aparecen aquí solas.')).toBeVisible()
   await elegir('Día de la semana', 'Los lunes')
   await userEvent.click(await rentabilidad().findByRole('button', { name: 'Ver todos los días' }))
@@ -133,7 +154,7 @@ test('la previsión va de hoy a hoy + 6 en hora de Madrid, empieza en mañana y 
 
 test.each([['/panel', false], ['/panel?ia=no', true]])('%s manda sin_ia: %s al chatbot', async (ruta, sin_ia) => {
   preguntarChat.mockResolvedValue({ respuesta: 'Ok', consulta: null, platos: [], modo: 'diccionario' })
-  abrir(ruta)
+  await abrirYEsperar(ruta)
   await userEvent.click(screen.getByRole('button', { name: '¿Qué platos se venden más?' }))
   expect(preguntarChat).toHaveBeenCalledExactlyOnceWith({ pregunta: '¿Qué platos se venden más?', sin_ia })
 })

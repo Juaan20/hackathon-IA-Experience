@@ -5,14 +5,17 @@ const NOMBRES = {
 }
 
 export const CARTA = {
+  restaurante_id: 'lacomanda',
   restaurante: 'La Comanda',
   mesas: 15,
   alergenos: Object.entries(NOMBRES).map(([codigo, nombre]) => ({ codigo, nombre })),
+  categorias: [{ id: 2, nombre: 'Principales', orden: 2 }, { id: 3, nombre: 'Postres', orden: 3 }],
   platos: [
     {
       id: 7,
       nombre: 'Arroz meloso de setas',
-      categoria: 'principales',
+      categoria_id: 2,
+      imagen: '/platos/7.svg',
       descripcion: 'Arroz cremoso con setas de temporada y parmesano.',
       precio_centimos: 1500,
       ficha_revisada: true,
@@ -23,7 +26,8 @@ export const CARTA = {
     {
       id: 12,
       nombre: 'Pollo asado con limón',
-      categoria: 'principales',
+      categoria_id: 2,
+      imagen: '/platos/12.svg',
       descripcion: 'Con patata y romero.',
       precio_centimos: 1200,
       ficha_revisada: true,
@@ -34,7 +38,8 @@ export const CARTA = {
     {
       id: 14,
       nombre: 'Tarta del día',
-      categoria: 'postres',
+      categoria_id: 3,
+      imagen: '/platos/14.svg',
       descripcion: 'Pregunta al personal por la de hoy.',
       precio_centimos: 600,
       ficha_revisada: false,

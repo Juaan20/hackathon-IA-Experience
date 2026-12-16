@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useParams } from 'react-router'
-import { crearPedido, leerCarta, leerPedido } from '../api.js'
+import { crearPedido, fijarRestaurante, leerCarta, leerPedido } from '../api.js'
 import AvisoApp from '../components/AvisoApp.jsx'
 import Asistente from '../components/mesa/Asistente.jsx'
 import BarraPedido from '../components/mesa/BarraPedido.jsx'
@@ -17,12 +17,16 @@ import { guardarMesa, leerMesa } from '../mesaGuardada.js'
 import { useConsulta } from '../usarConsulta.js'
 
 export default function Mesa() {
-  const mesa = Number(useParams().n)
+  const { n, rid } = useParams()
+  fijarRestaurante(rid) // /r/:rid/mesa/:n; sin rid, las rutas /api sin restaurante
+  // Lo que recuerda el móvil va por restaurante y mesa.
+  const mesa = Number(n)
+  const guardada = rid ? `${rid}:${n}` : mesa
   const sinIA = new URLSearchParams(useLocation().search).get('ia') === 'no'
 
   const { datos: carta, sinConexion: sinCarta } = useConsulta((previa) => previa ?? leerCarta(), 2500)
   const { datos: rondas, sinConexion: sinRondas, escribir: escribirRondas } = useConsulta(leerRondas, 2500)
-  const [misAlergias, setMisAlergias] = useState(() => leerMesa(mesa).alergenos)
+  const [misAlergias, setMisAlergias] = useState(() => leerMesa(guardada).alergenos)
   const [vista, setVista] = useState('carta') // carta | revision | estado
   const [lineas, setLineas] = useState([])
   const [borrador, setBorrador] = useState(null)
@@ -34,14 +38,14 @@ export default function Mesa() {
   const principal = useRef(null)
 
   async function leerRondas(previas) {
-    const leidas = await Promise.all(leerMesa(mesa).codigos.map(async (codigo) => {
+    const leidas = await Promise.all(leerMesa(guardada).codigos.map(async (codigo) => {
       const previa = previas?.find((p) => p.codigo === codigo)
       if (previa?.estado === 'servido' || previa?.estado === 'anulado') return previa // ya no cambia
       try {
         return await leerPedido(codigo)
       } catch (error) {
         if (error.codigo !== 'pedido_no_existe') throw error
-        guardarMesa(mesa, { codigos: leerMesa(mesa).codigos.filter((c) => c !== codigo) })
+        guardarMesa(guardada, { codigos: leerMesa(guardada).codigos.filter((c) => c !== codigo) })
         return null
       }
     }))
@@ -56,7 +60,7 @@ export default function Mesa() {
 
   function guardarAlergias(codigos) {
     const enOrden = carta.alergenos.map((a) => a.codigo).filter((c) => codigos.includes(c))
-    guardarMesa(mesa, { alergenos: enOrden })
+    guardarMesa(guardada, { alergenos: enOrden })
     setMisAlergias(enOrden)
   }
 
@@ -93,7 +97,7 @@ export default function Mesa() {
   }
 
   function enviado(pedido) {
-    guardarMesa(mesa, { codigos: [...leerMesa(mesa).codigos, pedido.codigo] })
+    guardarMesa(guardada, { codigos: [...leerMesa(guardada).codigos, pedido.codigo] })
     escribirRondas((previas) => [...(previas ?? []), pedido])
     setLineas([])
     setBorrador(null)
@@ -116,7 +120,7 @@ export default function Mesa() {
   const alergenos = carta?.alergenos
   return (
     <div className="mx-auto max-w-xl">
-      <title>{`Mesa ${mesa} - La Comanda`}</title>
+      <title>{`Mesa ${mesa} - ${carta?.restaurante ?? 'La Comanda'}`}</title>
       <Cabecera
         restaurante={carta?.restaurante ?? 'La Comanda'}
         mesa={mesa}
@@ -135,6 +139,7 @@ export default function Mesa() {
               borrador={borrador}
               errorBorrador={errorBorrador}
               alergenos={alergenos}
+              platos={carta?.platos}
               misAlergias={misAlergias}
               ocupado={ocupado}
               setOcupado={setOcupado}
@@ -183,7 +188,7 @@ export default function Mesa() {
             )}
             <Asistente sinIA={sinIA} />
             <footer className="px-4 py-6 text-center text-tinta-suave">
-              Demo con datos inventados. No escribas datos personales reales.
+              Si tienes una alergia, díselo también al camarero.
             </footer>
             {lineas.length > 0 && <BarraPedido lineas={lineas} platos={carta.platos} alRevisar={() => revisar(lineas)} />}
           </div>

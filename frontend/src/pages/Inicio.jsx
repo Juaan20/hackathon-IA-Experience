@@ -16,6 +16,7 @@ export default function Inicio() {
         </div>
         <div className="flex flex-wrap gap-3">
           <Link to="/cocina" className={`${botonSecundario} inline-flex w-auto! items-center`}>Abrir cocina</Link>
+          <Link to="/panel" className={`${botonSecundario} inline-flex w-auto! items-center`}>Abrir panel</Link>
           <button type="button" onClick={() => window.print()} className={`${botonPrincipal} w-auto!`}>Imprimir los QR</button>
         </div>
       </div>

@@ -41,7 +41,7 @@ La duración de 3 minutos es un supuesto.
 2. Escribir la clave en `/cocina` y en otra pestaña con `/panel`. **No cerrarlas:** la clave se guarda por pestaña.
 3. Pulsar "Reiniciar demo".
 4. Comprobar que "Mis alergias" está vacía en las mesas 4 y 5. "Reiniciar demo" no limpia el móvil.
-5. **Solo con clave de IA y la frase probada:** abrir `/mesa/5` y `/mesa/5?ia=no` en dos pestañas. En cada una, añadir **Arroz meloso de setas** con la nota `a mi hija los bichos con pinzas la mandan al hospital` y parar antes de "Revisar pedido". No recargar. Es la mesa 5 porque la 4 ya tendrá el marisco recordado y la comparación no valdría.
+5. **Solo con clave de IA y la frase probada:** abrir `/mesa/5` y `/mesa/5?ia=no` en dos pestañas. En cada una, añadir **Arroz meloso de setas** con la nota `a mi hija los bichos con pinzas y antenas la mandan al hospital` (20/20 con Groq el 16/12; la versión sin "y antenas" falló 2 de 16) y parar antes de "Revisar pedido". No recargar. Es la mesa 5 porque la 4 ya tendrá el marisco recordado y la comparación no valdría.
 
 ### Escenas
 
@@ -422,7 +422,7 @@ Lo que queda se une con espacios en `sin_entender`; si no queda nada, `null`. **
 
 1. Se busca el plato por el alias más largo. Si no hay, se usa el `plato_id` recibido.
 2. **Se quita el nombre del plato del texto** y después se buscan alérgenos. Si no, "¿la tarta de queso lleva gluten?" detectaría leche.
-3. La IA completa lo que falte: el plato si el diccionario no lo encontró, y alérgenos de más.
+3. La IA completa lo que falte: el plato si el diccionario no lo encontró, y alérgenos de más. Recibe la lista de platos (`id`, `nombre`, `alias`) y los 14 códigos, nunca la ficha, y no decide el texto. **No se la llama** si el diccionario ya encontró un plato con ficha sin revisar: la respuesta es `no_consta` de todos modos. `modo` es `"ia"` si la llamada se hizo y devolvió un objeto válido (aunque no aportara nada); si no, `"diccionario"`.
 4. El código responde:
 
 | Caso | `tipo` |
@@ -493,7 +493,7 @@ Los alérgenos se enumeran en el orden del anexo II (el de `GET /api/carta`) y l
 | PATCH `/api/cocina/pedidos/:codigo` | Sí | `{estado}` | 200 Pedido | 404 `pedido_no_existe`; 409 `aviso_sin_ver`, `transicion_no_valida` |
 | POST `/api/demo/reiniciar` | Sí | `{"confirmar": true}` | 200 `{"ok": true}` | — |
 | GET `/api/panel` *(etapa 2)* | Sí | — | 200 Panel | — |
-| POST `/api/panel/chat` *(etapa 3)* | Sí | `{pregunta}` | 200 Chat | — |
+| POST `/api/panel/chat` *(etapa 3)* | Sí | `{pregunta, sin_ia?}` | 200 Chat | — |
 | GET `/api/panel/prevision` *(etapa 4)* | Sí | — | 200 Previsión | — |
 
 El `codigo` es aleatorio. En la parte pública solo lo recibe el móvil que pide. No hay ninguna ruta pública que liste los pedidos de una mesa, porque llevan alergias. "Reiniciar demo" borra **todos** los pedidos y vuelve a crear el seed.
@@ -772,7 +772,7 @@ Si el cambio no está permitido, por ejemplo anular algo ya `listo`, 409:
 
 Las ventas van sin IVA. `dia_semana` es `null` sin filtro. `ultimas` trae 5, de la más nueva a la más antigua según `enviado_en`, sin anuladas. `resumen` une los platos con coma y añade "x2" si la cantidad es mayor que 1. `margen_unidad_centimos` es el margen total entre las unidades, redondeado. `hoy` no cambia con los filtros.
 
-**POST `/api/panel/chat`**. `pregunta`: de 1 a 300 caracteres.
+**POST `/api/panel/chat`**. `pregunta`: de 1 a 300 caracteres. `sin_ia`: booleano opcional, como en `/api/asistente` y `/api/pedidos`.
 
 ```json
 { "pregunta": "¿Qué producto me sale más rentable el martes?" }
@@ -790,7 +790,13 @@ Las ventas van sin IVA. `dia_semana` es `null` sin filtro. `ultimas` trae 5, de 
 ```
 
 - La IA, o el diccionario (días de la semana, "rentable", "margen", "vendido", "por unidad"), solo elige `dia_semana` y `orden`. **No escribe SQL.** El código ejecuta la misma consulta que `GET /api/panel` y devuelve los 3 primeros.
-- Con IA, la redacción se usa solo si todos sus números aparecen en la plantilla; si no, se usa la plantilla.
+- Con IA, la redacción se usa solo si todos sus números aparecen en la plantilla, nombra el primer plato y no contiene "seguro", "segura", "apto" ni "apta"; si no, se usa la plantilla.
+- `modo` es `"ia"` si la IA interpretó la pregunta o si su redacción se aceptó; si no, `"diccionario"`. `platos` trae hasta 3 y la plantilla habla del primero.
+- **Plantillas exactas.** Euros con `Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })`; "unidad" en singular si es 1. `{día}` es "En los últimos 28 días" o "Los {martes, sábados…} de los últimos 28 días".
+  - `margen_total`: `{día}, el plato con más margen total es {nombre}: {margen_total} € con {unidades} unidades.`
+  - `margen_unidad`: `{día}, el plato con más margen por unidad es {nombre}: {margen_unidad} € por unidad y {unidades} unidades.`
+  - `unidades`: `{día}, el plato más vendido es {nombre}: {unidades} unidades y {margen_total} € de margen total.`
+  - Sin platos: `No hay ventas en los últimos 28 días con esos datos.`
 - Si no se entiende: `consulta: null`, `platos: []` y respuesta "Puedo decirte qué platos dejan más margen o se venden más, en general o un día de la semana."
 
 **GET `/api/panel/prevision?fecha=2026-12-17`**. De hoy a hoy + 6; por defecto, mañana. Fuera de rango, 400.
@@ -823,7 +829,12 @@ backend/
     notas.js              6.1
     decidir.js            6.2
     ia.js                 6.3
+    limite.js             límite de llamadas de IA por IP (docs/planIA.md)
+    carta.js              catálogo interno de platos
     asistente.js          6.4
+    notasIA.js            une la IA al análisis de las notas
+    chat.js               chatbot del dueño (etapa 3)
+    panel.js              consulta de rentabilidad compartida (etapa 2)
     pedidos.js            guardar, leer, transiciones y forma del objeto Pedido
     clave.js              comprueba X-Clave
     routes/  carta.js  asistente.js  pedidos.js  cocina.js  panel.js  demo.js
@@ -845,7 +856,7 @@ frontend/
       PuertaClave.jsx  NotaResaltada.jsx
 ```
 
-**Variables (`.env.example`, sin valores reales):** `PORT`, `DB_FILE`, `PUBLIC_URL`, `CLAVE_PERSONAL`, `IA_API_KEY`, `IA_MODELO`, `IA_TIMEOUT_MS`. En local se cargan con `node --env-file-if-exists=.env`.
+**Variables (`.env.example`, sin valores reales):** `PORT`, `DB_FILE`, `PUBLIC_URL`, `CLAVE_PERSONAL`, `IA_API_KEY`, `IA_MODELO`, `IA_TIMEOUT_MS`, `LIMITE_IA_POR_MINUTO` (por defecto 8 por IP; 0 lo desactiva). En local se cargan con `node --env-file-if-exists=.env`.
 
 **`PUBLIC_URL`:** si falta, `http://localhost:5173`. Para probar el QR en la wifi, `http://<IP del portátil>:5173` y `vite --host`.
 

@@ -8,7 +8,7 @@ import { analizarNota } from './notas.js';
 
 // Categorías de la demo con id fijo (plan 7.3: Principales es la 2). Un registro nuevo crea las mismas, sin id fijo.
 const [E, P, D, B] = [1, 2, 3, 4];
-export const EMAIL_DEMO = 'demo@lacomanda.test';
+export const EMAIL_DEMO = 'tecnara.grupo04@gmail.com';
 const ing = (nombre, ...alergenos) => ({ nombre, alergenos });
 
 // [id, nombre, categoría, precio, coste, base, formas cortas, descripción, ingredientes, trazas]
@@ -61,16 +61,21 @@ const FACTOR_DIA = [1.2, 0.7, 0.8, 0.9, 1, 1.3, 1.5]; // de domingo a sábado
 const VARIACION = [0.9, 1, 1.1];
 const fechaMadrid = (f) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(f);
 
+// La cuenta de prueba es la dueña del restaurante demo: si la base es antigua, cambia su email y su contraseña.
+function guardarCuentaDePrueba(ahora) {
+  db.prepare(
+    `INSERT INTO duenos (email, password_hash, restaurante_id, creado_en) VALUES (?, ?, ?, ?)
+     ON CONFLICT (restaurante_id) DO UPDATE SET email = excluded.email, password_hash = excluded.password_hash`,
+  ).run(EMAIL_DEMO, hashear(contrasenaDemo()), DEMO, ahora.toISOString());
+}
+
 // El restaurante y la cuenta de la demo se crean una vez; reiniciar no los toca (salvo las claves, que se renuevan).
 function sembrarRestaurante(ahora) {
   db.prepare(
     `INSERT INTO restaurantes (id, nombre, mesas, clave_cocina_hash, creado_en) VALUES (?, 'La Comanda', ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET clave_cocina_hash = excluded.clave_cocina_hash`,
   ).run(DEMO, MESAS, hashear(clavePersonal()), ahora.toISOString());
-  db.prepare(
-    `INSERT INTO duenos (email, password_hash, restaurante_id, creado_en) VALUES (?, ?, ?, ?)
-     ON CONFLICT (email) DO UPDATE SET password_hash = excluded.password_hash`,
-  ).run(EMAIL_DEMO, hashear(contrasenaDemo()), DEMO, ahora.toISOString());
+  guardarCuentaDePrueba(ahora);
   const categoria = db.prepare('INSERT INTO categorias (id, restaurante_id, nombre, orden) VALUES (?, ?, ?, ?)');
   CATEGORIAS_INICIALES.forEach((nombre, i) => categoria.run(i + 1, DEMO, nombre, i + 1));
 }
@@ -180,7 +185,7 @@ export function sembrar(ahora = new Date()) {
 export function sembrarSiVacio(ahora = new Date()) {
   if (!db.prepare('SELECT 1 FROM platos WHERE restaurante_id = ? LIMIT 1').get(DEMO)) return sembrar(ahora);
   db.prepare('UPDATE restaurantes SET clave_cocina_hash = ? WHERE id = ?').run(hashear(clavePersonal()), DEMO);
-  db.prepare('UPDATE duenos SET password_hash = ? WHERE email = ?').run(hashear(contrasenaDemo()), EMAIL_DEMO);
+  guardarCuentaDePrueba(ahora);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) sembrar();

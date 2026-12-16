@@ -29,6 +29,8 @@ beforeEach(() => {
   leerCartaDueno.mockResolvedValue(CARTA_DUENO)
 })
 
+const sinSesion = () => leerCuenta.mockRejectedValue(Object.assign(new Error('caducada'), { status: 401, codigo: 'sesion_no_valida' }))
+
 const abrir = (ruta, rutas) => render(
   <MemoryRouter initialEntries={[ruta]}>
     <Routes>
@@ -39,10 +41,35 @@ const abrir = (ruta, rutas) => render(
   </MemoryRouter>,
 )
 
+test('la portada / es el login', async () => {
+  sinSesion()
+  abrir('/', <Route path="/" element={<Entrar />} />)
+  expect(await screen.findByRole('heading', { name: 'Entra en tu restaurante' })).toBeVisible()
+  expect(screen.getByLabelText('Email')).toBeVisible()
+  expect(screen.queryByText(/demo/i)).not.toBeInTheDocument()
+})
+
+test('con la sesión ya abierta, la portada lleva directo al panel', async () => {
+  abrir('/', <Route path="/" element={<Entrar />} />)
+  expect(await screen.findByText('Panel abierto')).toBeVisible()
+})
+
+test('entrar desde la portada lleva al panel', async () => {
+  sinSesion()
+  entrar.mockResolvedValue(CUENTA)
+  abrir('/', <Route path="/" element={<Entrar />} />)
+  await userEvent.type(await screen.findByLabelText('Email'), 'tecnara.grupo04@gmail.com')
+  await userEvent.type(screen.getByLabelText('Contraseña'), '1234')
+  await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+  expect(entrar).toHaveBeenCalledExactlyOnceWith({ email: 'tecnara.grupo04@gmail.com', password: '1234' })
+  expect(await screen.findByText('Panel abierto')).toBeVisible()
+})
+
 test('entrar manda email y contraseña y vuelve a la página de la que venía', async () => {
+  sinSesion()
   entrar.mockResolvedValue(CUENTA)
   abrir('/entrar?volver=/panel', <Route path="/entrar" element={<Entrar />} />)
-  await userEvent.type(screen.getByLabelText('Email'), 'ana@ejemplo.test')
+  await userEvent.type(await screen.findByLabelText('Email'), 'ana@ejemplo.test')
   await userEvent.type(screen.getByLabelText('Contraseña'), 'contrasena-segura')
   await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
   expect(entrar).toHaveBeenCalledExactlyOnceWith({ email: 'ana@ejemplo.test', password: 'contrasena-segura' })
@@ -50,18 +77,20 @@ test('entrar manda email y contraseña y vuelve a la página de la que venía', 
 })
 
 test('entrar con datos incorrectos enseña el error de la API', async () => {
+  sinSesion()
   entrar.mockRejectedValue(Object.assign(new Error('El email o la contraseña no son correctos.'), { status: 401, codigo: 'credenciales_incorrectas' }))
   abrir('/entrar', <Route path="/entrar" element={<Entrar />} />)
-  await userEvent.type(screen.getByLabelText('Email'), 'ana@ejemplo.test')
+  await userEvent.type(await screen.findByLabelText('Email'), 'ana@ejemplo.test')
   await userEvent.type(screen.getByLabelText('Contraseña'), 'otra')
   await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('El email o la contraseña no son correctos.')
 })
 
 test('el registro manda las mesas como número y abre el editor', async () => {
+  sinSesion()
   registrar.mockResolvedValue(CUENTA)
   abrir('/registro', <Route path="/registro" element={<Entrar nueva />} />)
-  await userEvent.type(screen.getByLabelText('Email'), 'ana@ejemplo.test')
+  await userEvent.type(await screen.findByLabelText('Email'), 'ana@ejemplo.test')
   await userEvent.type(screen.getByLabelText('Contraseña'), 'contrasena-segura')
   await userEvent.type(screen.getByLabelText('Nombre del restaurante'), 'Casa Ana')
   await userEvent.clear(screen.getByLabelText('Número de mesas'))
@@ -125,12 +154,12 @@ test('/r/:rid/mesa/:n usa ese restaurante y las categorías de su carta', async 
   expect(screen.getByRole('link', { name: 'Principales' })).toHaveAttribute('href', '#categoria-2')
 })
 
-test('la cocina de otro restaurante no ofrece "Reiniciar demo"', async () => {
+test('la cocina de otro restaurante no ofrece "Reiniciar datos de prueba"', async () => {
   hayClave.mockReturnValue(true)
   leerCarta.mockResolvedValue({ ...CARTA, restaurante: 'Casa Ana' })
   leerCocina.mockResolvedValue({ pedidos: [] })
   render(<MemoryRouter initialEntries={['/r/k3m9x2qa/cocina']}><Routes><Route path="/r/:rid/cocina" element={<Cocina />} /></Routes></MemoryRouter>)
   expect(await screen.findByText(/Sin comandas/)).toBeVisible()
   expect(fijarRestaurante).toHaveBeenCalledWith('k3m9x2qa')
-  expect(screen.queryByRole('button', { name: 'Reiniciar demo' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Reiniciar datos de prueba' })).not.toBeInTheDocument()
 })

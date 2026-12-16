@@ -100,5 +100,6 @@ export const guardarClaveCocina = (clave) => pedirComoDueno('PUT', '/dueno/clave
 export const leerCartaDueno = () => pedirComoDueno('GET', '/dueno/carta')
 export const crearCategoria = (nombre) => pedirComoDueno('POST', '/dueno/categorias', { nombre })
 export const renombrarCategoria = (id, nombre) => pedirComoDueno('PUT', `/dueno/categorias/${id}`, { nombre })
+export const redactarCorreo = ({ objetivo, destinatario }) => pedirComoDueno('POST', '/dueno/correos/borrador', { objetivo, destinatario })
 export const guardarPlato = (plato, id = null) =>
   pedirComoDueno(id === null ? 'POST' : 'PUT', id === null ? '/dueno/platos' : `/dueno/platos/${id}`, plato)

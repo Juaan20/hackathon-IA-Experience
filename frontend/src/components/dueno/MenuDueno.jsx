@@ -14,7 +14,7 @@ export default function MenuDueno({ cuenta }) {
     try {
       await salir()
     } finally {
-      navegar('/entrar')
+      navegar('/')
     }
   }
 

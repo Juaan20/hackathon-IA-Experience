@@ -2,6 +2,7 @@ import { useLocation } from 'react-router'
 import MenuDueno from '../components/dueno/MenuDueno.jsx'
 import PuertaDueno from '../components/dueno/PuertaDueno.jsx'
 import Chatbot from '../components/panel/Chatbot.jsx'
+import Correos from '../components/panel/Correos.jsx'
 import Hoy from '../components/panel/Hoy.jsx'
 import Prevision from '../components/panel/Prevision.jsx'
 import Rentabilidad from '../components/panel/Rentabilidad.jsx'
@@ -27,6 +28,7 @@ export default function Panel() {
               <div className="grid gap-4">
                 <Chatbot sinIA={sinIA} />
                 <Prevision />
+                <Correos />
               </div>
             </div>
           </main>

@@ -188,7 +188,7 @@ export default function Mesa() {
             )}
             <Asistente sinIA={sinIA} />
             <footer className="px-4 py-6 text-center text-tinta-suave">
-              Demo con datos inventados. No escribas datos personales reales.
+              Si tienes una alergia, díselo también al camarero.
             </footer>
             {lineas.length > 0 && <BarraPedido lineas={lineas} platos={carta.platos} alRevisar={() => revisar(lineas)} />}
           </div>

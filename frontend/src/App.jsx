@@ -4,7 +4,6 @@ import Ajustes from './pages/Ajustes.jsx'
 import Cocina from './pages/Cocina.jsx'
 import EditorCarta from './pages/EditorCarta.jsx'
 import Entrar from './pages/Entrar.jsx'
-import Inicio from './pages/Inicio.jsx'
 import Mesa from './pages/Mesa.jsx'
 import Panel from './pages/Panel.jsx'
 
@@ -13,7 +12,7 @@ export default function App() {
     <>
       {USAR_MOCK && <p className="py-1 text-center text-sm text-tinta-suave print:hidden">Datos de prueba</p>}
       <Routes>
-        <Route path="/" element={<Inicio />} />
+        <Route path="/" element={<Entrar />} />
         <Route path="/mesa/:n" element={<Mesa />} />
         <Route path="/cocina" element={<Cocina />} />
         <Route path="/panel" element={<Panel />} />

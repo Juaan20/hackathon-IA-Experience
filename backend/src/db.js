@@ -1,17 +1,29 @@
+import { renameSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 // Por defecto, data.db queda dentro de backend/. DB_FILE=:memory: la deja en memoria (tests).
 const archivoPorDefecto = fileURLToPath(new URL('../data.db', import.meta.url));
+const archivo = process.env.DB_FILE || archivoPorDefecto;
 
-export const db = new DatabaseSync(process.env.DB_FILE || archivoPorDefecto);
-db.exec('PRAGMA foreign_keys = ON');
+const esAntigua = (base) => {
+  const columnas = base.prepare("SELECT name FROM pragma_table_info('platos')").all().map((c) => c.name);
+  return columnas.length > 0 && !columnas.includes('restaurante_id');
+};
 
-// Una base de las etapas 1-4 no tiene restaurantes: no se convierte (plan, sección 5), se borra.
-const columnasPlatos = db.prepare("SELECT name FROM pragma_table_info('platos')").all().map((c) => c.name);
-if (columnasPlatos.length && !columnasPlatos.includes('restaurante_id')) {
-  throw new Error('La base de datos es de antes de la etapa 5. Borra el archivo de DB_FILE (por defecto backend/data.db) y arranca de nuevo.');
+// Una base de las etapas 1-4 no tiene restaurantes: no se convierte (plan, sección 5). Se aparta como copia y se crea otra.
+function abrir() {
+  const base = new DatabaseSync(archivo);
+  if (archivo === ':memory:' || !esAntigua(base)) return base;
+  base.close();
+  const copia = `${archivo}.antes-etapa5-${Date.now()}.db`;
+  renameSync(archivo, copia);
+  console.warn(`La base de datos era de antes de la etapa 5: se ha guardado como ${copia} y se crea una nueva.`);
+  return new DatabaseSync(archivo);
 }
+
+export const db = abrir();
+db.exec('PRAGMA foreign_keys = ON');
 
 // Restaurante fijo de la demo (decisiones 14 y 18).
 export const DEMO = 'demo';

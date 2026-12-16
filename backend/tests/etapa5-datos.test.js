@@ -47,8 +47,8 @@ describe('B1: seed del restaurante demo', () => {
   it('crea la cuenta de la demo con contraseña y clave de cocina guardadas con hash', () => {
     const dueno = db.prepare('SELECT password_hash, restaurante_id FROM duenos WHERE email = ?').get(EMAIL_DEMO);
     expect(dueno.restaurante_id).toBe('demo');
-    expect(dueno.password_hash).not.toContain('demo-local-123');
-    expect(coincide('demo-local-123', dueno.password_hash)).toBe(true);
+    expect(dueno.password_hash).not.toContain('1234');
+    expect(coincide('1234', dueno.password_hash)).toBe(true);
     const { clave_cocina_hash } = db.prepare("SELECT clave_cocina_hash FROM restaurantes WHERE id = 'demo'").get();
     expect(coincide('clave-de-prueba-123', clave_cocina_hash)).toBe(true);
   });

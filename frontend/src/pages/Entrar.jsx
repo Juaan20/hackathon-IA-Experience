@@ -1,12 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { entrar, registrar } from '../api.js'
+import { entrar, leerCuenta, registrar } from '../api.js'
 import AvisoApp from '../components/AvisoApp.jsx'
 import { botonPrincipal, campo } from '../estilos.js'
 import { mensajeDe } from '../formato.js'
 
 // Solo se vuelve a rutas de la propia web.
-const destino = (volver) => (volver?.startsWith('/') && !volver.startsWith('//') ? volver : '/dueno/carta')
+const destino = (volver) => (volver?.startsWith('/') && !volver.startsWith('//') ? volver : '/panel')
 
 function Campo({ etiqueta, ...props }) {
   return (
@@ -17,12 +17,22 @@ function Campo({ etiqueta, ...props }) {
   )
 }
 
-// /entrar y /registro (etapa 5). `nueva`: formulario de registro.
+// /, /entrar y /registro (etapa 5). `nueva`: formulario de registro. Con la sesión ya abierta, entra directo.
 export default function Entrar({ nueva = false }) {
   const navegar = useNavigate()
   const [parametros] = useSearchParams()
+  const [comprobando, setComprobando] = useState(true)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState(null)
+
+  useEffect(() => {
+    let vigente = true
+    leerCuenta().then(
+      () => vigente && navegar(destino(parametros.get('volver')), { replace: true }),
+      () => vigente && setComprobando(false),
+    )
+    return () => { vigente = false }
+  }, [navegar, parametros])
 
   async function enviar(evento) {
     evento.preventDefault()
@@ -38,6 +48,8 @@ export default function Entrar({ nueva = false }) {
       setOcupado(false)
     }
   }
+
+  if (comprobando) return <main role="status" aria-label="Comprobando la sesión" className="min-h-dvh" />
 
   return (
     <main className="mx-auto max-w-sm px-4 py-12">
@@ -70,7 +82,6 @@ export default function Entrar({ nueva = false }) {
           <>¿Aún no tienes cuenta? <Link to="/registro" className="font-semibold text-boli underline">Créala</Link></>
         )}
       </p>
-      <p className="mt-3 text-center text-sm text-tinta-suave">Demo con datos inventados. No uses tu contraseña habitual.</p>
     </main>
   )
 }

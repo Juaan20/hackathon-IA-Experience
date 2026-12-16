@@ -21,7 +21,7 @@ export default function Cocina() {
   )
 }
 
-// "Reiniciar demo" solo existe en la cocina de la demo: en otro restaurante borraría datos de verdad.
+// "Reiniciar datos de prueba" solo existe en la cocina del restaurante de prueba: en otro restaurante borraría datos de verdad.
 function Tablero({ esDemo }) {
   const { datos: carta } = useConsulta((previa) => previa ?? leerCarta(), 2500)
   const { datos: pedidos, sinConexion, escribir } = useConsulta(async () => (await leerCocina()).pedidos, 2000)
@@ -36,7 +36,7 @@ function Tablero({ esDemo }) {
       await reiniciarDemo()
       escribir(null)
     } catch (fallo) {
-      setError(mensajeDe(fallo, 'No se ha podido reiniciar la demo. Inténtalo de nuevo.'))
+      setError(mensajeDe(fallo, 'No se han podido reiniciar los datos. Inténtalo de nuevo.'))
     } finally {
       setReiniciando(false)
     }
@@ -54,7 +54,7 @@ function Tablero({ esDemo }) {
             onClick={() => setConfirmando(true)}
             className="min-h-12 rounded-lg border-2 border-cocina-borde px-4 text-lg font-semibold hover:bg-cocina-ficha disabled:text-cocina-suave"
           >
-            Reiniciar demo
+            Reiniciar datos de prueba
           </button>}
         </div>
         <div className="mt-3 space-y-3 empty:hidden">
@@ -87,7 +87,7 @@ function Tablero({ esDemo }) {
       </main>
 
       {confirmando && (
-        <Hoja titulo="¿Reiniciar la demo?" alCerrar={() => setConfirmando(false)}>
+        <Hoja titulo="¿Reiniciar los datos de prueba?" alCerrar={() => setConfirmando(false)}>
           <p className="mt-2">Se borran todos los pedidos y vuelven los de ejemplo. No se puede deshacer.</p>
           <form method="dialog" onSubmit={reiniciar} className="py-4">
             <button className={botonPrincipal}>Borrar y reiniciar</button>

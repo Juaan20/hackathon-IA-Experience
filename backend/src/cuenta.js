@@ -31,10 +31,10 @@ function secreto(nombre, porDefecto) {
 /** Clave de cocina del restaurante demo. */
 export const clavePersonal = () => secreto('CLAVE_PERSONAL', 'cocina-local');
 
-/** Contraseña del dueño de la demo. Nunca igual a la de cocina: quien la tenga no debe ver los márgenes. */
+/** Contraseña de la cuenta de prueba (por defecto 1234). Si es igual a la de cocina, quien la tenga puede ver los márgenes: solo se avisa. */
 export function contrasenaDemo() {
-  const contrasena = secreto('CONTRASENA_DEMO', 'demo-local-123');
-  if (contrasena === clavePersonal()) throw new Error('CONTRASENA_DEMO no puede ser igual a CLAVE_PERSONAL.');
+  const contrasena = process.env.CONTRASENA_DEMO || '1234';
+  if (contrasena === clavePersonal()) console.warn('Aviso: CONTRASENA_DEMO es igual a CLAVE_PERSONAL; con la clave de cocina se puede entrar en la cuenta.');
   return contrasena;
 }
 

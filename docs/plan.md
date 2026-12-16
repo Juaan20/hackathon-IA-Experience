@@ -123,6 +123,8 @@ Objetivo: desplegada el jueves 17 a las 10:00. **Control a las 21:00 del miérco
 | F20 | **Editor de carta, mínimo:** crear y renombrar categorías; crear y editar platos con nombre, categoría, precio, coste opcional, descripción, ingredientes con sus alérgenos (los 14 fijos), trazas y "ficha revisada". Sin foto: imagen fija | B · A |
 | F21 | **Clave de cocina por restaurante:** la crea y la cambia el dueño. Sustituye a `CLAVE_PERSONAL` global | B · A |
 | F22 | **QR por mesa automáticos**, con URL estable `/r/<idRestaurante>/mesa/<n>`. El dueño fija el número de mesas (1-100) | B · A |
+| F23 | **Agente de correos del dueño:** el dueño escribe qué quiere decir y a quién; la IA redacta asunto y cuerpo (sin IA, plantilla). El dueño lo edita y "Abrir en mi correo" abre un enlace `mailto:` en su propio programa. El servidor no envía nada nunca | B · A |
+| F24 | **La portada `/` es el login.** Con sesión abierta lleva directo al panel. Hay una cuenta de prueba ya creada con el restaurante `demo` y sus datos | B · A |
 
 Tareas y horas (estimadas):
 
@@ -148,7 +150,7 @@ Ordenado por impacto/coste. No se toca nada hasta cerrar las etapas anteriores.
 5. Etapa 5: borrar y reordenar categorías; borrar platos.
 6. Etapa 5: fotos de los platos (antes B7 y F4): subida reducida en el navegador y guardada en SQLite.
 7. Panel estilo dashboard: tarjetas de cifras y gráficas con los datos de `GET /api/panel`, sin rutas nuevas.
-8. Agente del jefe que **redacta** correos: el dueño los edita y "Enviar" abre un enlace `mailto:` en su propio programa de correo. El servidor no envía nada nunca.
+8. ~~Agente del jefe que redacta correos~~: pasa a la etapa 5 como F23.
 
 **Fuera:** pagos, reservas, delivery, stock, voz, cuentas de cliente, varios restaurantes por cuenta, recuperar la contraseña, idiomas y menú del día como producto compuesto.
 
@@ -358,7 +360,7 @@ Cambios en las tablas que ya existen:
 - `pedidos`: + `restaurante_id TEXT NOT NULL`. Índice `pedidos(restaurante_id, fecha)`.
 - `ingredientes` no cambia. En `lineas`, `coste_centimos` también admite `NULL` (copia el coste del plato, que puede faltar). Los `id` de los platos siguen siendo globales: una línea solo puede llevar platos del restaurante de su pedido.
 - **Panel sin coste:** una línea sin coste suma en ventas y unidades, no en margen. En `rentabilidad`, un plato con alguna venta sin coste lleva `margen_total_centimos` y `margen_unidad_centimos` a `null` y va al final; en `hoy`, el margen solo suma las líneas con coste. El chatbot, en preguntas de margen, solo cuenta los platos con margen.
-- Sin migración: la base de la demo se crea de cero. **Antes de desplegar hay que borrar `data.db`** (en Railway, el archivo del volumen).
+- Sin migración: la base se crea de cero. Si el servidor encuentra una `data.db` de las etapas 1-4, la renombra a `data.db.antes-etapa5-<fecha>.db` (copia) y crea una nueva con el seed.
 - Contraseñas y clave de cocina: `scrypt` de `node:crypto` con sal aleatoria de 16 bytes; se comparan con `timingSafeEqual`. Nunca se registran.
 - Sesiones: token de 32 bytes aleatorios en la cookie; en la base, solo su sha256. Las caducadas se borran al iniciar sesión.
 - Al registrarse se crean las categorías Entrantes, Principales, Postres y Bebidas (orden 1-4).
@@ -411,7 +413,7 @@ Estos `id` son fijos: los usan los tests. "Base" son unidades por día para gene
 - "Ahora" es el momento de ejecutar el seed, que lo recibe como parámetro para poder probarlo (`new Date()` por defecto). En estos 11 pedidos `creado_en` = `enviado_en` y `fecha` es **siempre la de hoy**, aunque se reinicie poco después de medianoche.
 - **Comprobación:** en los últimos 28 días el mayor margen total es Entrecot con patatas; filtrando martes, Arroz meloso de setas.
 - El seed se ejecuta al arrancar si `platos` está vacía. Como las fechas son relativas, hay que **reiniciar la demo el mismo día que se presenta**.
-- **Etapa 5:** al arrancar con la demo ya sembrada, solo se renuevan su clave de cocina y la contraseña de su dueño con las variables del entorno. El seed crea el restaurante `demo` (La Comanda, 15 mesas), sus 4 categorías y los 20 platos y pedidos de arriba, todos con `restaurante_id = 'demo'`. También crea la cuenta del dueño de la demo, `demo@lacomanda.test` (dato inventado), con la contraseña de `CONTRASENA_DEMO`, y la clave de cocina de `demo` a partir de `CLAVE_PERSONAL`. **"Reiniciar demo" solo toca el restaurante `demo`:** borra sus pedidos y vuelve a crear sus platos; los demás restaurantes y todas las cuentas no se tocan.
+- **Etapa 5:** al arrancar con la demo ya sembrada, solo se renuevan su clave de cocina y la contraseña de su dueño con las variables del entorno. El seed crea el restaurante `demo` (La Comanda, 15 mesas), sus 4 categorías y los 20 platos y pedidos de arriba, todos con `restaurante_id = 'demo'`. También crea la cuenta de prueba del dueño, `tecnara.grupo04@gmail.com`, con la contraseña de `CONTRASENA_DEMO` (por defecto `1234`), y la clave de cocina de `demo` a partir de `CLAVE_PERSONAL`. **"Reiniciar demo" solo toca el restaurante `demo`:** borra sus pedidos y vuelve a crear sus platos; los demás restaurantes y todas las cuentas no se tocan.
 
 ## 6. Reglas de negocio (backend)
 
@@ -603,12 +605,14 @@ El `codigo` es aleatorio. En la parte pública solo lo recibe el móvil que pide
 | PUT `/api/dueno/categorias/:id` | Sesión | `{nombre}` | 200 Categoría | 404 `categoria_no_existe`; 409 `categoria_repetida` |
 | POST `/api/dueno/platos` | Sesión | Plato editado | 201 Plato del dueño | 404 `categoria_no_existe` |
 | PUT `/api/dueno/platos/:id` | Sesión | Plato editado (sustituye todo, ingredientes incluidos) | 200 Plato del dueño | 404 `plato_no_existe`, `categoria_no_existe` |
+| POST `/api/dueno/correos/borrador` | Sesión | `{objetivo, destinatario?}` | 200 Borrador de correo | — |
 
 - **Validación:** `email` con `@`, de 3 a 120 caracteres, se guarda en minúsculas. `password` de 10 a 200 caracteres. `restaurante` de 1 a 60. `mesas` entero de 1 a 100. `clave` de cocina de 8 a 100.
 - **Límite de intentos:** registro y entrar comparten 5 intentos por minuto e IP (como `limite.js`). Con `credenciales_incorrectas` no se dice si falla el email o la contraseña.
 - Una categoría o un plato de otro restaurante da 404, nunca 403: no se revela que existe.
 - Bajar el número de mesas no rompe nada: el QR de una mesa que ya no existe abre la página de "Esta mesa no existe". Las URL de los QR no dependen del nombre ni del número de mesas.
 - La cocina de un restaurante sin clave creada responde siempre `401 clave_incorrecta`.
+- **Borrador de correo:** `objetivo` de 3 a 500 caracteres; `destinatario` opcional, email de hasta 120 caracteres o vacío. Usa la IA si está configurada y el límite de `limite.js` lo permite; si no, o si la IA falla, devuelve una plantilla con `modo: "plantilla"`. Nunca envía el correo.
 
 ### 7.2 Estados y transiciones
 
@@ -955,6 +959,12 @@ Las ventas van sin IVA. `dia_semana` es `null` sin filtro. `ultimas` trae 5, de 
 }
 ```
 
+**Borrador de correo** (respuesta de `POST /api/dueno/correos/borrador`). `asunto` de hasta 120 caracteres y `cuerpo` de hasta 3000. `modo` es `"ia"` o `"plantilla"`.
+
+```json
+{ "destinatario": "pedidos@proveedor.test", "asunto": "Pedido de verduras para el viernes", "cuerpo": "Hola:\n\n...\n\nUn saludo,\nLa Comanda", "modo": "ia" }
+```
+
 **Plato del dueño** (respuesta del editor y elementos de `GET /api/dueno/carta`): el Plato de la carta más `coste_centimos`. `GET /api/dueno/carta` trae también las categorías sin platos, para el editor.
 
 ## 8. Estructura de carpetas
@@ -1011,9 +1021,9 @@ frontend/
 
 **`CLAVE_PERSONAL`:** con `NODE_ENV=production` es obligatoria y de 12 caracteres o más; si no, el servidor **no arranca**. En local, si falta, vale `cocina-local`. Desde la etapa 5 solo es la clave de cocina del restaurante `demo`.
 
-**`CONTRASENA_DEMO`** (etapa 5, nueva): contraseña del dueño de la demo (`demo@lacomanda.test`). Mismas reglas que `CLAVE_PERSONAL`; en local, si falta, vale `demo-local-123`. Nunca la misma que `CLAVE_PERSONAL`: quien tenga la de cocina no debe ver los márgenes.
+**`CONTRASENA_DEMO`** (etapa 5, nueva): contraseña de la cuenta de prueba (`tecnara.grupo04@gmail.com`). Si falta, vale `1234`, también en producción (decisión del equipo: cualquiera que lea el repositorio puede entrar en esa cuenta). Si es igual que `CLAVE_PERSONAL`, el servidor arranca con un aviso: quien tenga la de cocina podría ver los márgenes.
 
-**Rutas del front (etapa 5):** `/r/:rid/mesa/:n` y `/r/:rid/cocina` (las de siempre, con restaurante); `/registro`, `/entrar`, `/dueno/carta` y `/dueno/ajustes` (clave de cocina, mesas y QR para imprimir). `/mesa/:n` y `/cocina` siguen siendo las de `demo`. `/panel` pide la sesión: si no hay, lleva a `/entrar`. El front envía la cookie solo (misma web, sin CORS). `frontend/public/platos/generico.svg` es la imagen de los platos nuevos. `mock.js` no se amplía con la etapa 5.
+**Rutas del front (etapa 5):** `/r/:rid/mesa/:n` y `/r/:rid/cocina` (las de siempre, con restaurante); `/` (login; con sesión lleva a `/panel`), `/registro`, `/entrar` (igual que `/`), `/dueno/carta` y `/dueno/ajustes` (clave de cocina, mesas y QR para imprimir). `/mesa/:n` y `/cocina` siguen siendo las de `demo`. `/panel` pide la sesión: si no hay, lleva a `/entrar`. El front envía la cookie solo (misma web, sin CORS). `frontend/public/platos/generico.svg` es la imagen de los platos nuevos. `mock.js` no se amplía con la etapa 5.
 
 **Despliegue:** un solo servicio.
 - `build`: instala `frontend` con `npm ci --include=dev` (Vite es dependencia de desarrollo), lo compila e instala `backend`. `start`: arranca `backend`.

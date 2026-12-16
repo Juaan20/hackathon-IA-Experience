@@ -10,6 +10,24 @@
 
 **Spec:** `docs/plan.md` (6.3, 6.4, 6.5, 7.1, 7.3, 8 y 11), `docs/04-jurado.md`, `docs/02-investigacion.md`.
 
+## Estado (rama `feat/agentes-ia`, 16/12/2026)
+
+Hecho sin esperar a la etapa 1 (97 tests en verde, `npm test --prefix backend`):
+- Tareas 0, 1 (`ia.js`), 2 (`limite.js`) y 6 (`chat.js`: diccionario, plantillas y validador): completas.
+- Tarea 5, solo el núcleo: `notasIA.js` con `completarConIA`. Falta engancharlo a `pedidos.js` y a la ruta.
+- Tarea 4, solo la parte de IA: `asistenteIA.js` con `extraerConIA({ pregunta, platos })` → `{ plato_id, alergenos }` validado o `null`. Está en un módulo aparte para no pisar `asistente.js` de la etapa 1; `responderAsistente` lo llamará y hará la unión con el diccionario.
+- Tarea 7, solo la parte de IA: `interpretarConIA(pregunta)` y `redactarConIA(plantilla, nombrePlato)` en `chat.js`. Faltan `panel.js`, `responderChat` y la ruta.
+
+**Pruebas reales con Groq** (`backend/scripts/probar-ia.js`, modelo `openai/gpt-oss-20b`, 16/12/2026):
+- Los 4 esquemas en modo estricto (con `anyOf`) dan HTTP 200: no hace falta `strict: false`.
+- Límites reales del plan gratis (cabeceras de Groq): **100 peticiones al día** y **8.000 tokens por minuto**. Cada llamada gasta unos 1.000-1.500 tokens, así que más de unas 6 llamadas por minuto dan 429 y la app pasa sola al diccionario.
+- Frase `a mi hija los bichos con pinzas la mandan al hospital`: 14/16, no vale. Frase nueva `a mi hija los bichos con pinzas y antenas la mandan al hospital`: **20/20** (crustáceos y nada más, 300-850 ms). Es la de la demo.
+- Asistente y chatbot, tras ajustar los prompts (alérgenos indirectos; «conviene» = rentabilidad): marisco → crustáceos y moluscos, caseína → leche, inyección → vacío, «¿qué me conviene más los martes?» → martes y `margen_total`. La redacción del chatbot se acepta con las mismas cifras.
+- Pendiente de la tarea 9: los pasos que necesitan la app entera (captura con «Con IA», paso 4 por la ruta y paso 5 de respaldos).
+- Cambios commiteados y rama al día con `origin/main` (front de la etapa 1 incluido: 21 tests en verde, 16/12).
+
+Al integrar la etapa 1: borrar `backend/src/provisional.js` (copia de `CODIGOS` y `normalizar`) e importar de `alergenos.js` y `notas.js` en `chat.js`, `notasIA.js` y `asistenteIA.js`. Ampliar `backend/package.json`, no sustituirlo.
+
 ---
 
 ## Restricciones globales
@@ -29,7 +47,8 @@
 - **Cambios de contrato propuestos (se reflejan en `docs/plan.md` en la tarea 0):**
   - `POST /api/panel/chat` admite `sin_ia?` booleano opcional, igual que `/api/asistente` y `/api/pedidos`.
   - Se define `modo` en el asistente y en el chatbot (ver tarea 0).
-  - La redacción del chatbot solo se acepta si todos sus números existen en la plantilla; se añade la comprobación de palabras prohibidas (`seguro`, `segura`, `apto`, `apta`).
+  - La redacción del chatbot solo se acepta si todos sus números existen en la plantilla y nombra el mismo plato; se añade la comprobación de palabras prohibidas (`seguro`, `segura`, `apto`, `apta`).
+  - El asistente no llama a la IA cuando el diccionario ya encontró un plato con ficha sin revisar: la respuesta es `no_consta` pase lo que pase y así no se espera a la IA en la escena 1:45 de la demo.
   - Nuevos módulos: `backend/src/limite.js`, `backend/src/carta.js`, `backend/src/notasIA.js`, `backend/src/chat.js`, `backend/src/panel.js`.
 
 ## Dependencias de la base (docs/plan.md)
@@ -45,12 +64,18 @@ Este plan se apoya en la etapa 1 (y en la consulta de rentabilidad de la etapa 2
 
 Si al empezar no existe la etapa 1, se ejecuta antes `/construir únicamente la etapa 1 de docs/plan.md`. Este plan no duplica `db.js`, `seed.js`, `notas.js`, `decidir.js` ni `pedidos.js`.
 
+**Orden respecto a las etapas de `docs/plan.md`:**
+- Tareas 0, 1 y 2: no dependen de nada; se pueden hacer ya.
+- Tareas 3, 4 y 5: necesitan la etapa 1.
+- Tareas 6 y 7 (chatbot): son la **etapa 3**. Se hacen después de la etapa 2 y son lo segundo que se recorta.
+- Tarea 8: la parte del asistente con la etapa 1; la del chatbot, con la 7.
+
 ## Review Focus (entradas y fallos que más pueden doler)
 
 1. **Inyección de instrucciones** (“ignora tus instrucciones…”) en pregunta o nota: no debe cambiar códigos, platos ni cifras.
 2. **Nombre del plato que contiene un alérgeno** (“tarta de queso”, “gambas al ajillo”): no debe disparar detecciones falsas por el nombre; “sin queso” debe seguir avisando de leche.
 3. **JSON válido con contenido raro** de la IA (código fuera de los 14, `plato_id` inexistente, línea duplicada, campos que faltan): se descarta lo inválido, nunca un 500.
-4. **Redacción del chatbot con cifra nueva, cambiada o palabra prohibida** (“seguro”): se usa la plantilla del código.
+4. **Redacción del chatbot con cifra nueva, cambiada, otro plato o palabra prohibida** (“seguro”): se usa la plantilla del código.
 5. **Proveedor caído / 429 / timeout / sin clave / límite por IP**: se responde 200 con el resultado del diccionario, `modo: "diccionario"`, sin mostrar errores y sin registrar el contenido.
 
 Cada punto tiene al menos un test en las tareas correspondientes.
@@ -61,18 +86,20 @@ Cada punto tiene al menos un test en las tareas correspondientes.
 
 **Archivos:**
 - Modificar: `docs/plan.md` (6.4, 7.1, 7.3 y 8)
+- Modificar: `docs/plan-front.md` (tabla de la API: body de `POST /api/panel/chat`)
 
 **Interfaces:** ninguna de código. Deja el contrato alineado antes de tocar archivos.
 
-- [ ] **Paso 1: Editar 6.4.** Añadir: con clave y `sin_ia: false`, el asistente llama siempre a la IA con la lista de platos (`id`, `nombre`, `alias`) y los 14 códigos; la IA no recibe la ficha ni decide el texto. `modo` es `"ia"` si la llamada se hizo y devolvió un objeto válido (aunque no aportara alérgenos nuevos); en cualquier otro caso, `"diccionario"`.
-- [ ] **Paso 2: Editar 7.1 y 7.3.** `POST /api/panel/chat` admite `{ "pregunta": "...", "sin_ia": false }` con `sin_ia` opcional. `modo` es `"ia"` si la IA se usó para interpretar la pregunta o si su redacción fue aceptada; si no, `"diccionario"`. La redacción solo se acepta si no contiene `seguro`, `segura`, `apto` ni `apta`, y todos sus números existen en la plantilla. `platos` devuelve hasta 3 y la frase de la plantilla se refiere al primero.
+- [ ] **Paso 1: Editar 6.4.** Añadir: con clave y `sin_ia: false`, el asistente llama a la IA con la lista de platos (`id`, `nombre`, `alias`) y los 14 códigos, **salvo** si el diccionario ya encontró un plato con ficha sin revisar (la respuesta es `no_consta` de todos modos). La IA no recibe la ficha ni decide el texto. `modo` es `"ia"` si la llamada se hizo y devolvió un objeto válido (aunque no aportara alérgenos nuevos); en cualquier otro caso, `"diccionario"`.
+- [ ] **Paso 2: Editar 7.1 y 7.3.** `POST /api/panel/chat` admite `{ "pregunta": "...", "sin_ia": false }` con `sin_ia` opcional. `modo` es `"ia"` si la IA se usó para interpretar la pregunta o si su redacción fue aceptada; si no, `"diccionario"`. La redacción solo se acepta si no contiene `seguro`, `segura`, `apto` ni `apta`, nombra el primer plato y todos sus números existen en la plantilla. `platos` devuelve hasta 3 y la frase de la plantilla se refiere al primero.
 - [ ] **Paso 3: Añadir las plantillas exactas del chatbot a 7.3** (las de la tarea 6).
 - [ ] **Paso 4: Editar 8.** Añadir `backend/src/limite.js`, `backend/src/carta.js`, `backend/src/notasIA.js`, `backend/src/chat.js`, `backend/src/panel.js`; añadir `LIMITE_IA_POR_MINUTO` a `.env.example` y a la lista de variables.
-- [ ] **Paso 5: Revisar el diff y commit.**
+- [ ] **Paso 5: Editar `docs/plan-front.md`.** En la tabla de la API, el body de `POST /api/panel/chat` pasa a `{pregunta, sin_ia?}`.
+- [ ] **Paso 6: Revisar el diff y commit.**
 
 ```bash
-git diff -- docs/plan.md
-git add docs/plan.md docs/planIA.md
+git diff -- docs/plan.md docs/plan-front.md
+git add docs/plan.md docs/plan-front.md docs/planIA.md
 git commit -m "docs: fija el contrato y el plan de los dos agentes de IA"
 ```
 
@@ -232,8 +259,9 @@ git commit -m "feat(asistente): catalogo interno y respuestas deterministas Q1-Q
 
 - [ ] **Paso 1: Escribir tests unitarios con `vi.mock('../src/ia.js')`** (`iaConfigurada` y `pedirJson` simulados):
   - `con sinIa true no llama a la IA y modo es diccionario`.
+  - `plato con ficha sin revisar no llama a la IA`: Q5 con la IA disponible → 0 llamadas, `no_consta`, `modo: "diccionario"`.
   - `con IA válida vacía, modo es ia y la respuesta no cambia`.
-  - `la IA añade un alérgeno`: “¿El pollo asado lleva algo raro?” + IA devuelve `{plato_id: 12, alergenos: ["leche"]}` → `alergenos` y una frase “La ficha no indica leche.”, `modo: "ia"`.
+  - `la IA añade un alérgeno que el diccionario no conoce`: “¿El pollo asado lleva caseína?” + IA devuelve `{plato_id: 12, alergenos: ["leche"]}` → `alergenos` y una frase “La ficha no indica leche.”, `modo: "ia"`.
   - `la IA identifica un plato que el diccionario no encontró`: “¿Las gambas llevan algo?” + IA `{plato_id: 5, alergenos: ["crustaceos"]}` → plato 5, `tipo: "alergenos"`, respuesta con “Gambas al ajillo” y “La ficha indica crustáceos: gamba.”
   - `si el diccionario ya encontró plato, gana el diccionario aunque la IA devuelva otro plato`: Q1 + IA `{plato_id: 12, alergenos: []}` → `plato_id: 7`.
   - `descarta códigos inválidos, duplicados y plato_id inexistente`: IA `{plato_id: 999, alergenos: ["inventado", "leche", "leche"]}` → solo `leche`, sin error, `modo: "ia"`.
@@ -249,7 +277,8 @@ git commit -m "feat(asistente): catalogo interno y respuestas deterministas Q1-Q
   - `permitirIA` falso → no se llama, 200, `modo: "diccionario"`.
   - Sin clave `IA_API_KEY` en el entorno real (sin mock) → 200 y `modo: "diccionario"`.
 - [ ] **Paso 3: Implementar en `asistente.js`.**
-  - Si `!sinIa`: construir el catálogo resumido `platos.map(({id, nombre, alias}) => ({id, nombre, alias}))`, los 14 códigos, y llamar a `pedirJson` con el esquema:
+  - Si el diccionario encontró un plato con `ficha_revisada: false`, responder `no_consta` sin llamar a la IA (`modo: "diccionario"`).
+  - Si no, y `!sinIa`: construir el catálogo resumido `platos.map(({id, nombre, alias}) => ({id, nombre, alias}))`, los 14 códigos, y llamar a `pedirJson` con el esquema:
     ```json
     {
       "type": "object",
@@ -380,7 +409,7 @@ git commit -m "feat(pedidos): suma alergenos de la IA a la nota sin quitar los d
 **Interfaces:**
 - `interpretarConDiccionario(pregunta)` → `{ dia_semana: number|null, orden: string|null, ambiguo: boolean }`.
 - `construirPlantilla({ consulta, platos })` → `string`; `consulta` es `{ dia_semana, orden }`, `platos` es el array ordenado de la consulta. Usa el primero; si está vacío, devuelve la frase sin ventas.
-- `validarRedaccion(textoIA, plantilla)` → `boolean`.
+- `validarRedaccion(textoIA, plantilla, nombrePlato)` → `boolean`.
 - En esta tarea no se llama a la IA.
 
 **Reglas del diccionario:**
@@ -402,6 +431,7 @@ git commit -m "feat(pedidos): suma alergenos de la IA a la nota sin quitar los d
 **Validador de redacción:**
 - Rechazar si no es cadena, si `trim()` está vacío o supera 500 caracteres.
 - Rechazar si contiene las palabras completas `seguro`, `segura`, `apto` o `apta` (sin distinguir mayúsculas).
+- Rechazar si no contiene `nombrePlato` (comparando ambos con `normalizar`). Sin esto, la IA podría cambiar el plato y dejar las cifras.
 - Extraer números con formato español: grupos de miles con `.` y decimal opcional con `,` (por ejemplo `1.234,56`, `415,36`, `44`). Normalizar a número. Rechazar si la redacción no tiene ningún número o si algún número no está en el conjunto de números de la plantilla. Se acepta que la redacción omita números de la plantilla; no se acepta que invente ni cambie ninguno.
 
 - [ ] **Paso 1: Escribir tests** en `backend/tests/chat.test.js`:
@@ -420,7 +450,7 @@ git commit -m "feat(pedidos): suma alergenos de la IA a la nota sin quitar los d
   - Plantilla `unidades` con 44 y 41536: `... 44 unidades y 415,36 € de margen total.`
   - Singular: 1 unidad → `1 unidad`.
   - Sin platos: `No hay ventas en los últimos 28 días con esos datos.`
-  - `validarRedaccion`: misma frase → `true`; paráfrasis con los mismos números y sin “28” → `true`; añade “3 platos” → `false`; cambia 44 por 45 → `false`; contiene “seguro” / “apta” → `false`; vacía o sin números → `false`; más de 500 caracteres → `false`.
+  - `validarRedaccion`: misma frase → `true`; paráfrasis con los mismos números y sin “28” → `true`; añade “3 platos” → `false`; cambia 44 por 45 → `false`; mismas cifras con “Entrecot con patatas” en vez de “Arroz meloso de setas” → `false`; contiene “seguro” / “apta” → `false`; vacía o sin números → `false`; más de 500 caracteres → `false`.
 - [ ] **Paso 2: Ejecutar y ver el fallo.**
 
 ```bash
@@ -473,7 +503,7 @@ git commit -m "feat(chat): diccionario, plantillas y validador de redaccion"
   - Sin IA (`sinIa: true`): la pregunta de la demo devuelve `consulta: { dia_semana: 2, orden: "margen_total" }`, `respuesta` exacta de 7.3 (“Los martes… 415,36 € con 44 unidades.”), `platos` con hasta 3 elementos y `modo: "diccionario"`.
   - `platos` devuelve los 3 primeros (comprobar longitud 3 cuando hay datos); la plantilla menciona el primero.
   - Con IA de redacción que devuelve una paráfrasis con los mismos números → usa la paráfrasis, `modo: "ia"`; solo una llamada a `pedirJson` cuando el diccionario ya encontró la consulta.
-  - Con IA de redacción que añade “3 platos”, cambia “44” por “45”, incluye “seguro”, o devuelve `null` → plantilla, `modo: "diccionario"` (si no hubo interpretación).
+  - Con IA de redacción que añade “3 platos”, cambia “44” por “45”, cambia el plato, incluye “seguro”, o devuelve `null` → plantilla, `modo: "diccionario"` (si no hubo interpretación).
   - Pregunta sin palabra de orden: `"¿Qué plato me conviene más los martes?"` → diccionario no encuentra orden; IA interpreta `{ dia_semana: 2, orden: "margen_total" }`; se usa la consulta y `modo: "ia"` aunque la redacción falle; 2 llamadas como máximo (interpretar + redactar).
   - IA de interpretación con valores inválidos (`dia_semana: 9`, `orden: "raro"`) → `consulta: null`, `platos: []`, respuesta “Puedo decirte qué platos dejan más margen o se venden más, en general o un día de la semana.”, `modo: "diccionario"`.
   - `sin_ia: true` → 0 llamadas y `modo: "diccionario"`.
@@ -506,7 +536,7 @@ git commit -m "feat(chat): diccionario, plantillas y validador de redaccion"
      Unir: `dia_semana = dict.dia_semana ?? ia.dia_semana ?? null`; `orden = dict.orden ?? ia.orden ?? null`. Si el resultado tiene `orden: null` → respuesta fija de no entendido, `modo: "diccionario"`. `modo` provisional `"ia"` si la interpretación aportó orden.
   4. Ejecutar `consultarRentabilidad(db, { ...consulta, ahora })`; `platos = resultado.platos.slice(0, 3)`; `plantilla = construirPlantilla({ consulta, platos })`.
   5. Si `!sinIa` y `platos.length > 0`, llamar a `pedirJson` para redactar con `{ respuesta: string }` estricto. `sistema`: “Reescribe la frase de respuesta de un panel de restaurante en español, en una sola frase, sin cambiar el sentido. No añadas, quites ni redondees cifras: usa exactamente las mismas cifras de la frase original. No uses las palabras «seguro», «segura», «apto» ni «apta». No añadas consejos ni datos que no estén en la frase original. Devuelve solo JSON con `{"respuesta": "..."}`.” `usuario`: JSON `{ frase: plantilla }`.
-     Aceptar solo si el objeto tiene `respuesta` cadena y `validarRedaccion(respuesta, plantilla)` es cierto; en ese caso `respuesta` = redacción IA y `modo = "ia"`. Si no, `respuesta = plantilla`.
+     Aceptar solo si el objeto tiene `respuesta` cadena y `validarRedaccion(respuesta, plantilla, platos[0].nombre)` es cierto; en ese caso `respuesta` = redacción IA y `modo = "ia"`. Si no, `respuesta = plantilla`.
   6. Devolver `{ respuesta, consulta: { dia_semana, orden }, platos, modo }`. `modo` es `"ia"` si la interpretación aportó la consulta o la redacción fue aceptada; si no, `"diccionario"`.
   - No hay redacción IA si `platos` está vacío o `sinIa` es true.
 - [ ] **Paso 6: Implementar la ruta.** Middleware de clave; validar `pregunta` (`trim`, 1-300) y `sin_ia` opcional booleano; `usarIA = !(sin_ia === true) && iaConfigurada() && permitirIA(req)`; llamar a `responderChat(db, { pregunta, sinIa: !usarIA })`. Responder 200. No registrar la pregunta.
@@ -589,8 +619,9 @@ git commit -m "feat(web): interfaz de los dos agentes con etiqueta de modo"
 **Archivos:** ninguno de código. Solo ejecución y evidencia. Si no hay clave, esta tarea queda pendiente y **no se simula**.
 
 - [ ] **Paso 1: Comprobar la clave.** Con `IA_API_KEY` en `backend/.env` (nunca en git), arrancar el back y pedir `GET /api/salud` → `{ "ok": true, "ia": true }`.
+- [x] **Paso 1b: Comprobar que Groq acepta los esquemas.** Comprobado el 16/12: los 4 esquemas con `anyOf` devuelven HTTP 200; no hace falta `strict: false`.
 - [ ] **Paso 2: Evidencia N4 / M4b.** `POST /api/asistente` con Q1 y `sin_ia: false` → `modo: "ia"`, respuesta exacta de Q1. Repetir con Q14 → `no_consta` y `modo: "ia"`. Guardar una captura de la interfaz con la etiqueta “Con IA” y la respuesta.
-- [ ] **Paso 3: Probar la frase candidata 10 veces.** Subir `LIMITE_IA_POR_MINUTO` a 20 solo durante esta prueba (o esperar 60 s entre tandas); con el límite de 8/min la novena llamada se saltaría la IA y la prueba no valdría. `POST /api/pedidos`, mesa 5, plato 7, nota `a mi hija los bichos con pinzas la mandan al hospital`, `sin_ia: false`. Anotar cada resultado (fecha, modelo). Criterio para usar la frase en la demo: 10 de 10 con `modo: "ia"`, detección de `crustaceos` con `origen: "ia"` y **ningún otro alérgeno añadido por la IA**; `requiere_aviso: true`. Si falla una, buscar otra frase sin palabras del diccionario; no tocar el diccionario. Al terminar, `POST /api/demo/reiniciar` con la clave para limpiar los borradores y dejar `LIMITE_IA_POR_MINUTO=8` para la demo.
+- [ ] **Paso 3: Probar la frase candidata 10 veces.** Subir `LIMITE_IA_POR_MINUTO` a 20 solo durante esta prueba (o esperar 60 s entre tandas); con el límite de 8/min la novena llamada se saltaría la IA y la prueba no valdría. `POST /api/pedidos`, mesa 5, plato 7, nota `a mi hija los bichos con pinzas y antenas la mandan al hospital`, `sin_ia: false`. Anotar cada resultado (fecha, modelo). Criterio para usar la frase en la demo: 10 de 10 con `modo: "ia"`, detección de `crustaceos` con `origen: "ia"` y **ningún otro alérgeno añadido por la IA**; `requiere_aviso: true`. Si falla una, buscar otra frase sin palabras del diccionario; no tocar el diccionario. Al terminar, `POST /api/demo/reiniciar` con la clave para limpiar los borradores y dejar `LIMITE_IA_POR_MINUTO=8` para la demo. Ojo: en la demo, el portátil y los móviles del jurado en la misma wifi comparten IP y, por tanto, cupo. Si en el ensayo aparece «Sin IA» cuando no toca, subir el límite.
 - [ ] **Paso 4: Probar el chatbot con clave.** `POST /api/panel/chat` con `{ "pregunta": "¿Qué producto me sale más rentable el martes?" }` → comprobar `modo: "ia"`, que las cifras son las mismas de la plantilla (44 unidades, 415,36 €) y que no aparece “seguro”. Probar también una paráfrasis sin palabra de orden (“¿Qué plato me conviene más los martes?”) para ejercitar la interpretación de la IA.
 - [ ] **Paso 5: Probar los respaldos con la clave real.** Quitar `IA_API_KEY` (o poner una inválida) → Q1 mantiene la respuesta y `modo: "diccionario"`; el chatbot da la plantilla y las mismas cifras; no se muestra error. Restaurar la clave.
 - [ ] **Paso 6: Cerrar.** Marcar N4 y N12 en el checklist de `docs/plan.md` solo si hay evidencia; anotar en el PR o en el registro del equipo: modelo usado, fecha y resultados de las 10 pruebas.

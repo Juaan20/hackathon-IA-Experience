@@ -1,12 +1,17 @@
 // Prueba real contra Groq (docs/planIA.md, tarea 9). No forma parte de los tests: gasta cupo.
-// Uso, en la carpeta backend/:  node --env-file-if-exists=.env scripts/probar-ia.js
+// Uso, en la carpeta backend/:  node --env-file-if-exists=.env scripts/probar-ia.js [--esquemas] [--frase "..."] [--solo-frase]
+// --esquemas comprueba antes que Groq acepta los 4 esquemas (4 peticiones más).
+// --frase prueba otra nota candidata para la demo; no debe llevar palabras del diccionario de plan.md 6.1.
+// --solo-frase se salta el asistente y el chatbot (7 peticiones menos).
+// Plan gratis de Groq: 8.000 tokens por minuto y 100 peticiones al día. Unas 17 peticiones por ejecución.
 // Nunca imprime la clave.
 import { iaConfigurada } from '../src/ia.js';
 import { completarConIA, ESQUEMA as ESQUEMA_NOTAS } from '../src/notasIA.js';
 import { extraerConIA, ESQUEMA as ESQUEMA_ASISTENTE } from '../src/asistenteIA.js';
 import { ESQUEMA_INTERPRETAR, ESQUEMA_REDACTAR, interpretarConIA, redactarConIA } from '../src/chat.js';
 
-const FRASE = 'a mi hija los bichos con pinzas la mandan al hospital';
+const argFrase = process.argv.indexOf('--frase');
+const FRASE = argFrase > 0 ? process.argv[argFrase + 1] : 'a mi hija los bichos con pinzas y antenas la mandan al hospital';
 const PLANTILLA = 'Los martes de los últimos 28 días, el plato con más margen total es Arroz meloso de setas: 415,36 € con 44 unidades.';
 const MODELO = process.env.IA_MODELO || 'openai/gpt-oss-20b';
 
@@ -23,6 +28,10 @@ const PLATOS = [
 ].map(([id, nombre, alias]) => ({ id, nombre, alias: [nombre.toLowerCase(), ...alias] }));
 
 const titulo = (t) => console.log(`\n== ${t}`);
+
+// Cada llamada gasta unos 1.000-1.500 tokens: con 12 s entre llamadas no se pasa de 8.000 por minuto.
+const PAUSA_MS = 12_000;
+const esperar = () => new Promise((resolver) => setTimeout(resolver, PAUSA_MS));
 
 // 1. ¿Acepta Groq los esquemas en modo estricto? pedirJson esconde el error, así que aquí se llama directo.
 async function comprobarEsquema(nombre, esquema) {
@@ -50,16 +59,21 @@ async function main() {
   }
   console.log(`Modelo: ${MODELO} · ${new Date().toISOString()}`);
 
-  titulo('1. Esquemas en modo estricto');
-  const esquemas = [
-    ['notas', ESQUEMA_NOTAS], ['asistente', ESQUEMA_ASISTENTE],
-    ['chat: interpretar', ESQUEMA_INTERPRETAR], ['chat: redactar', ESQUEMA_REDACTAR],
-  ];
-  let todosOk = true;
-  for (const [nombre, esquema] of esquemas) todosOk = (await comprobarEsquema(nombre, esquema)) && todosOk;
-  if (!todosOk) {
-    console.log('Algún esquema falla: revisa el mensaje. Si es por "anyOf" o "strict", cambia strict a false en src/ia.js.');
-    process.exit(1);
+  if (process.argv.includes('--esquemas')) {
+    titulo('1. Esquemas en modo estricto');
+    const esquemas = [
+      ['notas', ESQUEMA_NOTAS], ['asistente', ESQUEMA_ASISTENTE],
+      ['chat: interpretar', ESQUEMA_INTERPRETAR], ['chat: redactar', ESQUEMA_REDACTAR],
+    ];
+    let todosOk = true;
+    for (const [nombre, esquema] of esquemas) {
+      todosOk = (await comprobarEsquema(nombre, esquema)) && todosOk;
+      await esperar();
+    }
+    if (!todosOk) {
+      console.log('Algún esquema falla: revisa el mensaje. Si es por "anyOf" o "strict", cambia strict a false en src/ia.js.');
+      process.exit(1);
+    }
   }
 
   titulo(`2. Frase de la demo, 10 veces: "${FRASE}"`);
@@ -68,14 +82,16 @@ async function main() {
     const inicio = Date.now();
     const { analisis, modo } = await completarConIA({
       lineas: [{ plato_id: 7, cantidad: 1, nota: FRASE }],
-      analisis: [{ modificaciones: [], detecciones: [], sin_entender: 'bichos pinzas mandan hospital' }],
+      analisis: [{ modificaciones: [], detecciones: [], sin_entender: null }],
     });
     const codigos = analisis[0].detecciones.map((d) => d.alergeno);
     const ok = modo === 'ia' && codigos.length === 1 && codigos[0] === 'crustaceos';
     if (ok) aciertos++;
     console.log(`${ok ? 'OK ' : 'MAL'} #${i} modo=${modo} alergenos=[${codigos.join(', ')}] ${Date.now() - inicio} ms`);
+    await esperar();
   }
   console.log(`Resultado: ${aciertos}/10. ${aciertos === 10 ? 'Vale para la demo.' : 'NO vale: buscar otra frase (sin tocar el diccionario).'}`);
+  if (process.argv.includes('--solo-frase')) return;
 
   titulo('3. Asistente (solo extracción; el texto lo decide el código)');
   const preguntas = [
@@ -88,11 +104,13 @@ async function main() {
   for (const [pregunta, esperado] of preguntas) {
     const r = await extraerConIA({ pregunta, platos: PLATOS });
     console.log(`${pregunta}\n    IA: ${JSON.stringify(r)}   (esperado: ${esperado})`);
+    await esperar();
   }
 
   titulo('4. Chatbot del dueño');
   const consulta = await interpretarConIA('¿Qué plato me conviene más los martes?');
   console.log(`Interpretar: ${JSON.stringify(consulta)}   (esperado: {"dia_semana":2,"orden":"margen_total"})`);
+  await esperar();
   const redaccion = await redactarConIA(PLANTILLA, 'Arroz meloso de setas');
   console.log(`Redactar: ${redaccion ?? 'rechazada → se usaría la plantilla'}`);
 }

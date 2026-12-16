@@ -20,3 +20,13 @@ export const enviar = async (lineas, extra) => {
   await confirmar(body.codigo);
   return body.codigo;
 };
+
+// Etapa 5: cookie de sesión del dueño de la demo. Cada llamada usa otra IP, para no gastar el límite de intentos.
+let ipDePrueba = 0;
+export const otraIp = () => `10.0.${Math.floor(++ipDePrueba / 250)}.${ipDePrueba % 250}`;
+export const cookieDe = (respuesta) => respuesta.headers['set-cookie'][0].split(';')[0];
+export async function entrarDemo() {
+  const res = await request(app).post('/api/cuenta/entrar').set('X-Forwarded-For', otraIp())
+    .send({ email: 'demo@lacomanda.test', password: 'demo-local-123' });
+  return cookieDe(res);
+}

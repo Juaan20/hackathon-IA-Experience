@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS lineas (
   plato_id INTEGER NOT NULL REFERENCES platos(id),
   cantidad INTEGER NOT NULL,
   precio_centimos INTEGER NOT NULL,
-  coste_centimos INTEGER NOT NULL,
+  coste_centimos INTEGER,
   nota TEXT NOT NULL,
   analisis TEXT NOT NULL
 );

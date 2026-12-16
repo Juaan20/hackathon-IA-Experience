@@ -111,7 +111,7 @@ export async function redactarConIA(plantilla, nombrePlato) {
 }
 
 // 7.3: interpretar (IA solo si el diccionario no tiene orden), consultar y redactar (IA validada).
-export async function responderChat({ pregunta, sinIa = false, ahora = new Date() }) {
+export async function responderChat({ pregunta, sinIa = false, ahora = new Date(), restauranteId }) {
   const sinEntender = { respuesta: NO_ENTIENDE, consulta: null, platos: [], modo: 'diccionario' };
   const dict = interpretarConDiccionario(pregunta);
   if (dict.ambiguo) return sinEntender;
@@ -128,8 +128,9 @@ export async function responderChat({ pregunta, sinIa = false, ahora = new Date(
   }
   if (!consulta) return sinEntender;
 
-  const { platos: todos } = consultarRentabilidad({ ...consulta, ahora });
-  const platos = todos.slice(0, 3);
+  const { platos: todos } = consultarRentabilidad({ ...consulta, ahora, restauranteId });
+  // En las preguntas de margen solo cuentan los platos con coste.
+  const platos = todos.filter((p) => consulta.orden === 'unidades' || p.margen_total_centimos !== null).slice(0, 3);
   const plantilla = construirPlantilla({ consulta, platos });
   let respuesta = plantilla;
 

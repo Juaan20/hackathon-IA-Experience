@@ -59,8 +59,8 @@ function textoLista(platos, alergenos) {
   return [...frases, CONFIRMA].join(' ');
 }
 
-export async function responder({ pregunta, plato_id = null, sin_ia = false }) {
-  const platos = leerPlatos();
+export async function responder({ pregunta, plato_id = null, sin_ia = false, restauranteId }) {
+  const platos = leerPlatos(restauranteId);
   const tokens = trocear(pregunta);
   const texto = normalizar(pregunta);
   const hallado = buscarPlato(tokens, platos);

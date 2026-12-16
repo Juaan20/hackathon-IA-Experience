@@ -1,13 +1,12 @@
 // Sección 5: platos, 56 días de histórico y 11 pedidos de hoy. Sin números aleatorios en las ventas.
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { clavePersonal, contrasenaDemo, hashear } from './cuenta.js';
+import { CATEGORIAS_INICIALES, clavePersonal, contrasenaDemo, hashear } from './cuenta.js';
 import { db, DEMO, enTransaccion, leerPlatos, MESAS } from './db.js';
 import { decidir } from './decidir.js';
 import { analizarNota } from './notas.js';
 
 // Categorías de la demo con id fijo (plan 7.3: Principales es la 2). Un registro nuevo crea las mismas, sin id fijo.
-export const CATEGORIAS_INICIALES = ['Entrantes', 'Principales', 'Postres', 'Bebidas'];
 const [E, P, D, B] = [1, 2, 3, 4];
 export const EMAIL_DEMO = 'demo@lacomanda.test';
 const ing = (nombre, ...alergenos) => ({ nombre, alergenos });
@@ -177,8 +176,11 @@ export function sembrar(ahora = new Date()) {
   });
 }
 
-export function sembrarSiVacio(ahora) {
-  if (!db.prepare('SELECT 1 FROM platos WHERE restaurante_id = ? LIMIT 1').get(DEMO)) sembrar(ahora);
+// Al arrancar: siembra si no hay demo; si ya la hay, solo renueva su clave de cocina y su contraseña con las del entorno.
+export function sembrarSiVacio(ahora = new Date()) {
+  if (!db.prepare('SELECT 1 FROM platos WHERE restaurante_id = ? LIMIT 1').get(DEMO)) return sembrar(ahora);
+  db.prepare('UPDATE restaurantes SET clave_cocina_hash = ? WHERE id = ?').run(hashear(clavePersonal()), DEMO);
+  db.prepare('UPDATE duenos SET password_hash = ? WHERE email = ?').run(hashear(contrasenaDemo()), EMAIL_DEMO);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) sembrar();

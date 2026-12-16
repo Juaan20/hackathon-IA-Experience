@@ -101,10 +101,48 @@ export function leerHoy(ahora = new Date(), restauranteId = DEMO) {
   return { fecha, pedidos: pedidos.length, ventas_centimos: ventas, margen_centimos: margen, ultimas };
 }
 
+// Panel visual: ventas y margen de cada uno de los 28 días y por categoría, sin filtros.
+export function leerTendencia(ahora = new Date(), restauranteId = DEMO) {
+  const { desde, hasta } = rangoRentabilidad(ahora);
+  const filas = db.prepare(
+    `SELECT pe.numero, pe.fecha, l.cantidad, l.precio_centimos, l.coste_centimos, c.id AS categoria_id, c.nombre AS categoria
+     FROM lineas l
+     JOIN pedidos pe ON pe.numero = l.pedido_numero
+     JOIN platos p ON p.id = l.plato_id
+     JOIN categorias c ON c.id = p.categoria_id
+     WHERE pe.restaurante_id = ? AND pe.estado IN ${ESTADOS_VENTA} AND pe.fecha BETWEEN ? AND ?`,
+  ).all(restauranteId, desde, hasta);
+
+  const dias = new Map(Array.from({ length: 28 }, (_, i) => {
+    const fecha = sumarDias(desde, i);
+    return [fecha, { fecha, pedidos: new Set(), ventas_centimos: 0, margen_centimos: 0 }];
+  }));
+  const categorias = new Map();
+  for (const fila of filas) {
+    const ventas = sinIva(fila.precio_centimos) * fila.cantidad;
+    const margen = margenDe(fila) ?? 0;
+    const dia = dias.get(fila.fecha);
+    dia.pedidos.add(fila.numero);
+    dia.ventas_centimos += ventas;
+    dia.margen_centimos += margen;
+    const categoria = categorias.get(fila.categoria_id)
+      ?? { categoria_id: fila.categoria_id, nombre: fila.categoria, ventas_centimos: 0, margen_centimos: 0 };
+    categoria.ventas_centimos += ventas;
+    categoria.margen_centimos += margen;
+    categorias.set(fila.categoria_id, categoria);
+  }
+
+  return {
+    dias: [...dias.values()].map((d) => ({ ...d, pedidos: d.pedidos.size })),
+    categorias: [...categorias.values()].sort((a, b) => b.ventas_centimos - a.ventas_centimos || a.categoria_id - b.categoria_id),
+  };
+}
+
 export function leerPanel({ dia_semana = null, orden = 'margen_total', ahora = new Date(), restauranteId = DEMO } = {}) {
   return {
     hoy: leerHoy(ahora, restauranteId),
     rentabilidad: consultarRentabilidad({ dia_semana, orden, ahora, restauranteId }),
+    tendencia: leerTendencia(ahora, restauranteId),
   };
 }
 

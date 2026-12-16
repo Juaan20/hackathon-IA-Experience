@@ -1,12 +1,17 @@
 import { useLocation } from 'react-router'
+import { leerPanel } from '../api.js'
 import MenuDueno from '../components/dueno/MenuDueno.jsx'
 import PuertaDueno from '../components/dueno/PuertaDueno.jsx'
+import Categorias from '../components/panel/Categorias.jsx'
 import Chatbot from '../components/panel/Chatbot.jsx'
 import Correos from '../components/panel/Correos.jsx'
+import GraficoSemana from '../components/panel/GraficoSemana.jsx'
+import GraficoTendencia from '../components/panel/GraficoTendencia.jsx'
 import Hoy from '../components/panel/Hoy.jsx'
 import Prevision from '../components/panel/Prevision.jsx'
 import Rentabilidad from '../components/panel/Rentabilidad.jsx'
 import { etiquetaCambio } from '../estilos.js'
+import { useConsulta } from '../usarConsulta.js'
 
 // Etapa 5 (decisión 16): el panel es del dueño y se abre con su sesión.
 export default function Panel() {
@@ -17,23 +22,41 @@ export default function Panel() {
         <>
           <MenuDueno cuenta={cuenta} />
           <title>{`Panel - ${cuenta.restaurante.nombre}`}</title>
-          <main className="mx-auto max-w-6xl space-y-4 px-3 py-4 sm:px-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="titular text-titulo">Panel</h1>
-              {sinIA && <p className={etiquetaCambio}>Modo sin IA</p>}
-            </div>
-            <Hoy />
-            <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
-              <Rentabilidad />
-              <div className="grid gap-4">
-                <Chatbot sinIA={sinIA} />
-                <Prevision />
-                <Correos />
-              </div>
-            </div>
-          </main>
+          <Contenido sinIA={sinIA} />
         </>
       )}
     </PuertaDueno>
+  )
+}
+
+// Una sola consulta cada 3 s para las cifras de hoy y las gráficas; la rentabilidad tiene sus propios filtros.
+function Contenido({ sinIA }) {
+  const { datos, sinConexion } = useConsulta(() => leerPanel(), 3000)
+  const tendencia = datos?.tendencia
+  return (
+    <main className="mx-auto max-w-6xl space-y-4 px-3 py-4 sm:px-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="titular text-titulo">Panel</h1>
+        {sinIA && <p className={etiquetaCambio}>Modo sin IA</p>}
+      </div>
+      <Hoy hoy={datos?.hoy} tendencia={tendencia} sinConexion={sinConexion} />
+      {tendencia && (
+        <>
+          <div className="grid gap-4 lg:grid-cols-[3fr_2fr] *:min-w-0">
+            <GraficoTendencia dias={tendencia.dias} />
+            <GraficoSemana dias={tendencia.dias} />
+          </div>
+          <Categorias categorias={tendencia.categorias} />
+        </>
+      )}
+      <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+        <Rentabilidad />
+        <div className="grid gap-4">
+          <Chatbot sinIA={sinIA} />
+          <Prevision />
+          <Correos />
+        </div>
+      </div>
+    </main>
   )
 }

@@ -356,7 +356,8 @@ Cambios en las tablas que ya existen:
 
 - `platos`: + `restaurante_id TEXT NOT NULL`, + `categoria_id INTEGER NOT NULL` (sustituye a `categoria TEXT`). `coste_centimos` pasa a admitir `NULL` (decisión 15). `alias`: los del seed se mantienen; en los platos del editor, solo el nombre completo.
 - `pedidos`: + `restaurante_id TEXT NOT NULL`. Índice `pedidos(restaurante_id, fecha)`.
-- `ingredientes` y `lineas` no cambian. Los `id` de los platos siguen siendo globales: una línea solo puede llevar platos del restaurante de su pedido.
+- `ingredientes` no cambia. En `lineas`, `coste_centimos` también admite `NULL` (copia el coste del plato, que puede faltar). Los `id` de los platos siguen siendo globales: una línea solo puede llevar platos del restaurante de su pedido.
+- **Panel sin coste:** una línea sin coste suma en ventas y unidades, no en margen. En `rentabilidad`, un plato con alguna venta sin coste lleva `margen_total_centimos` y `margen_unidad_centimos` a `null` y va al final; en `hoy`, el margen solo suma las líneas con coste. El chatbot, en preguntas de margen, solo cuenta los platos con margen.
 - Sin migración: la base de la demo se crea de cero. **Antes de desplegar hay que borrar `data.db`** (en Railway, el archivo del volumen).
 - Contraseñas y clave de cocina: `scrypt` de `node:crypto` con sal aleatoria de 16 bytes; se comparan con `timingSafeEqual`. Nunca se registran.
 - Sesiones: token de 32 bytes aleatorios en la cookie; en la base, solo su sha256. Las caducadas se borran al iniciar sesión.
@@ -410,7 +411,7 @@ Estos `id` son fijos: los usan los tests. "Base" son unidades por día para gene
 - "Ahora" es el momento de ejecutar el seed, que lo recibe como parámetro para poder probarlo (`new Date()` por defecto). En estos 11 pedidos `creado_en` = `enviado_en` y `fecha` es **siempre la de hoy**, aunque se reinicie poco después de medianoche.
 - **Comprobación:** en los últimos 28 días el mayor margen total es Entrecot con patatas; filtrando martes, Arroz meloso de setas.
 - El seed se ejecuta al arrancar si `platos` está vacía. Como las fechas son relativas, hay que **reiniciar la demo el mismo día que se presenta**.
-- **Etapa 5:** el seed crea el restaurante `demo` (La Comanda, 15 mesas), sus 4 categorías y los 20 platos y pedidos de arriba, todos con `restaurante_id = 'demo'`. También crea la cuenta del dueño de la demo, `demo@lacomanda.test` (dato inventado), con la contraseña de `CONTRASENA_DEMO`, y la clave de cocina de `demo` a partir de `CLAVE_PERSONAL`. **"Reiniciar demo" solo toca el restaurante `demo`:** borra sus pedidos y vuelve a crear sus platos; los demás restaurantes y todas las cuentas no se tocan.
+- **Etapa 5:** al arrancar con la demo ya sembrada, solo se renuevan su clave de cocina y la contraseña de su dueño con las variables del entorno. El seed crea el restaurante `demo` (La Comanda, 15 mesas), sus 4 categorías y los 20 platos y pedidos de arriba, todos con `restaurante_id = 'demo'`. También crea la cuenta del dueño de la demo, `demo@lacomanda.test` (dato inventado), con la contraseña de `CONTRASENA_DEMO`, y la clave de cocina de `demo` a partir de `CLAVE_PERSONAL`. **"Reiniciar demo" solo toca el restaurante `demo`:** borra sus pedidos y vuelve a crear sus platos; los demás restaurantes y todas las cuentas no se tocan.
 
 ## 6. Reglas de negocio (backend)
 

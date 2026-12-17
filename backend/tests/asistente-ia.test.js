@@ -115,4 +115,10 @@ describe('responderConIA (preguntas generales de la carta)', () => {
     expect(enviado.idioma).toBe('en');
     expect(sistema).toMatch(/campo idioma/);
   });
+
+  it('con idioma preferido en, pide respuesta en inglés aunque la pregunta sea en español', async () => {
+    pedirJson.mockResolvedValue({ respuesta: 'The cheapest dish is the mineral water.' });
+    await responderConIA({ pregunta: '¿Cuál es el plato más barato?', platos: PLATOS, idiomaPreferido: 'en' });
+    expect(JSON.parse(pedirJson.mock.calls[0][0].usuario).idioma).toBe('en');
+  });
 });

@@ -61,6 +61,22 @@ describe('preguntas generales sin plato (sin IA)', () => {
     expect(body.respuesta).toContain('No consta: Tarta del día.');
   });
 
+  it('reconoce alérgenos en inglés y el plato por plato_id', async () => {
+    const leche = await request(app).post('/api/asistente').send({ pregunta: 'Does the dish contain milk?', plato_id: 7, sin_ia: true });
+    expect(leche.body).toMatchObject({ tipo: 'alergenos', plato_id: 7, alergenos: ['leche'] });
+    expect(leche.body.respuesta).toContain('La ficha indica leche: parmesano.');
+
+    const sesamo = await request(app).post('/api/asistente').send({ pregunta: 'Which dishes contain sesame?', sin_ia: true });
+    expect(sesamo.body).toMatchObject({ tipo: 'lista', alergenos: ['sesamo'] });
+    expect(sesamo.body.respuesta).toMatch(/^La ficha indica sésamo: /);
+  });
+
+  it('rechaza un idioma que no sea es o en', async () => {
+    const res = await request(app).post('/api/asistente').send({ pregunta: 'Hola', sin_ia: true, idioma: 'fr' });
+    expect(res.status).toBe(400);
+    expect(res.body.codigo).toBe('datos_no_validos');
+  });
+
   it('una pregunta de vegano o vegetariano lista los platos marcados', async () => {
     const { db } = await import('../src/db.js');
     db.prepare('UPDATE platos SET vegano = 1, vegetariano = 1 WHERE id = 3').run();

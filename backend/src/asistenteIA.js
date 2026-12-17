@@ -72,7 +72,7 @@ export const respuestaValida = (texto) =>
 const euros = (centimos) => (centimos / 100).toFixed(2).replace('.', ',');
 
 /** Redacta una respuesta general con la carta y el menú del día, o null si la IA falla o la respuesta no vale. */
-export async function responderConIA({ pregunta, platos, menu = null }) {
+export async function responderConIA({ pregunta, platos, menu = null, idiomaPreferido = null }) {
   const resumen = platos.map((p) => ({
     nombre: p.nombre, descripcion: p.descripcion, precio: euros(p.precio_centimos), categoria_id: p.categoria_id,
     vegano: Boolean(p.vegano), vegetariano: Boolean(p.vegetariano), ficha_revisada: Boolean(p.ficha_revisada),
@@ -85,9 +85,10 @@ export async function responderConIA({ pregunta, platos, menu = null }) {
     segundos: menu.segundos.map(nombre).filter(Boolean),
     postres: menu.postres.map(nombre).filter(Boolean),
   } : null;
+  const idioma = esPreguntaEnIngles(pregunta) || idiomaPreferido === 'en' ? 'en' : 'es';
   const respuesta = await pedirJson({
     sistema: SISTEMA_LIBRE,
-    usuario: JSON.stringify({ pregunta, idioma: esPreguntaEnIngles(pregunta) ? 'en' : 'es', platos: resumen, menu: menuResumen }),
+    usuario: JSON.stringify({ pregunta, idioma, platos: resumen, menu: menuResumen }),
     esquema: ESQUEMA_LIBRE,
   });
   if (!respuesta || typeof respuesta.respuesta !== 'string') return null;

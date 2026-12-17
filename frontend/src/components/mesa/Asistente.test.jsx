@@ -37,14 +37,14 @@ test('los ejemplos se generan con los platos reales de la carta', () => {
 })
 
 test.each([
-  [EJEMPLOS[0], RESPUESTA],
-  [EJEMPLOS[1], NO_CONSTA],
-  [EJEMPLOS[2], RESPUESTA],
-])('el ejemplo "%s" pregunta al pulsarlo y pinta la respuesta', async (ejemplo, respuesta) => {
+  [EJEMPLOS[0], 7, RESPUESTA],
+  [EJEMPLOS[1], 14, NO_CONSTA],
+  [EJEMPLOS[2], null, RESPUESTA],
+])('el ejemplo "%s" pregunta al pulsarlo (con su plato) y pinta la respuesta', async (ejemplo, plato_id, respuesta) => {
   preguntarAsistente.mockResolvedValue(respuesta)
   render(<Asistente platos={PLATOS} alergenos={ALERGENOS} />)
   await userEvent.click(screen.getByRole('button', { name: ejemplo }))
-  expect(preguntarAsistente).toHaveBeenCalledExactlyOnceWith({ pregunta: ejemplo, sin_ia: false })
+  expect(preguntarAsistente).toHaveBeenCalledExactlyOnceWith({ pregunta: ejemplo, plato_id, sin_ia: false, idioma: 'es' })
   expect(await screen.findByText(respuesta.respuesta)).toBeVisible()
 })
 
@@ -55,7 +55,7 @@ test.each([
   preguntarAsistente.mockResolvedValue({ ...RESPUESTA, modo })
   render(<Asistente sinIA={sinIA} />)
   await userEvent.type(screen.getByLabelText('Tu pregunta'), ' ¿Lleva leche? {Enter}')
-  expect(preguntarAsistente).toHaveBeenCalledExactlyOnceWith({ pregunta: '¿Lleva leche?', sin_ia: sinIA })
+  expect(preguntarAsistente).toHaveBeenCalledExactlyOnceWith({ pregunta: '¿Lleva leche?', plato_id: null, sin_ia: sinIA, idioma: 'es' })
   expect(await screen.findByText(etiqueta)).toBeVisible()
 })
 

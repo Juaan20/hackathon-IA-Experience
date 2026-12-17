@@ -22,7 +22,7 @@ export default function Panel() {
       {(cuenta) => (
         <MenuDueno cuenta={cuenta}>
           <title>{`Panel - ${cuenta.restaurante.nombre}`}</title>
-          <Contenido sinIA={sinIA} rid={cuenta.restaurante.id} />
+          <Contenido sinIA={sinIA} rid={cuenta.restaurante.id} puedeEnviar={cuenta.correo_envio} />
         </MenuDueno>
       )}
     </PuertaDueno>
@@ -30,7 +30,7 @@ export default function Panel() {
 }
 
 // Una sola consulta cada 3 s para «Ahora mismo» (F36), las cifras de hoy y las gráficas; la rentabilidad tiene sus propios filtros.
-function Contenido({ sinIA, rid }) {
+function Contenido({ sinIA, rid, puedeEnviar = false }) {
   const { datos, sinConexion } = useConsulta(() => leerPanel(), 3000)
   const tendencia = datos?.tendencia
   return (
@@ -55,7 +55,7 @@ function Contenido({ sinIA, rid }) {
         <div className="grid gap-4">
           <Chatbot sinIA={sinIA} />
           <Prevision />
-          <Correos />
+          <Correos puedeEnviar={puedeEnviar} />
         </div>
       </div>
     </main>

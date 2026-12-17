@@ -194,5 +194,7 @@ export const subirFotoPlato = (id, imagen) => pedirComoDueno('PUT', `/dueno/plat
 export const quitarFotoPlato = (id) => pedirComoDueno('DELETE', `/dueno/platos/${id}/foto`)
 export const sugerirPlato = ({ nombre, imagen }) => pedirComoDueno('POST', '/dueno/platos/sugerir', { nombre, imagen })
 export const redactarCorreo = ({ objetivo, destinatario }) => pedirComoDueno('POST', '/dueno/correos/borrador', { objetivo, destinatario })
+// Envío real: solo existe si el servidor tiene proveedor configurado (cuenta.correo_envio); confirmar va explícito.
+export const enviarCorreo = ({ destinatario, asunto, cuerpo }) => pedirComoDueno('POST', '/dueno/correos/enviar', { destinatario, asunto, cuerpo, confirmar: true })
 export const guardarPlato = (plato, id = null) =>
   pedirComoDueno(id === null ? 'POST' : 'PUT', id === null ? '/dueno/platos' : `/dueno/platos/${id}`, plato)

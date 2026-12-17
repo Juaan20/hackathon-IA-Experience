@@ -171,6 +171,9 @@ anadirColumna('restaurantes', 'menu_dia', 'TEXT');
 anadirColumna('categorias', 'destino', "TEXT NOT NULL DEFAULT 'cocina'");
 anadirColumna('platos', 'agotado', 'INTEGER NOT NULL DEFAULT 0');
 anadirColumna('platos', 'oculto', 'INTEGER NOT NULL DEFAULT 0');
+// Dieta declarada por el dueño: se muestra como sello en la ficha del plato (no son alérgenos).
+anadirColumna('platos', 'vegano', 'INTEGER NOT NULL DEFAULT 0');
+anadirColumna('platos', 'vegetariano', 'INTEGER NOT NULL DEFAULT 0');
 anadirColumna('pedidos', 'estado_barra', 'TEXT');
 anadirColumna('lineas', 'menu_dia', 'INTEGER NOT NULL DEFAULT 0');
 // Etapa 7 (plan 14): versión de la foto del plato (NULL = sin foto). Los bytes van en fotos_platos.
@@ -263,6 +266,8 @@ function montar(fila, ingredientes) {
     ficha_revisada: fila.ficha_revisada === 1,
     agotado: fila.agotado === 1,
     oculto: fila.oculto === 1,
+    vegano: fila.vegano === 1,
+    vegetariano: fila.vegetariano === 1,
     ingredientes: ingredientes.map((i) => ({ nombre: i.nombre, alergenos: JSON.parse(i.alergenos) })),
   };
 }

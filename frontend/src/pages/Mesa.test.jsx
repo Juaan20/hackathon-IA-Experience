@@ -159,6 +159,26 @@ test('con ?ia=no se ve "Modo sin IA" y el pedido y el asistente piden sin_ia', a
   expect(crearPedido).toHaveBeenCalledWith(expect.objectContaining({ mesa: 5, sin_ia: true }))
 })
 
+test('la ficha muestra el sello Vegano o Vegetariano solo si está marcado y se traduce en inglés', async () => {
+  leerCarta.mockResolvedValue({
+    ...CARTA,
+    platos: CARTA.platos.map((p) => (p.id === 7 ? { ...p, vegano: true, vegetariano: true }
+      : p.id === 12 ? { ...p, vegano: false, vegetariano: true } : p)),
+  })
+  abrirMesa()
+  await pulsar(/Arroz meloso/)
+  expect(within(screen.getByRole('dialog')).getByText('Vegano')).toBeVisible()
+  await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cerrar' }))
+
+  await pulsar(/Pollo asado/)
+  expect(within(screen.getByRole('dialog')).getByText('Vegetariano')).toBeVisible()
+  await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cerrar' }))
+
+  await pulsar('EN')
+  await pulsar(/Creamy mushroom rice/)
+  expect(within(screen.getByRole('dialog')).getByText('Vegan')).toBeVisible()
+})
+
 test('en inglés, la respuesta del asistente se muestra en inglés con los datos de la carta', async () => {
   localStorage.setItem('comanda:idioma', 'en')
   preguntarAsistente.mockResolvedValue({

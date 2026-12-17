@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
-import { botonPrincipal } from '../../estilos.js'
+import { botonPrincipal, etiquetaCambio } from '../../estilos.js'
 import { euros } from '../../formato.js'
 import { useIdioma } from '../../idioma.js'
 import AlergenoIcono from '../AlergenoIcono.jsx'
@@ -71,6 +71,7 @@ export default function HojaPlato({ plato, linea, alergenos, misAlergias = [], a
   const [cantidad, setCantidad] = useState(linea?.cantidad ?? 1)
   const [nota, setNota] = useState(linea?.nota ?? '')
   const agotado = Boolean(plato.agotado)
+  const dieta = plato.ficha_revisada ? (plato.vegano ? t.vegano : plato.vegetariano ? t.vegetariano : null) : null
 
   return (
     <HojaCliente titulo={tr(plato.nombre)} alCerrar={alCerrar}>
@@ -83,6 +84,7 @@ export default function HojaPlato({ plato, linea, alergenos, misAlergias = [], a
           <p className="leading-snug">{tr(plato.descripcion)}</p>
           <p className={`text-2xl font-bold tabular-nums ${agotado ? 'text-tinta-suave line-through' : ''}`}>{euros(plato.precio_centimos)}</p>
           {agotado && <p className="inline-flex min-h-7 items-center rounded-md bg-tinta px-2.5 text-sm font-bold text-white">{t.agotado}</p>}
+          {dieta && <p className={`${etiquetaCambio} w-fit`}>{dieta}</p>}
         </div>
       </div>
       {misAlergias.length > 0 && (

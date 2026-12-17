@@ -38,6 +38,8 @@ export const platoPublico = (p) => ({
   alergenos: CODIGOS.filter((c) => p.ingredientes.some((i) => i.alergenos.includes(c))),
   trazas: p.trazas,
   agotado: p.agotado,
+  vegano: p.vegano,
+  vegetariano: p.vegetariano,
 });
 const platoDelDueno = (p) => ({ ...platoPublico(p), coste_centimos: p.coste_centimos });
 
@@ -161,12 +163,17 @@ const centimos = (valor, mensaje) => {
 };
 
 function validarPlato(rid, cuerpo) {
-  const { nombre, categoria_id, precio_centimos, coste_centimos = null, descripcion = '', ingredientes, trazas, ficha_revisada } =
-    cuerpoObjeto(cuerpo);
+  const {
+    nombre, categoria_id, precio_centimos, coste_centimos = null, descripcion = '', ingredientes, trazas, ficha_revisada,
+    vegano = false, vegetariano = false,
+  } = cuerpoObjeto(cuerpo);
   if (typeof nombre !== 'string' || !nombre.trim() || nombre.length > 60) throw datosNoValidos('El nombre admite de 1 a 60 caracteres.');
   if (!Number.isInteger(categoria_id)) throw datosNoValidos('La categoría no es válida.');
   if (typeof descripcion !== 'string' || descripcion.length > 200) throw datosNoValidos('La descripción admite 200 caracteres.');
   if (typeof ficha_revisada !== 'boolean') throw datosNoValidos('Indica si la ficha está revisada.');
+  if (typeof vegano !== 'boolean' || typeof vegetariano !== 'boolean') throw datosNoValidos('Los avisos de dieta deben ser true o false.');
+  const esVegano = vegano;
+  const esVegetariano = esVegano || vegetariano; // vegano implica vegetariano
   if (!Array.isArray(ingredientes) || ingredientes.length > 30) throw datosNoValidos('El plato admite de 0 a 30 ingredientes.');
   const limpios = ingredientes.map((i) => {
     const { nombre: n, alergenos } = cuerpoObjeto(i);
@@ -183,6 +190,8 @@ function validarPlato(rid, cuerpo) {
     ingredientes: limpios,
     trazas: listaDeCodigos(trazas, 'Las trazas deben ser de los 14, sin repetir.'),
     revisada: Number(ficha_revisada),
+    vegano: Number(esVegano),
+    vegetariano: Number(esVegetariano),
   };
 }
 
@@ -202,18 +211,21 @@ export function marcarAgotado(rid, id, cuerpo) {
 export function guardarPlato(rid, cuerpo, id = null) {
   if (id !== null && !platoDe(rid, id)) throw noExistePlato();
   const p = validarPlato(rid, cuerpo);
-  const datos = [p.categoria_id, p.nombre, JSON.stringify([p.nombre.toLowerCase()]), p.descripcion, p.precio, p.coste, JSON.stringify(p.trazas), p.revisada];
+  const datos = [
+    p.categoria_id, p.nombre, JSON.stringify([p.nombre.toLowerCase()]), p.descripcion, p.precio, p.coste, JSON.stringify(p.trazas),
+    p.revisada, p.vegano, p.vegetariano,
+  ];
   const guardado = enTransaccion(() => {
     let platoId = id;
     if (platoId === null) {
       platoId = Number(db.prepare(
-        `INSERT INTO platos (restaurante_id, categoria_id, nombre, alias, descripcion, precio_centimos, coste_centimos, trazas, ficha_revisada)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO platos (restaurante_id, categoria_id, nombre, alias, descripcion, precio_centimos, coste_centimos, trazas, ficha_revisada, vegano, vegetariano)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(rid, ...datos).lastInsertRowid);
     } else {
       db.prepare(
-        `UPDATE platos SET categoria_id = ?, nombre = ?, alias = ?, descripcion = ?, precio_centimos = ?, coste_centimos = ?, trazas = ?, ficha_revisada = ?
-         WHERE id = ?`,
+        `UPDATE platos SET categoria_id = ?, nombre = ?, alias = ?, descripcion = ?, precio_centimos = ?, coste_centimos = ?, trazas = ?, ficha_revisada = ?,
+           vegano = ?, vegetariano = ? WHERE id = ?`,
       ).run(...datos, platoId);
       db.prepare('DELETE FROM ingredientes WHERE plato_id = ?').run(platoId);
     }

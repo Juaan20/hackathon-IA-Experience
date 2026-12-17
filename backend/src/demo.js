@@ -235,6 +235,13 @@ function borrarDatos() {
   db.exec(`DELETE FROM categorias WHERE restaurante_id = '${DEMO}'`);
 }
 
+// Dieta declarada en la demo (solo se muestra el sello en la ficha del plato; vegano implica vegetariano).
+const VEGANOS = new Set(['borrajas', 'padron', 'melocoton', 'agua', 'cana', 'vino', 'vermut', 'refresco']);
+const VEGETARIANOS = new Set([
+  'bravas', 'tortilla', 'borrajas', 'padron', 'tarta-queso', 'torrija', 'flan', 'melocoton',
+  'cafe', 'agua', 'cana', 'vino', 'vermut', 'refresco',
+]);
+
 function crearCarta(ahora) {
   const categoria = db.prepare('INSERT INTO categorias (restaurante_id, nombre, orden, destino) VALUES (?, ?, ?, ?)');
   const categorias = new Map();
@@ -248,7 +255,7 @@ function crearCarta(ahora) {
   let id = Math.max(101, otros + 1);
   const plato = db.prepare(
     `INSERT INTO platos (id, restaurante_id, categoria_id, nombre, alias, descripcion, precio_centimos, coste_centimos, trazas,
-       ficha_revisada, agotado, foto_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       ficha_revisada, agotado, foto_version, vegano, vegetariano) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const ingrediente = db.prepare('INSERT INTO ingredientes (plato_id, nombre, alergenos) VALUES (?, ?, ?)');
   const foto = db.prepare('INSERT INTO fotos_platos (plato_id, tipo, datos) VALUES (?, ?, ?)');
@@ -258,8 +265,10 @@ function crearCarta(ahora) {
     const datos = existsSync(archivo) ? readFileSync(archivo) : null;
     const conFoto = datos && datos[0] === 0xff && datos[1] === 0xd8 && datos[2] === 0xff;
     const alias = [...new Set([nombre.toLowerCase(), ...cortas])];
+    const vegano = VEGANOS.has(slug);
+    const vegetariano = vegano || VEGETARIANOS.has(slug);
     plato.run(id, DEMO, categorias.get(cat), nombre, JSON.stringify(alias), descripcion, precio, coste, JSON.stringify(trazas),
-      Number(revisada), Number(AGOTADOS.includes(slug)), conFoto ? ahora.getTime() : null);
+      Number(revisada), Number(AGOTADOS.includes(slug)), conFoto ? ahora.getTime() : null, Number(vegano), Number(vegetariano));
     for (const i of ingredientes) ingrediente.run(id, i.nombre, JSON.stringify(i.alergenos));
     if (conFoto) foto.run(id, 'image/jpeg', datos);
     porSlug.set(slug, { id, slug, cat, precio, coste });

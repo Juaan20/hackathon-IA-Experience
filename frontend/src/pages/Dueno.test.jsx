@@ -142,8 +142,21 @@ test('el editor crea un plato con ingredientes, alérgenos, trazas y precio en c
   expect(guardarPlato).toHaveBeenCalledExactlyOnceWith({
     nombre: 'Arroz negro', categoria_id: 7, precio_centimos: 1650, coste_centimos: null, descripcion: '',
     ingredientes: [{ nombre: 'tinta de calamar', alergenos: ['moluscos'] }], trazas: ['crustaceos'], ficha_revisada: true,
+    vegano: false, vegetariano: false,
   }, null)
   expect(leerCartaDueno).toHaveBeenCalledTimes(2) // vuelve a leer la carta tras guardar
+})
+
+test('el editor guarda la dieta: vegano implica vegetariano', async () => {
+  guardarPlato.mockResolvedValue({ id: 50 })
+  abrirEditor()
+  await userEvent.click(await screen.findByRole('button', { name: 'Nuevo plato' }))
+  await userEvent.type(screen.getByLabelText('Nombre'), 'Tortilla')
+  await userEvent.type(screen.getByLabelText('Precio (€)'), '8,00')
+  await userEvent.click(screen.getByLabelText('Vegano'))
+  expect(screen.getByLabelText('Vegetariano')).toBeChecked()
+  await userEvent.click(screen.getByRole('button', { name: 'Crear plato' }))
+  expect(guardarPlato).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ vegano: true, vegetariano: true }), null)
 })
 
 test('un precio que no es un número no se envía', async () => {

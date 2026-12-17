@@ -127,6 +127,12 @@ export default function Portada() {
               </article>
             ))}
           </div>
+          <h3 id="titulo-video" className="titular mt-16 text-2xl">Míralo en un minuto</h3>
+          <video
+            controls playsInline preload="none" loading="lazy" width="1280" height="720"
+            poster="/video/presentacion.webp" src="/video/presentacion.mp4" aria-labelledby="titulo-video"
+            className="mt-5 aspect-video h-auto w-full rounded-2xl border-4 border-tinta bg-cocina"
+          />
         </section>
 
         <section id="locales" className={`${marco} grid scroll-mt-8 items-center gap-10 pb-20 lg:grid-cols-[1fr_1.6fr]`}>

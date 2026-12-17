@@ -62,7 +62,7 @@ const abrir = (ruta, rutas) => render(
   </MemoryRouter>,
 )
 
-test('la portada / es el login', async () => {
+test('la pantalla de entrada muestra el formulario de login', async () => {
   sinSesion()
   abrir('/', <Route path="/" element={<Entrar />} />)
   expect(await screen.findByRole('heading', { name: 'Entra en tu restaurante' })).toBeVisible()
@@ -70,12 +70,12 @@ test('la portada / es el login', async () => {
   expect(screen.queryByText(/demo/i)).not.toBeInTheDocument()
 })
 
-test('con la sesión ya abierta, la portada lleva directo al panel', async () => {
+test('con la sesión ya abierta, la pantalla de entrada lleva directo al panel', async () => {
   abrir('/', <Route path="/" element={<Entrar />} />)
   expect(await screen.findByText('Panel abierto')).toBeVisible()
 })
 
-test('entrar desde la portada lleva al panel', async () => {
+test('entrar desde la pantalla de entrada lleva al panel', async () => {
   sinSesion()
   entrar.mockResolvedValue(CUENTA)
   abrir('/', <Route path="/" element={<Entrar />} />)

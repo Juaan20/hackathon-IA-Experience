@@ -311,7 +311,7 @@ function Sesion({ email }) {
     try {
       await salir()
     } finally {
-      navegar('/')
+      navegar('/entrar')
     }
   }
 

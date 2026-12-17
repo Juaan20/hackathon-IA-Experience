@@ -6,6 +6,11 @@
   },
   "scripts": {
     "build": "npm ci --include=dev --prefix frontend && npm run build --prefix frontend && npm ci --prefix backend",
-    "start": "npm start --prefix backend"
+    "start": "npm start --prefix backend",
+    "e2e": "npm run build --prefix frontend && playwright test",
+    "e2e:ia": "npm run build --prefix frontend && playwright test ia-real"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
   }
 }

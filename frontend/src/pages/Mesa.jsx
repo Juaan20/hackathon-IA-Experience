@@ -11,6 +11,7 @@ import Cabecera from '../components/mesa/Cabecera.jsx'
 import EstadoPedido from '../components/mesa/EstadoPedido.jsx'
 import EstadoSesion from '../components/mesa/EstadoSesion.jsx'
 import HojaAlergias from '../components/mesa/HojaAlergias.jsx'
+import HojaDieta from '../components/mesa/HojaDieta.jsx'
 import HojaLaMesa from '../components/mesa/HojaLaMesa.jsx'
 import HojaPlato from '../components/mesa/HojaPlato.jsx'
 import ListaPlatos from '../components/mesa/ListaPlatos.jsx'
@@ -87,6 +88,7 @@ export default function Mesa() {
   const { datos: carta, sinConexion: sinCarta, escribir: escribirCarta } = useConsulta(() => leerCarta(), 30_000)
   const { datos: rondas, sinConexion: sinRondas, escribir: escribirRondas } = useConsulta(leerRondas, 2500)
   const [misAlergias, setMisAlergias] = useState(() => leerMesa(guardada).alergenos)
+  const [dieta, setDieta] = useState(() => leerMesa(guardada).dieta ?? null)
   const [preguntado, setPreguntado] = useState(() => leerMesa(guardada).preguntado)
   const [vista, setVista] = useState('carta') // carta | revision | estado
   const [pedido, setPedido] = useState(SIN_PEDIDO) // lo que se está pidiendo en este móvil: { lineas, menus }
@@ -142,6 +144,11 @@ export default function Mesa() {
     const enOrden = carta.alergenos.map((a) => a.codigo).filter((c) => codigos.includes(c))
     guardarMesa(guardada, { alergenos: enOrden })
     setMisAlergias(enOrden)
+  }
+
+  function guardarDieta(nueva) {
+    guardarMesa(guardada, { dieta: nueva })
+    setDieta(nueva)
   }
 
   // F26: la pregunta inicial ya no vuelve a salir en este móvil y mesa.
@@ -239,8 +246,10 @@ export default function Mesa() {
           sinIA={sinIA}
           misAlergias={misAlergias}
           alergenos={alergenos}
+          dieta={dieta}
           ocupado={ocupado}
           alAbrirAlergias={abrirAlergias}
+          alAbrirDieta={() => setHoja({ dieta: true })}
           alAbrirMesa={() => (puedePedir ? setHoja({ mesa: true }) : mostrarAvisoSesion())}
         />
 
@@ -366,6 +375,9 @@ export default function Mesa() {
 
         {hoja?.alergiasAntes && (
           <HojaAlergias alergenos={alergenos} marcadas={misAlergias} alCambiar={guardarAlergias} alCerrar={cerrarAlergias} />
+        )}
+        {hoja?.dieta && (
+          <HojaDieta dieta={dieta} alCambiar={guardarDieta} alCerrar={() => setHoja(null)} />
         )}
         {hoja?.plato && (
           <HojaPlato

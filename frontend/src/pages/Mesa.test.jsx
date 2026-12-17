@@ -159,6 +159,29 @@ test('con ?ia=no se ve "Modo sin IA" y el pedido y el asistente piden sin_ia', a
   expect(crearPedido).toHaveBeenCalledWith(expect.objectContaining({ mesa: 5, sin_ia: true }))
 })
 
+test('la dieta se elige entre Mis alergias y La mesa, se guarda y se puede quitar', async () => {
+  const { unmount } = abrirMesa()
+  const cabecera = await screen.findByRole('banner')
+  const botones = within(cabecera).getAllByRole('button').map((b) => b.textContent.trim())
+  expect(botones.slice(2, 5)).toEqual(['Mis alergias: 0', 'Dieta', 'La mesa'])
+
+  await usuario.click(within(cabecera).getByRole('button', { name: 'Dieta' }))
+  const hoja = within(screen.getByRole('dialog', { name: 'Mi dieta' }))
+  expect(hoja.getByText('Elige si eres vegano o vegetariano. Se guarda en este móvil.')).toBeVisible()
+  await usuario.click(hoja.getByRole('radio', { name: 'Vegano' }))
+  expect(JSON.parse(localStorage.getItem('comanda:mesa:4')).dieta).toBe('vegano')
+  await usuario.click(hoja.getByRole('button', { name: 'Hecho' }))
+  expect(within(cabecera).getByRole('button', { name: 'Dieta: Vegano' })).toBeVisible()
+
+  unmount()
+  abrirMesa()
+  expect(await screen.findByRole('button', { name: 'Dieta: Vegano' })).toBeVisible()
+  await usuario.click(screen.getByRole('button', { name: 'Dieta: Vegano' }))
+  await usuario.click(within(screen.getByRole('dialog')).getByRole('radio', { name: 'Ninguna' }))
+  await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Hecho' }))
+  expect(screen.getByRole('button', { name: 'Dieta' })).toBeVisible()
+})
+
 test('la ficha muestra el sello Vegano o Vegetariano solo si está marcado y se traduce en inglés', async () => {
   leerCarta.mockResolvedValue({
     ...CARTA,

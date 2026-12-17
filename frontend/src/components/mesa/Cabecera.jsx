@@ -1,4 +1,4 @@
-import { TriangleAlert, Users } from 'lucide-react'
+import { Salad, TriangleAlert, Users } from 'lucide-react'
 import { colorDeMarca, etiquetaCambio } from '../../estilos.js'
 import { IDIOMAS, useIdioma } from '../../idioma.js'
 
@@ -28,7 +28,7 @@ function SelectorIdioma() {
 }
 
 // F30: banda con el color del restaurante, inicial en círculo, nombre, lema y mesa.
-export default function Cabecera({ restaurante, marca, mesa, sinIA, misAlergias, alergenos, ocupado, alAbrirAlergias, alAbrirMesa }) {
+export default function Cabecera({ restaurante, marca, mesa, sinIA, misAlergias, alergenos, dieta, ocupado, alAbrirAlergias, alAbrirDieta, alAbrirMesa }) {
   const { t, tr } = useIdioma()
   const fondo = colorDeMarca(marca?.color)
   return (
@@ -55,6 +55,10 @@ export default function Cabecera({ restaurante, marca, mesa, sinIA, misAlergias,
           <button type="button" disabled={!alergenos || ocupado} onClick={alAbrirAlergias} className={botonBanda}>
             <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
             {t.misAlergias(misAlergias.length)}
+          </button>
+          <button type="button" disabled={!alergenos || ocupado} onClick={alAbrirDieta} className={botonBanda}>
+            <Salad className="size-5 shrink-0" aria-hidden="true" />
+            {dieta ? `${t.dieta}: ${t[dieta]}` : t.dieta}
           </button>
           <button type="button" onClick={alAbrirMesa} className={botonBanda}>
             <Users className="size-5 shrink-0" aria-hidden="true" />

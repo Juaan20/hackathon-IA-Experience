@@ -139,10 +139,9 @@ const sumarDias = (fecha, dias) => {
   return d.toISOString().slice(0, 10);
 };
 // Diferencia de Madrid con UTC ese día, en horas (1 en invierno, 2 en verano).
+const HORA_MADRID = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23' });
 function desfase(fecha) {
-  const mediodia = new Date(`${fecha}T12:00:00Z`);
-  const hora = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23' }).format(mediodia));
-  return hora - 12;
+  return Number(HORA_MADRID.format(new Date(`${fecha}T12:00:00Z`))) - 12;
 }
 // Hora local de Madrid (minutos desde las 0:00) → ISO UTC.
 const isoMadrid = (fecha, minutos) => new Date(Date.parse(`${fecha}T00:00:00Z`) + (minutos - desfase(fecha) * 60) * 60_000).toISOString();

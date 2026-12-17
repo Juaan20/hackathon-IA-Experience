@@ -1,5 +1,7 @@
-// F23: el agente del dueño redacta correos. Solo devuelve el borrador: el servidor nunca envía nada (plan 7.1).
-import { datosNoValidos } from './app.js';
+// F23: el agente del dueño redacta correos. El borrador no envía nada; el envío real es una acción aparte,
+// explícita y confirmada por el dueño, con un proveedor configurado en el servidor.
+import { ErrorApi, datosNoValidos } from './app.js';
+import { leerConfigCorreo } from './correoConfig.js';
 import { pedirJson } from './ia.js';
 
 const MAX_ASUNTO = 120;
@@ -45,4 +47,76 @@ export async function redactarCorreo(cuerpo, { restaurante, usarIA }) {
     if (valido(r)) return { destinatario, asunto: r.asunto.trim(), cuerpo: r.cuerpo.trim(), modo: 'ia' };
   }
   return { destinatario, ...plantilla(objetivo, restaurante), modo: 'plantilla' };
+}
+
+/** Valida {destinatario, asunto, cuerpo, confirmar: true} para un envío real. */
+export function validarEnvio(cuerpo) {
+  const { destinatario, asunto, cuerpo: texto, confirmar } = cuerpo ?? {};
+  if (confirmar !== true) throw datosNoValidos('Falta confirmar el envío del correo.');
+  const email = typeof destinatario === 'string' ? destinatario.trim() : '';
+  if (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw datosNoValidos('El email del destinatario no es válido.');
+  if (typeof asunto !== 'string' || !asunto.trim() || asunto.length > MAX_ASUNTO) {
+    throw datosNoValidos(`El asunto es obligatorio y admite hasta ${MAX_ASUNTO} caracteres.`);
+  }
+  if (typeof texto !== 'string' || !texto.trim() || texto.length > MAX_CUERPO) {
+    throw datosNoValidos(`El mensaje es obligatorio y admite hasta ${MAX_CUERPO} caracteres.`);
+  }
+  return { destinatario: email, asunto: asunto.trim(), cuerpo: texto };
+}
+
+// "El Somarda <hola@elsomarda.test>" → { nombre: 'El Somarda', email: 'hola@elsomarda.test' }
+function partirRemitente(texto) {
+  const conNombre = texto.match(/^\s*(.+?)\s*<([^>]+)>\s*$/);
+  return conNombre
+    ? { nombre: conNombre[1].replace(/^"|"$/g, '').trim(), email: conNombre[2].trim() }
+    : { nombre: '', email: texto.trim() };
+}
+
+const NO_ENVIADO = 'No se ha podido enviar el correo. Inténtalo de nuevo.';
+
+/**
+ * Envía el correo por el proveedor configurado (Brevo o Resend) con fetch. Lanza ErrorApi si algo falla;
+ * nunca registra el cuerpo ni la clave. Sin configuración responde 404 (la ruta no existe para el cliente).
+ */
+export async function enviarCorreo(cuerpo) {
+  const { destinatario, asunto, cuerpo: texto } = validarEnvio(cuerpo);
+  const config = leerConfigCorreo();
+  if (!config) throw new ErrorApi(404, 'ruta_no_encontrada', 'Esa ruta no existe.');
+
+  let peticion;
+  if (config.proveedor === 'resend') {
+    peticion = {
+      url: 'https://api.resend.com/emails',
+      headers: { Authorization: `Bearer ${config.apiKey}`, 'Content-Type': 'application/json' },
+      body: { from: config.remitente, to: [destinatario], subject: asunto, text: texto },
+    };
+  } else {
+    const remitente = partirRemitente(config.remitente);
+    peticion = {
+      url: 'https://api.brevo.com/v3/smtp/email',
+      headers: { 'api-key': config.apiKey, 'Content-Type': 'application/json' },
+      body: {
+        sender: { email: remitente.email, ...(remitente.nombre && { name: remitente.nombre }) },
+        to: [{ email: destinatario }],
+        subject: asunto,
+        textContent: texto,
+      },
+    };
+  }
+
+  let respuesta;
+  try {
+    respuesta = await fetch(peticion.url, {
+      method: 'POST',
+      headers: peticion.headers,
+      body: JSON.stringify(peticion.body),
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    throw new ErrorApi(502, 'correo_no_enviado', NO_ENVIADO);
+  }
+  if (!respuesta.ok) throw new ErrorApi(502, 'correo_no_enviado', NO_ENVIADO);
+  const datos = await respuesta.json().catch(() => null);
+  const id = typeof datos?.id === 'string' ? datos.id : typeof datos?.messageId === 'string' ? datos.messageId : null;
+  return { ok: true, id };
 }

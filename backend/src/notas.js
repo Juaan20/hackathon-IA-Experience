@@ -35,12 +35,15 @@ export function encaja(tokens, i, secuencia, igual = conPlural) {
   });
 }
 
+// El diccionario no cambia: se trocea una sola vez, no en cada nota.
+const SECUENCIAS = Object.fromEntries(CODIGOS.map((a) => [a, DICCIONARIO[a].map((entrada) => entrada.split(' '))]));
+
 // Primera aparición de cada alérgeno, en el orden del anexo II, y las posiciones usadas.
 export function buscarAlergenos(tokens) {
   const usadas = new Set();
   const encontrados = [];
   for (const alergeno of CODIGOS) {
-    const secuencias = DICCIONARIO[alergeno].map((entrada) => entrada.split(' '));
+    const secuencias = SECUENCIAS[alergeno];
     let primero = null;
     for (let i = 0; i < tokens.length; i++) {
       for (const secuencia of secuencias) {

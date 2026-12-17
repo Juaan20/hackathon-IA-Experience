@@ -589,6 +589,7 @@ Los alérgenos se enumeran en el orden del anexo II (el de `GET /api/carta`) y l
 | POST `/api/cocina/pedidos/:codigo/aviso-visto` | Sí | — | 200 Pedido | 404 `pedido_no_existe`; 409 `sin_aviso` |
 | PATCH `/api/cocina/pedidos/:codigo` | Sí | `{estado}` | 200 Pedido | 404 `pedido_no_existe`; 409 `aviso_sin_ver`, `transicion_no_valida` |
 | POST `/api/demo/reiniciar` | Sí | `{"confirmar": true}` | 200 `{"ok": true}` | — |
+| POST `/api/dueno/demo/reiniciar` | Sesión de dueño | `{"confirmar": true}` | 200 `{"ok": true}`; recarga El Somarda con las horas de hoy (como `npm run demo`) | 404 si no es desarrollo/demo (`PERMITIR_REINICIO_DEMO=1`) o el dueño no es el del restaurante de prueba |
 | GET `/api/panel` *(etapa 2)* | Sí · **sesión desde la etapa 5** | — | 200 Panel | — |
 | POST `/api/panel/chat` *(etapa 3)* | Sí · **sesión desde la etapa 5** | `{pregunta, sin_ia?}` | 200 Chat | — |
 | GET `/api/panel/prevision` *(etapa 4)* | Sí · **sesión desde la etapa 5** | — | 200 Previsión | — |
@@ -966,7 +967,7 @@ Las ventas van sin IVA. `dia_semana` es `null` sin filtro. `ultimas` trae 5, de 
 **Etapa 5 · POST `/api/cuenta/registro`** → 201 y cabecera `Set-Cookie: sesion=...`. `GET /api/cuenta`, `entrar` y `PUT /api/dueno/restaurante` devuelven el mismo objeto **Cuenta**:
 
 ```json
-{ "email": "ana@ejemplo.test", "restaurante": { "id": "k3m9x2qa", "nombre": "Casa Ana", "mesas": 12, "clave_cocina_creada": false } }
+{ "email": "ana@ejemplo.test", "demo_reinicio": false, "restaurante": { "id": "k3m9x2qa", "nombre": "Casa Ana", "mesas": 12, "clave_cocina_creada": false } }
 ```
 
 **Plato editado** (body de `POST` y `PUT /api/dueno/platos`). Los alérgenos de cada ingrediente y las trazas solo admiten los 14 códigos, sin repetir; de 0 a 30 ingredientes de 1 a 60 caracteres. `precio_centimos` entero de 0 a 100000; `coste_centimos` igual o `null`. `descripcion` de 0 a 200 caracteres.
@@ -1293,7 +1294,7 @@ CREATE TABLE IF NOT EXISTS llamadas (
 
 **Carta** (pública y del dueño): añade `marca: {color, lema}` y `menu_dia` (`null`, o `{precio_centimos, descripcion, primeros, segundos, postres}` con listas de `plato_id`, solo si está activo y tiene primeros y segundos). Cada categoría añade `destino`. Cada plato añade `agotado` (booleano). Los platos ocultos no salen nunca.
 
-**Cuenta** (`GET /api/cuenta` y respuestas que la devuelven): `restaurante` añade `color`, `lema` y `zonas` (lista efectiva: si es NULL, `[{nombre: 'Sala', desde: 1, hasta: mesas}]`).
+**Cuenta** (`GET /api/cuenta` y respuestas que la devuelven): `restaurante` añade `color`, `lema` y `zonas` (lista efectiva: si es NULL, `[{nombre: 'Sala', desde: 1, hasta: mesas}]`). La raíz añade `demo_reinicio` (booleano): `true` solo en desarrollo/demo y para el dueño del restaurante de prueba; Ajustes enseña entonces «Reiniciar demo» (`POST /api/dueno/demo/reiniciar`, recarga El Somarda con las horas de hoy sin tocar cuenta, puestos ni QR).
 
 **Pedido nuevo** (`POST /api/pedidos` y `/api/r/:rid/pedidos`): añade `menus` opcional, de 0 a 5: `[{primero: {plato_id, nota?}, segundo: {plato_id, nota?}, postre: {plato_id, nota?} | null}]`. `lineas` puede estar vacía si hay `menus`; entre las dos tiene que haber al menos una cosa. Cada menú se guarda como la línea del plato oculto (precio del menú, **coste = suma de los costes de sus platos**, o NULL si alguno no tiene coste; `menu_dia = 1`) seguida de sus platos (precio 0, **coste 0**, su nota, `menu_dia = 1`). Así la rentabilidad da el margen del menú y los platos del menú no restan. El total de líneas guardadas no pasa de 20. El análisis de alergias se hace igual en todas las líneas. Errores nuevos: **409 `plato_agotado`** (cualquier línea o plato de menú agotado), **409 `menu_no_disponible`** (no hay menú activo), **400 `datos_no_validos`** (un plato que no está en su lista del menú).
 

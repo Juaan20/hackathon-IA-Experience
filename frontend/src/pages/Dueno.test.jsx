@@ -6,7 +6,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import {
   borrarPuesto, cambiarPuesto, crearCategoria, crearPuesto, entrar, fijarRestaurante, guardarClave, guardarMenuDia, guardarPlato, guardarRestaurante,
   guardarZonas, hayClave, leerCarta, leerCartaDueno, leerCocina, leerCuenta, leerEnlacesMesas, leerMenuDia, leerPuesto, leerPuestos, marcarAgotado, quitarLogo,
-  registrar, renombrarCategoria, salir, subirLogo, sugerirPlato,
+  registrar, reiniciarDemo, renombrarCategoria, salir, subirLogo, sugerirPlato,
 } from '../api.js'
 import { CARTA } from '../datosPrueba.js'
 import Ajustes from './Ajustes.jsx'
@@ -454,6 +454,30 @@ test('el enlace de cocina solo pide el código de cocina, sin usuario ni la cuen
   expect(leerPuesto).toHaveBeenCalledExactlyOnceWith('cocina')
   expect(await screen.findByText(/Sin comandas/)).toBeVisible()
   expect(leerCuenta).not.toHaveBeenCalled()
+})
+
+test('Ajustes: «Reiniciar demo» solo aparece si la cuenta lo permite, pide confirmación y recarga', async () => {
+  // Sin demo_reinicio no se enseña.
+  const { unmount } = render(<MemoryRouter><Ajustes /></MemoryRouter>)
+  await screen.findByRole('heading', { name: 'Ajustes' })
+  expect(screen.queryByRole('heading', { name: 'Datos de la demo' })).not.toBeInTheDocument()
+  unmount()
+
+  // Con demo_reinicio, primero pide confirmación y se puede cancelar.
+  leerCuenta.mockResolvedValue({ ...CUENTA, demo_reinicio: true })
+  reiniciarDemo.mockResolvedValue({ ok: true })
+  render(<MemoryRouter><Ajustes /></MemoryRouter>)
+  expect(await screen.findByRole('heading', { name: 'Datos de la demo' })).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: 'Reiniciar demo' }))
+  expect(screen.getByText(/Se borran los pedidos, cobros y llamadas de la demo/)).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+  expect(screen.queryByRole('button', { name: 'Sí, reiniciar la demo' })).not.toBeInTheDocument()
+  expect(reiniciarDemo).not.toHaveBeenCalled()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Reiniciar demo' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Sí, reiniciar la demo' }))
+  expect(reiniciarDemo).toHaveBeenCalledExactlyOnceWith()
+  expect(await screen.findByRole('status')).toHaveTextContent('Demo reiniciada')
 })
 
 test('la cocina no tiene botón de reiniciar', async () => {

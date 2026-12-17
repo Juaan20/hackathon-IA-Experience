@@ -53,6 +53,7 @@ describe('T16: registro, login y sesión', () => {
     expect(res.headers['set-cookie'][0]).toMatch(/SameSite=Lax/i);
     expect(res.body).toEqual({
       email: 'ana@ejemplo.test',
+      demo_reinicio: false,
       restaurante: {
         id: expect.stringMatching(/^[a-z0-9]{8}$/), nombre: 'Casa Ana', mesas: 5, clave_cocina_creada: false,
         color: 'azul', lema: '', zonas: [{ nombre: 'Sala', desde: 1, hasta: 5 }], auto_abrir: false, logo: null,

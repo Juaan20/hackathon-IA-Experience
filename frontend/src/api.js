@@ -156,6 +156,8 @@ export const registrar = ({ email, password, restaurante: nombre, mesas }) =>
 export const entrar = ({ email, password }) => pedir('POST', '/cuenta/entrar', { email, password })
 export const salir = () => pedir('POST', '/cuenta/salir')
 export const leerCuenta = () => pedirComoDueno('GET', '/cuenta')
+// Solo disponible en desarrollo/demo y para el restaurante de prueba (cuenta.demo_reinicio).
+export const reiniciarDemo = () => pedirComoDueno('POST', '/dueno/demo/reiniciar', { confirmar: true })
 // Etapa 10: `auto_abrir` (abrir la mesa al escanear el QR) solo se manda si se da; si no, el servidor lo conserva.
 export const guardarRestaurante = ({ nombre, mesas, color, lema, auto_abrir }) =>
   pedirComoDueno('PUT', '/dueno/restaurante', { nombre, mesas, color, lema, ...(auto_abrir !== undefined && { auto_abrir }) })

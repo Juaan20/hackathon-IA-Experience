@@ -239,6 +239,7 @@ Prefijo: `/api` (restaurante de prueba) o `/api/r/:rid` (restaurante `:rid`; si 
 | POST `/tpv/mesas/:n/cerrar` | Cerrar mesa | Puesto TPV | `409 cuenta_pendiente` |
 | PATCH `/tpv/llamadas/:id/atender` | Atender una llamada | Puesto TPV | — |
 | POST `/demo/reiniciar` | Recrear los datos de prueba (**solo `/api`**) | Puesto cocina + `{"confirmar": true}` | `404 ruta_no_encontrada` en producción sin `PERMITIR_REINICIO_DEMO=1` |
+| POST `/dueno/demo/reiniciar` | Recargar El Somarda desde Ajustes (**solo `/api`**) | Sesión de dueño del restaurante de prueba + `{"confirmar": true}` | `404 ruta_no_encontrada` en producción sin `PERMITIR_REINICIO_DEMO=1` o si el dueño no es el de la demo |
 
 ### Cuenta del dueño (solo `/api`)
 

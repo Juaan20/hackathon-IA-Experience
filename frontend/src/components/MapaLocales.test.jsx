@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import MapaLocales, { LOCALES } from './MapaLocales.jsx'
+import MapaLocales from './MapaLocales.jsx'
+import { LOCALES } from './mapaDatos.js'
 
 test('el mapa pinta 300 locales', () => {
   render(<MapaLocales />)

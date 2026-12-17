@@ -1,7 +1,8 @@
 import { TriangleAlert } from 'lucide-react'
 import { botonPrincipal, botonSecundario } from '../../estilos.js'
 import { useIdioma } from '../../idioma.js'
-import AlergenoIcono, { PICTOGRAMAS } from '../AlergenoIcono.jsx'
+import AlergenoIcono from '../AlergenoIcono.jsx'
+import { PICTOGRAMAS } from '../pictogramasAlergenos.js'
 
 // F26: la primera vez que este móvil abre la mesa. Va dentro de la página, encima de la carta,
 // y no como ventana emergente (docs/diseno.md, «Prohibido»): se puede contestar o seguir mirando.

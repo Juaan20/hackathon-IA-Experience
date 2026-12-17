@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import BotonTema from '../components/BotonTema.jsx'
-import MapaLocales, { LOCALES } from '../components/MapaLocales.jsx'
+import MapaLocales from '../components/MapaLocales.jsx'
+import { LOCALES } from '../components/mapaDatos.js'
 import NotaResaltada from '../components/NotaResaltada.jsx'
 
 // Página pública (/): presenta La Comanda y lleva a /entrar. Estilo Trattoria (docs/diseno.md, sección 0).

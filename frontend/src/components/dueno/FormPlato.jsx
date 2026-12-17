@@ -6,7 +6,8 @@ import { mensajeDe, nombresDe } from '../../formato.js'
 import { reducirFoto } from '../../reducirFoto.js'
 import AvisoApp from '../AvisoApp.jsx'
 import Hoja from '../Hoja.jsx'
-import ImagenPlato, { esFoto } from '../ImagenPlato.jsx'
+import ImagenPlato from '../ImagenPlato.jsx'
+import { esFoto } from '../imagen.js'
 
 const aTexto = (centimos) => (centimos == null ? '' : (centimos / 100).toFixed(2).replace('.', ','))
 // "16,50" o "16.50" → 1650. Vacío → null. Lo demás, NaN (lo rechaza el formulario).

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { redactarCorreo } from '../../api.js'
 import { botonPrincipal, botonSecundario, campo, etiquetaCambio } from '../../estilos.js'
 import { mensajeDe } from '../../formato.js'
+import AvatarJefe from '../AvatarJefe.jsx'
 import AvisoApp from '../AvisoApp.jsx'
 
 const EJEMPLO = 'Pedir al proveedor 10 kilos de tomates y 5 de cebollas para el viernes'
@@ -29,10 +30,15 @@ export default function Correos() {
   const cambiar = (campoBorrador) => (e) => setBorrador({ ...borrador, [campoBorrador]: e.target.value })
   const enlace = borrador
     && `mailto:${encodeURIComponent(borrador.destinatario)}?subject=${encodeURIComponent(borrador.asunto)}&body=${encodeURIComponent(borrador.cuerpo)}`
+  const enlaceGmail = borrador
+    && `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(borrador.destinatario)}&su=${encodeURIComponent(borrador.asunto)}&body=${encodeURIComponent(borrador.cuerpo)}`
 
   return (
     <section aria-labelledby="titulo-correos" className="rounded-lg bg-papel p-4 sm:p-6">
-      <h2 id="titulo-correos" className="titular text-titulo">Redactar un correo</h2>
+      <h2 id="titulo-correos" className="titular flex items-center gap-3 text-titulo">
+        <AvatarJefe className="size-14" />
+        Redactar un correo
+      </h2>
       <p className="text-tinta-suave">Dile qué quieres contar y a quién. Lo revisas y lo envías tú desde tu correo.</p>
       <form onSubmit={redactar} className="mt-3 space-y-3">
         <label className="block">
@@ -62,7 +68,10 @@ export default function Correos() {
             <span className="font-semibold">Mensaje</span>
             <textarea value={borrador.cuerpo} onChange={cambiar('cuerpo')} rows={10} className={`mt-1 py-2 ${campo}`} />
           </label>
-          <a href={enlace} className={`${botonSecundario} inline-flex items-center justify-center`}>Abrir en mi correo</a>
+          <div className="flex flex-wrap gap-3">
+            <a href={enlaceGmail} target="_blank" rel="noopener noreferrer" className={`${botonSecundario} inline-flex items-center justify-center`}>Abrir en Gmail</a>
+            <a href={enlace} className={`${botonSecundario} inline-flex items-center justify-center`}>Abrir en mi correo</a>
+          </div>
         </div>
       )}
     </section>

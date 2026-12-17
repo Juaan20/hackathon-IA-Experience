@@ -7,10 +7,11 @@ import { cargarDemo } from '../demo.js';
 import { reinicioDemoDisponible } from '../reinicioDemo.js';
 import { enlacesMesas, regenerarQr, rutaMesa } from '../mesaSegura.js';
 import { cobrar, leerCuenta as leerCuentaMesa, leerCuentas } from '../cobros.js';
-import { redactarCorreo } from '../correos.js';
+import { correoConfigurado } from '../correoConfig.js';
+import { enviarCorreo, redactarCorreo } from '../correos.js';
 import { duenoDeSesion, leerCuenta } from '../cuenta.js';
 import { iaConfigurada } from '../ia.js';
-import { permitirIA } from '../limite.js';
+import { permitirCorreo, permitirIA } from '../limite.js';
 import { borrarFoto, borrarLogo, guardarFoto, guardarLogo } from '../fotos.js';
 import { guardarMenuDia, leerMenuDia } from '../menuDia.js';
 import { sugerirPlato } from '../sugerir.js';
@@ -142,6 +143,30 @@ router.post('/dueno/correos/borrador', async (req, res) => {
   const { nombre } = leerRestaurante(req.dueno.restaurante_id);
   const usarIA = iaConfigurada() && permitirIA(req);
   res.json(await redactarCorreo(req.body, { restaurante: nombre, usarIA }));
+});
+
+// Envío real de correo: solo con proveedor configurado, sesión de dueño y confirmación explícita.
+// Límites por IP y minuto y por restaurante y día (en memoria; se reinician con el servidor).
+const correosDelDia = new Map();
+const hoyMadrid = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
+const limiteDiario = () => {
+  const valor = process.env.LIMITE_CORREOS_POR_DIA?.trim();
+  const n = Number(valor);
+  return valor && Number.isFinite(n) ? n : 20;
+};
+router.post('/dueno/correos/enviar', async (req, res) => {
+  if (!correoConfigurado()) throw new ErrorApi(404, 'ruta_no_encontrada', 'Esa ruta no existe.');
+  if (!permitirCorreo(req)) throw new ErrorApi(429, 'demasiados_envios', 'Demasiados envíos seguidos. Espera un minuto.');
+  const claveDia = `${req.dueno.restaurante_id}|${hoyMadrid()}`;
+  const maximo = limiteDiario();
+  if (maximo > 0 && (correosDelDia.get(claveDia) ?? 0) >= maximo) {
+    throw new ErrorApi(429, 'demasiados_envios', 'Se ha alcanzado el límite de correos de hoy.');
+  }
+  // El remitente es el email del dueño que ha iniciado sesión; el nombre, el de su restaurante.
+  const { nombre } = leerRestaurante(req.dueno.restaurante_id);
+  const enviado = await enviarCorreo(req.body, { remitente: req.dueno.email, nombre });
+  correosDelDia.set(claveDia, (correosDelDia.get(claveDia) ?? 0) + 1);
+  res.json(enviado);
 });
 
 export default router;

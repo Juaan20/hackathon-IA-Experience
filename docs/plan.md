@@ -123,7 +123,7 @@ Objetivo: desplegada el jueves 17 a las 10:00. **Control a las 21:00 del miérco
 | F20 | **Editor de carta, mínimo:** crear y renombrar categorías; crear y editar platos con nombre, categoría, precio, coste opcional, descripción, ingredientes con sus alérgenos (los 14 fijos), trazas y "ficha revisada". Sin foto: imagen fija | B · A |
 | F21 | **Cuenta de cocina por restaurante:** el dueño pone una **contraseña de cocina** y comparte el **enlace de cocina** (`/r/<id>/cocina`), que es siempre el mismo. Quien abre el enlace solo escribe esa contraseña, sin la cuenta del dueño. El dueño la cambia cuando quiere y la anterior deja de valer al momento (las pantallas de cocina vuelven a pedirla). Sustituye a `CLAVE_PERSONAL`, que desaparece | B · A |
 | F22 | **QR por mesa automáticos**, con URL estable `/r/<idRestaurante>/mesa/<n>`. El dueño fija el número de mesas (1-100) | B · A |
-| F23 | **Agente de correos del dueño:** el dueño escribe qué quiere decir y a quién; la IA redacta asunto y cuerpo (sin IA, plantilla). El dueño lo edita y "Abrir en mi correo" abre un enlace `mailto:` en su propio programa. El servidor no envía nada nunca | B · A |
+| F23 | **Agente de correos del dueño:** el dueño escribe qué quiere decir y a quién; la IA redacta asunto y cuerpo (sin IA, plantilla). El dueño lo edita y elige: «Enviar ahora» desde el panel (con confirmación y proveedor configurado en el servidor; nunca lo manda la IA sola) o «Abrir en Gmail» / «Abrir en mi correo» (`mailto:`). Sin proveedor, el envío desde el servidor no existe | B · A |
 | F25 | **Cuenta de la mesa (cobro ligero, no es un TPV):** en «Mesas y carta → Mesas» cada mesa enseña su cuenta abierta de hoy. Al abrirla se ven los platos, la base, el IVA (10 %) y el total, y se cobra en **efectivo** o con **tarjeta**. Después se imprime un **ticket resumen** (no es factura). El panel enseña lo cobrado hoy y lo pendiente. No hay facturas, cierres de caja ni datáfono | B · A |
 | F26-F36 | **Etapa 6 · Mejoras de sala:** alergias al entrar, pictogramas, cronómetro y sonido en cocina, agotado, marca, plano de sala, barra separada, menú del día, pedido de la mesa y llamadas, carta en inglés y panel «Ahora mismo». Detalle en la sección 13 | B · A |
 | F24 | **La portada `/` es el login.** Con sesión abierta lleva directo al panel. Hay una cuenta de prueba ya creada con el restaurante `lacomanda` y sus datos | B · A |
@@ -620,6 +620,7 @@ El `codigo` es aleatorio. En la parte pública solo lo recibe el móvil que pide
 | POST `/api/dueno/platos` | Sesión | Plato editado | 201 Plato del dueño | 404 `categoria_no_existe` |
 | PUT `/api/dueno/platos/:id` | Sesión | Plato editado (sustituye todo, ingredientes incluidos) | 200 Plato del dueño | 404 `plato_no_existe`, `categoria_no_existe` |
 | POST `/api/dueno/correos/borrador` | Sesión | `{objetivo, destinatario?}` | 200 Borrador de correo | — |
+| POST `/api/dueno/correos/enviar` | Sesión | `{destinatario, asunto, cuerpo, confirmar: true}` | 200 `{ok: true, id}` (envío real por Brevo o Resend; remitente = email del dueño de la sesión) | 404 `ruta_no_encontrada` sin proveedor configurado; 400 `datos_no_validos`; 429 `demasiados_envios`; 502 `correo_no_enviado` |
 | GET `/api/dueno/cuentas` | Sesión | — | 200 `{cuentas: [{mesa, total_centimos, rondas, sin_servir}]}`: solo mesas con cuenta abierta, por número de mesa | — |
 | GET `/api/dueno/mesas/:n/cuenta` | Sesión | — | 200 Cuenta (puede estar vacía) | 404 `mesa_no_existe` |
 | POST `/api/dueno/mesas/:n/cobrar` | Sesión | `{metodo}` (`efectivo` \| `tarjeta`) | 201 Cobro (los datos del ticket) | 400 `datos_no_validos`; 404 `mesa_no_existe`; 409 `cuenta_vacia` |
@@ -631,7 +632,8 @@ El `codigo` es aleatorio. En la parte pública solo lo recibe el móvil que pide
 - Una categoría o un plato de otro restaurante da 404, nunca 403: no se revela que existe.
 - Bajar el número de mesas no rompe nada: el QR de una mesa que ya no existe abre la página de "Esta mesa no existe". Las URL de los QR no dependen del nombre ni del número de mesas.
 - La cocina de un restaurante sin clave creada responde siempre `401 clave_incorrecta`.
-- **Borrador de correo:** `objetivo` de 3 a 500 caracteres; `destinatario` opcional, email de hasta 120 caracteres o vacío. Usa la IA si está configurada y el límite de `limite.js` lo permite; si no, o si la IA falla, devuelve una plantilla con `modo: "plantilla"`. Nunca envía el correo.
+- **Borrador de correo:** `objetivo` de 3 a 500 caracteres; `destinatario` opcional, email de hasta 120 caracteres o vacío. Usa la IA si está configurada y el límite de `limite.js` lo permite; si no, o si la IA falla, devuelve una plantilla con `modo: "plantilla"`. El borrador nunca envía el correo.
+- **Envío de correo:** solo existe si el servidor tiene `CORREO_API_KEY`; el proveedor es `CORREO_PROVEEDOR` (`brevo` o `resend`; si falta, se deduce de la clave: `re_…` → Resend, resto → Brevo). El **remitente es el email del dueño que ha iniciado sesión** (con el nombre de su restaurante) y tiene que estar verificado como remitente en el proveedor. Exige sesión de dueño y `confirmar: true`; valida destinatario (email), asunto (1-120) y cuerpo (1-3000). Límite de 5 envíos/min por IP (`LIMITE_CORREOS_POR_MINUTO`) y 20/día por restaurante (`LIMITE_CORREOS_POR_DIA`), en memoria. Ante error del proveedor responde 502 genérico sin detalles; no se registra el cuerpo. La IA nunca envía sola: el envío es un clic aparte y confirmado.
 
 ### 7.2 Estados y transiciones
 
@@ -932,24 +934,35 @@ Las ventas van sin IVA. `dia_semana` es `null` sin filtro. `ultimas` trae 5, de 
 
 ```json
 {
-  "respuesta": "Los martes de los últimos 28 días, el plato con más margen total es Arroz meloso de setas: 415,36 € con 44 unidades.",
-  "consulta": { "dia_semana": 2, "orden": "margen_total" },
+  "respuesta": "Los martes de los últimos 28 días, el plato con más margen total es Arroz meloso de setas: 415,36 € con 44 unidades. Le siguen Entrecot con patatas (287,99 € con 31 unidades) y Croquetas de jamón (249,60 € con 40 unidades).",
+  "consulta": { "tipo": "rentabilidad", "dia_semana": 2, "orden": "margen_total" },
   "platos": [
     { "plato_id": 7, "nombre": "Arroz meloso de setas", "unidades": 44, "ventas_centimos": 60016, "margen_unidad_centimos": 944, "margen_total_centimos": 41536 }
+  ],
+  "contexto": ["Últimos 28 días (19/11–16/12)", "Martes", "Margen total"],
+  "detalle": [
+    { "nombre": "Arroz meloso de setas", "valor": "415,36 € · 44 unidades" }
   ],
   "modo": "diccionario"
 }
 ```
 
 - La IA, o el diccionario (días de la semana, "rentable", "margen", "vendido", "por unidad"), solo elige `dia_semana` y `orden`. **No escribe SQL.** El código ejecuta la misma consulta que `GET /api/panel` y devuelve los 3 primeros.
+- **Intenciones nuevas (sin IA, siempre por diccionario):** `consulta.tipo` puede ser `hoy` (`leerHoy`), `ayer` o `semana` (últimos 7 días, `leerTendencia`), `prevision` (mañana, `leerPrevision`), `categoria` (`orden: "margen"` o `"ventas"`, `leerTendencia`) o `rentabilidad`. `contexto` (lista de textos cortos: periodo, día, orden…) y `detalle` (filas `{nombre, valor}` con las cifras) sirven para enseñar «Cómo se ha calculado» en el panel; `platos` solo trae platos en `rentabilidad`.
+  - `hoy` / `ayer` / `semana`: `Hoy (dd/mm): {pedidos} pedidos, {ventas} € de ventas (sin IVA) y {margen} € de margen.` (con «no hubo ventas» si no hay pedidos; el equivalente para `Ayer (dd/mm)` y `En los últimos 7 días (dd/mm–dd/mm)`).
+  - `prevision`: `Para mañana, {día} dd/mm, la previsión es preparar: {nombre}: {preparar} unidades; …` (hasta 3 platos con `preparar > 0`; con uno: `preparar {unidades} de {nombre}.`).
+  - `categoria`: `En los últimos 28 días, la categoría con más margen es {nombre}: {margen} € de margen. Le siguen …` o `la categoría que más vende es {nombre}: {ventas} € (sin IVA). Le siguen …` (hasta 3).
+  - «La semana pasada» no se responde como últimos 7 días: cae en el aviso de no entendido. «Por la mañana» no se confunde con mañana.
 - Con IA, la redacción se usa solo si todos sus números aparecen en la plantilla, nombra el primer plato y no contiene "seguro", "segura", "apto" ni "apta"; si no, se usa la plantilla.
-- `modo` es `"ia"` si la IA interpretó la pregunta o si su redacción se aceptó; si no, `"diccionario"`. `platos` trae hasta 3 y la plantilla habla del primero.
+- `modo` es `"ia"` si la IA interpretó la pregunta o si su redacción se aceptó; si no, `"diccionario"`. `platos` trae hasta 3 y la plantilla habla del primero y añade el segundo y el tercero (`Le siguen …`).
 - **Plantillas exactas.** Euros con `Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })`; "unidad" en singular si es 1. `{día}` es "En los últimos 28 días" o "Los {martes, sábados…} de los últimos 28 días".
   - `margen_total`: `{día}, el plato con más margen total es {nombre}: {margen_total} € con {unidades} unidades.`
   - `margen_unidad`: `{día}, el plato con más margen por unidad es {nombre}: {margen_unidad} € por unidad y {unidades} unidades.`
   - `unidades`: `{día}, el plato más vendido es {nombre}: {unidades} unidades y {margen_total} € de margen total.`
+  - Si hay más platos, se añade: ` Le sigue {nombre} ({valor}).` o ` Le siguen {nombre} ({valor}) y {nombre} ({valor}).`, con `{valor}` según el orden (`{margen_total} € con {unidades} unidades`, `{margen_unidad} € por unidad` o `{unidades} unidades`).
   - Sin platos: `No hay ventas en los últimos 28 días con esos datos.`
-- Si no se entiende: `consulta: null`, `platos: []` y respuesta "Puedo decirte qué platos dejan más margen o se venden más, en general o un día de la semana."
+- **Caché:** en memoria, 60 s, por restaurante, `sin_ia` y pregunta normalizada. Repetir la misma pregunta no vuelve a llamar a la IA ni a la base.
+- Si no se entiende: `consulta: null`, `platos: []`, `contexto: []`, `detalle: []` y respuesta "Puedo decirte cómo va hoy, la previsión de mañana, qué categoría deja más o qué platos tienen más margen o se venden más, en general o un día de la semana."
 
 **GET `/api/panel/prevision?fecha=2026-12-17`**. De hoy a hoy + 6; por defecto, mañana. Fuera de rango, 400.
 
@@ -967,7 +980,7 @@ Las ventas van sin IVA. `dia_semana` es `null` sin filtro. `ultimas` trae 5, de 
 **Etapa 5 · POST `/api/cuenta/registro`** → 201 y cabecera `Set-Cookie: sesion=...`. `GET /api/cuenta`, `entrar` y `PUT /api/dueno/restaurante` devuelven el mismo objeto **Cuenta**:
 
 ```json
-{ "email": "ana@ejemplo.test", "demo_reinicio": false, "restaurante": { "id": "k3m9x2qa", "nombre": "Casa Ana", "mesas": 12, "clave_cocina_creada": false } }
+{ "email": "ana@ejemplo.test", "demo_reinicio": false, "correo_envio": false, "restaurante": { "id": "k3m9x2qa", "nombre": "Casa Ana", "mesas": 12, "clave_cocina_creada": false } }
 ```
 
 **Plato editado** (body de `POST` y `PUT /api/dueno/platos`). Los alérgenos de cada ingrediente y las trazas solo admiten los 14 códigos, sin repetir; de 0 a 30 ingredientes de 1 a 60 caracteres. `precio_centimos` entero de 0 a 100000; `coste_centimos` igual o `null`. `descripcion` de 0 a 200 caracteres.
@@ -994,6 +1007,8 @@ Las ventas van sin IVA. `dia_semana` es `null` sin filtro. `ultimas` trae 5, de 
 ```json
 { "destinatario": "pedidos@proveedor.test", "asunto": "Pedido de verduras para el viernes", "cuerpo": "Hola:\n\n...\n\nUn saludo,\nLa Comanda", "modo": "ia" }
 ```
+
+**Envío de correo** (`POST /api/dueno/correos/enviar`). Cuerpo: `{"destinatario": "pedidos@proveedor.test", "asunto": "Pedido de verduras para el viernes", "cuerpo": "Hola:\n\n...", "confirmar": true}`. Respuesta 200: `{"ok": true, "id": "re_…"}` (el `id` del proveedor, o `null` si no lo devuelve). Si no hay proveedor configurado, la ruta da 404 y `GET /api/cuenta` devuelve `correo_envio: false` (con proveedor, `true`), que es lo que hace que el panel enseñe «Enviar ahora».
 
 **Plato del dueño** (respuesta del editor y elementos de `GET /api/dueno/carta`): el Plato de la carta más `coste_centimos`. `GET /api/dueno/carta` trae también las categorías sin platos, para el editor.
 
@@ -1045,7 +1060,7 @@ frontend/
       PuertaClave.jsx  NotaResaltada.jsx
 ```
 
-**Variables (`.env.example`, sin valores reales):** `PORT`, `DB_FILE`, `PUBLIC_URL`, `CONTRASENA_DEMO` (etapa 5), `IA_API_KEY`, `IA_MODELO`, `IA_TIMEOUT_MS`, `LIMITE_IA_POR_MINUTO` (por defecto 8 por IP; 0 lo desactiva). En local se cargan con `node --env-file-if-exists=.env`.
+**Variables (`.env.example`, sin valores reales):** `PORT`, `DB_FILE`, `PUBLIC_URL`, `CONTRASENA_DEMO` (etapa 5), `IA_API_KEY`, `IA_MODELO`, `IA_TIMEOUT_MS`, `LIMITE_IA_POR_MINUTO` (por defecto 8 por IP; 0 lo desactiva), `CORREO_PROVEEDOR`, `CORREO_API_KEY`, `LIMITE_CORREOS_POR_MINUTO` (5) y `LIMITE_CORREOS_POR_DIA` (20). Sin `CORREO_API_KEY`, no se envían correos desde el servidor. En local se cargan con `node --env-file-if-exists=.env`.
 
 **`PUBLIC_URL`:** si falta, `http://localhost:5173`. Para probar el QR en la wifi, `http://<IP del portátil>:5173` y `vite --host`.
 
@@ -1294,7 +1309,7 @@ CREATE TABLE IF NOT EXISTS llamadas (
 
 **Carta** (pública y del dueño): añade `marca: {color, lema}` y `menu_dia` (`null`, o `{precio_centimos, descripcion, primeros, segundos, postres}` con listas de `plato_id`, solo si está activo y tiene primeros y segundos). Cada categoría añade `destino`. Cada plato añade `agotado` (booleano). Los platos ocultos no salen nunca.
 
-**Cuenta** (`GET /api/cuenta` y respuestas que la devuelven): `restaurante` añade `color`, `lema` y `zonas` (lista efectiva: si es NULL, `[{nombre: 'Sala', desde: 1, hasta: mesas}]`). La raíz añade `demo_reinicio` (booleano): `true` solo en desarrollo/demo y para el dueño del restaurante de prueba; Ajustes enseña entonces «Reiniciar demo» (`POST /api/dueno/demo/reiniciar`, recarga El Somarda con las horas de hoy sin tocar cuenta, puestos ni QR).
+**Cuenta** (`GET /api/cuenta` y respuestas que la devuelven): `restaurante` añade `color`, `lema` y `zonas` (lista efectiva: si es NULL, `[{nombre: 'Sala', desde: 1, hasta: mesas}]`). La raíz añade `demo_reinicio` (booleano): `true` solo en desarrollo/demo y para el dueño del restaurante de prueba; Ajustes enseña entonces «Reiniciar demo» (`POST /api/dueno/demo/reiniciar`, recarga El Somarda con las horas de hoy sin tocar cuenta, puestos ni QR). También añade `correo_envio` (booleano): `true` si el servidor tiene proveedor de correo; el panel enseña entonces «Enviar ahora» en Redactar un correo.
 
 **Pedido nuevo** (`POST /api/pedidos` y `/api/r/:rid/pedidos`): añade `menus` opcional, de 0 a 5: `[{primero: {plato_id, nota?}, segundo: {plato_id, nota?}, postre: {plato_id, nota?} | null}]`. `lineas` puede estar vacía si hay `menus`; entre las dos tiene que haber al menos una cosa. Cada menú se guarda como la línea del plato oculto (precio del menú, **coste = suma de los costes de sus platos**, o NULL si alguno no tiene coste; `menu_dia = 1`) seguida de sus platos (precio 0, **coste 0**, su nota, `menu_dia = 1`). Así la rentabilidad da el margen del menú y los platos del menú no restan. El total de líneas guardadas no pasa de 20. El análisis de alergias se hace igual en todas las líneas. Errores nuevos: **409 `plato_agotado`** (cualquier línea o plato de menú agotado), **409 `menu_no_disponible`** (no hay menú activo), **400 `datos_no_validos`** (un plato que no está en su lista del menú).
 

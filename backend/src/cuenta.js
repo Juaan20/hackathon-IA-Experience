@@ -2,6 +2,7 @@
 import { createHash, randomBytes, scrypt, scryptSync, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { ErrorApi, datosNoValidos } from './app.js';
+import { correoConfigurado } from './correoConfig.js';
 import { DEMO, db, enTransaccion } from './db.js';
 import { reinicioDemoDisponible } from './reinicioDemo.js';
 
@@ -135,6 +136,8 @@ export function leerCuenta(duenoId) {
     email: fila.email,
     // Solo en desarrollo/demo y para el restaurante de prueba: Ajustes enseña entonces «Reiniciar demo».
     demo_reinicio: reinicioDemoDisponible() && fila.id === DEMO,
+    // true si el servidor tiene proveedor de correo (CORREO_API_KEY + CORREO_REMITENTE): el panel enseña «Enviar ahora».
+    correo_envio: correoConfigurado(),
     restaurante: {
       id: fila.id, nombre: fila.nombre, mesas: fila.mesas,
       // Etapa 9: true si algún puesto de cocina tiene código.

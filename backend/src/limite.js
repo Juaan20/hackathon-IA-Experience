@@ -61,3 +61,5 @@ export const permitirIA = crearLimite(() => numeroDe('LIMITE_IA_POR_MINUTO', 8))
 export const permitirPedido = crearLimite(() => numeroDe('LIMITE_PEDIDOS_POR_MINUTO', 30));
 export const permitirLlamada = crearLimite(() => numeroDe('LIMITE_LLAMADAS_POR_MINUTO', 10));
 export const fallosClave = crearLimiteFallos(() => numeroDe('LIMITE_FALLOS_CLAVE_POR_MINUTO', 10));
+// Envío real de correos del dueño: como mucho 5 por minuto e IP (se puede cambiar con LIMITE_CORREOS_POR_MINUTO).
+export const permitirCorreo = crearLimite(() => numeroDe('LIMITE_CORREOS_POR_MINUTO', 5));

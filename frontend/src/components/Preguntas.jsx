@@ -5,7 +5,7 @@ import AvatarJefe from './AvatarJefe.jsx'
 import AvisoApp from './AvisoApp.jsx'
 
 // Pregunta libre con ejemplos: la comparten el asistente de la mesa y el chatbot del panel.
-export default function Preguntas({ id, titulo, ejemplos, textoCarga, preguntar: consultar, sinIA, className = '' }) {
+export default function Preguntas({ id, titulo, ejemplos, textoCarga, preguntar: consultar, sinIA, renderDetalle = null, className = '' }) {
   const [pregunta, setPregunta] = useState('')
   const [respuesta, setRespuesta] = useState(null)
   const [error, setError] = useState(null)
@@ -50,6 +50,7 @@ export default function Preguntas({ id, titulo, ejemplos, textoCarga, preguntar:
             <AvatarJefe className="size-10" />
             <div className="min-w-0">
               <p className="text-lg font-bold leading-snug">{respuesta.respuesta}</p>
+              {renderDetalle?.(respuesta)}
               <p className={`mt-2 ${etiquetaCambio}`}>{respuesta.modo === 'ia' ? 'Con IA' : 'Sin IA'}</p>
             </div>
           </div>

@@ -86,8 +86,8 @@ export const urlQr = (mesa) => (USAR_MOCK ? null : `/api/dueno/mesas/${mesa}/qr`
 export const urlQrCocina = (rid) => (USAR_MOCK ? null : `/api/r/${rid}/cocina/qr`)
 
 export const leerCarta = () => pedir('GET', conRestaurante('/carta'))
-export const preguntarAsistente = ({ pregunta, plato_id = null, sin_ia = false }) =>
-  pedir('POST', conRestaurante('/asistente'), { pregunta, plato_id, sin_ia })
+export const preguntarAsistente = ({ pregunta, plato_id = null, sin_ia = false, idioma }) =>
+  pedir('POST', conRestaurante('/asistente'), { pregunta, plato_id, sin_ia, ...(idioma && { idioma }) })
 
 // Etapa 10: unirse a la mesa abierta con el token fijo del QR. 201 {sesion, abierta_en};
 // 409 mesa_cerrada si nadie la ha abierto (y el restaurante no la abre al escanear).

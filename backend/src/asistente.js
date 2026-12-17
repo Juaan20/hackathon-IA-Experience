@@ -87,7 +87,7 @@ function textoDieta(platos, etiqueta) {
     + `Solo señalamos los que el restaurante ha marcado así; si un plato no lo indica, pregunta al personal. ${CONFIRMA}`;
 }
 
-export async function responder({ pregunta, plato_id = null, sin_ia = false, restauranteId }) {
+export async function responder({ pregunta, plato_id = null, sin_ia = false, restauranteId, idiomaPreferido = null }) {
   const platos = leerPlatos(restauranteId);
   const tokens = trocear(pregunta);
   const texto = normalizar(pregunta);
@@ -140,7 +140,7 @@ export async function responder({ pregunta, plato_id = null, sin_ia = false, res
   // Pregunta general de la carta (precio, recomendación, dieta, menú…): la IA redacta con los datos del menú.
   // Solo si la IA está disponible y la pregunta no implica alérgenos (esos siempre los decide el código).
   if (ia && !alergenos.length) {
-    const libre = await responderConIA({ pregunta, platos, menu: menuPublico(restauranteId) });
+    const libre = await responderConIA({ pregunta, platos, menu: menuPublico(restauranteId), idiomaPreferido });
     if (libre) return contestar('libre', libre);
   }
   return contestar('no_consta', NO_CONSTA);

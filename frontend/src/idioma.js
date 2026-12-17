@@ -344,7 +344,7 @@ export const TEXTOS = {
     conIA: 'With AI',
     sinIA: 'Without AI',
     errorConsulta: 'We could not check. Please try again.',
-    respuestasEnEspanol: 'Write your question in Spanish: the recipe cards are in Spanish.',
+    respuestasEnEspanol: 'Ask in English or Spanish.',
     laMesaAyuda: 'Everything ordered today at this table, from every phone.',
     mesaVacia: 'Nothing has been ordered at this table yet.',
     cargandoMesa: 'Loading the table order',

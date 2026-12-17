@@ -6,32 +6,44 @@ import { esPreguntaEnIngles, useIdioma } from '../../idioma.js'
 import AvisoApp from '../AvisoApp.jsx'
 import AvatarCocinero from './AvatarCocinero.jsx'
 
-// Los ejemplos se construyen con platos reales de la carta (en español en los dos idiomas: el asistente lee las fichas en español).
-function ejemplosDe(platos, alergenos) {
+// Los ejemplos se construyen con platos reales de la carta y salen en el idioma de la página.
+function ejemplosDe(platos, alergenos, { idioma, tr, nombres }) {
   const revisados = platos.filter((p) => p.ficha_revisada)
   const conAlergeno = revisados.find((p) => p.alergenos?.length)
   const primero = conAlergeno ?? revisados[0] ?? platos[0]
   const sinRevisar = platos.find((p) => !p.ficha_revisada && p.id !== primero?.id)
   const segundo = sinRevisar ?? revisados.find((p) => p.id !== primero?.id) ?? platos.find((p) => p.id !== primero?.id)
-  const nombreAlergeno = (codigo) => alergenos.find((a) => a.codigo === codigo)?.nombre ?? codigo
+  const nombreAlergeno = (codigo) => nombres([codigo], alergenos)[0] ?? codigo
+  const enIngles = idioma === 'en'
   const ejemplos = []
-  if (primero) ejemplos.push(`¿Lleva ${nombreAlergeno(primero.alergenos?.[0] ?? 'leche')} el plato ${primero.nombre}?`)
-  if (segundo) ejemplos.push(`¿Lleva leche el plato ${segundo.nombre}?`)
-  ejemplos.push('¿Qué platos llevan sésamo?')
+  if (primero) {
+    const alergeno = nombreAlergeno(primero.alergenos?.[0] ?? 'leche')
+    ejemplos.push({
+      texto: enIngles ? `Does the dish ${tr(primero.nombre)} contain ${alergeno}?` : `¿Lleva ${alergeno} el plato ${primero.nombre}?`,
+      plato_id: primero.id,
+    })
+  }
+  if (segundo) {
+    ejemplos.push({
+      texto: enIngles ? `Does the dish ${tr(segundo.nombre)} contain milk?` : `¿Lleva leche el plato ${segundo.nombre}?`,
+      plato_id: segundo.id,
+    })
+  }
+  ejemplos.push({ texto: enIngles ? 'Which dishes contain sesame?' : '¿Qué platos llevan sésamo?', plato_id: null })
   return ejemplos
 }
 
 // Como components/Preguntas.jsx, con los textos traducidos (F35).
 export default function Asistente({ sinIA = false, platos = [], alergenos = [] }) {
-  const { t, respuestaAsistente } = useIdioma()
-  const ejemplos = ejemplosDe(platos, alergenos)
+  const { t, tr, nombres, idioma, respuestaAsistente } = useIdioma()
+  const ejemplos = ejemplosDe(platos, alergenos, { idioma, tr, nombres })
   const [pregunta, setPregunta] = useState('')
   const [respuesta, setRespuesta] = useState(null)
   const [error, setError] = useState(null)
   const [cargando, setCargando] = useState(false)
   const [enIngles, setEnIngles] = useState(false)
 
-  async function preguntar(texto) {
+  async function preguntar(texto, platoId = null) {
     if (cargando || !texto.trim()) return
     setPregunta(texto)
     setEnIngles(esPreguntaEnIngles(texto))
@@ -39,7 +51,7 @@ export default function Asistente({ sinIA = false, platos = [], alergenos = [] }
     setRespuesta(null)
     setError(null)
     try {
-      setRespuesta(await preguntarAsistente({ pregunta: texto.trim(), sin_ia: sinIA }))
+      setRespuesta(await preguntarAsistente({ pregunta: texto.trim(), plato_id: platoId, sin_ia: sinIA, idioma }))
     } catch (fallo) {
       setError(mensajeDe(fallo, t.errorConsulta))
     } finally {
@@ -80,15 +92,15 @@ export default function Asistente({ sinIA = false, platos = [], alergenos = [] }
       <p className="mt-4 font-semibold">{t.ejemplos}</p>
       <ul className="mt-1 space-y-2">
         {ejemplos.map((ejemplo) => (
-          <li key={ejemplo}>
+          <li key={ejemplo.texto}>
             <button
               type="button"
-              lang="es"
+              lang={idioma}
               disabled={cargando}
-              onClick={() => preguntar(ejemplo)}
+              onClick={() => preguntar(ejemplo.texto, ejemplo.plato_id)}
               className="min-h-11 w-full rounded-lg border-2 border-control px-3 py-2 text-left transition-colors hover:bg-boli-claro disabled:text-tinta-suave"
             >
-              {ejemplo}
+              {ejemplo.texto}
             </button>
           </li>
         ))}

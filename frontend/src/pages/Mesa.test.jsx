@@ -212,7 +212,7 @@ test('la ficha muestra el sello Vegano o Vegetariano solo si está marcado y se 
   expect(within(screen.getByRole('dialog')).getByText('Vegan')).toBeVisible()
 })
 
-test('en inglés, la respuesta del asistente se muestra en inglés con los datos de la carta', async () => {
+test('en inglés, los ejemplos y la respuesta del asistente salen en inglés', async () => {
   localStorage.setItem('comanda:idioma', 'en')
   preguntarAsistente.mockResolvedValue({
     tipo: 'alergenos', respuesta: 'Arroz meloso de setas. La ficha indica crustáceos: fumet de gamba. Confírmalo con el personal.',
@@ -220,7 +220,13 @@ test('en inglés, la respuesta del asistente se muestra en inglés con los datos
   })
   abrirMesa()
   const asistente = within(await screen.findByRole('region', { name: 'Ask about an allergen' }))
-  await usuario.click(asistente.getByRole('button', { name: '¿Lleva crustáceos el plato Arroz meloso de setas?' }))
+  expect(asistente.getByRole('button', { name: 'Does the dish Creamy mushroom rice contain crustaceans?' })).toBeVisible()
+  expect(asistente.getByRole('button', { name: 'Does the dish Cake of the day contain milk?' })).toBeVisible()
+  expect(asistente.getByRole('button', { name: 'Which dishes contain sesame?' })).toBeVisible()
+  await usuario.click(asistente.getByRole('button', { name: 'Does the dish Creamy mushroom rice contain crustaceans?' }))
+  expect(preguntarAsistente).toHaveBeenCalledExactlyOnceWith({
+    pregunta: 'Does the dish Creamy mushroom rice contain crustaceans?', plato_id: 7, sin_ia: false, idioma: 'en',
+  })
   expect(await asistente.findByText('Creamy mushroom rice. The recipe card lists crustaceans: prawn stock. Check with the staff.')).toBeVisible()
   expect(asistente.getByText('Without AI')).toBeVisible()
 })

@@ -13,6 +13,7 @@ Toda la app cambia de estilo, inspirado en lafamigliarestaurantes.com. Los valor
 - **Formas:** botones en píldora, fotos redondas, platos separados por una línea en vez de tarjetas.
 - **Cabecera de la carta:** foto de un plato del local teñida con el color que elige el restaurante. Sin fotos, el color liso.
 - **Personal:** panel, carta, ajustes y TPV pasan a claro. Solo la cocina y la barra siguen oscuras.
+- **Modo oscuro:** lo cambia `BotonTema.jsx` (sol y luna) y se recuerda en el dispositivo; se arranca en claro. Solo cambian los valores de los colores en `:root[data-tema='oscuro']` de `index.css`. Lo que va sobre amarillo o blanco conserva el texto marrón; cocina y barra no cambian.
 - **Movimiento:** titular línea a línea, fotos que se relevan, plato que gira, cintas, comanda que cae, círculo rojo, cifras que cuentan y barras que crecen. Todo respeta `prefers-reduced-motion`.
 - **Capturas y mapa:** «Cómo funciona» enseña capturas reales (`frontend/public/capturas/`); hay que rehacerlas si cambia el diseño. El mapa de 300 locales lleva la nota «Locales de ejemplo para la demo».
 - **Fotos:** las de la portada están en `frontend/public/fotos/` y sus autores se citan en el pie.

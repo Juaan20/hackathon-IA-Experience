@@ -15,7 +15,7 @@ export default function ImagenPlato({ imagen, className = 'size-16', agotado = f
     )
   }
   return (
-    <span className={`grid shrink-0 place-items-center rounded-xl bg-boli-claro ${className} ${apagada}`}>
+    <span className={`dibujo-plato grid shrink-0 place-items-center rounded-xl bg-boli-claro ${className} ${apagada}`}>
       <img src={imagen} alt="" loading={perezosa ? 'lazy' : undefined} className="size-[72%]" />
     </span>
   )

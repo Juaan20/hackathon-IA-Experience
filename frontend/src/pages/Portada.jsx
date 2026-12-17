@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import BotonTema from '../components/BotonTema.jsx'
 import MapaLocales, { LOCALES } from '../components/MapaLocales.jsx'
 import NotaResaltada from '../components/NotaResaltada.jsx'
 
@@ -58,9 +59,10 @@ export default function Portada() {
         </div>
 
         <header className="px-5 sm:px-[3vw] flex w-full items-center justify-between gap-4 py-5">
-          <Link to="/" className="titular text-xl sm:text-2xl" aria-label="La Comanda, inicio">La Comanda</Link>
-          <nav aria-label="Principal" className="flex items-center gap-6">
+          <Link to="/" className="titular text-lg whitespace-nowrap sm:text-2xl" aria-label="La Comanda, inicio">La Comanda</Link>
+          <nav aria-label="Principal" className="flex items-center gap-3 sm:gap-5">
             <a href="#que-es" className="hidden font-semibold underline-offset-4 hover:underline sm:inline">Cómo funciona</a>
+            <BotonTema className="hover:bg-white/15" />
             <Link to="/entrar" className={`${amarillo} min-h-11 px-5 text-base`}>Entrar</Link>
           </nav>
         </header>
@@ -169,7 +171,7 @@ export default function Portada() {
 // Sello que gira con el lema.
 function Sello() {
   return (
-    <svg viewBox="0 0 130 130" className="plato-gira absolute top-[4vh] left-[39vw] hidden w-32 md:block">
+    <svg viewBox="0 0 130 130" className="marron-fijo plato-gira absolute top-[4vh] left-[39vw] hidden w-32 md:block">
       <circle cx="65" cy="65" r="64" className="fill-sol" />
       <path id="sello-lema" d="M65 65m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0" fill="none" />
       <text className="fill-tinta text-[15.5px] font-bold"><textPath href="#sello-lema" textLength="284">La nota que no se pierde · La Comanda ·</textPath></text>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { TriangleAlert } from 'lucide-react'
 import { entrar, leerCuenta, registrar } from '../api.js'
+import BotonTema from '../components/BotonTema.jsx'
 import AvisoApp from '../components/AvisoApp.jsx'
 import NotaResaltada from '../components/NotaResaltada.jsx'
 import { botonPrincipal, campo } from '../estilos.js'
@@ -57,9 +58,10 @@ export default function Entrar({ nueva = false }) {
   if (comprobando) return <main role="status" aria-label="Comprobando la sesión" className="tema-personal min-h-dvh bg-barra" />
 
   return (
-    <main className="tema-personal grid min-h-dvh bg-barra text-tinta lg:grid-cols-[1fr_1.1fr]">
+    <main className="tema-personal relative grid min-h-dvh bg-barra text-tinta lg:grid-cols-[1fr_1.1fr]">
       <title>{nueva ? 'Crear cuenta - La Comanda' : 'Entrar - La Comanda'}</title>
 
+      <BotonTema className="absolute top-4 left-4 z-10 text-boli hover:bg-boli-claro sm:left-8" />
       <div className="mx-auto flex w-full max-w-xl flex-col justify-center gap-9 px-5 py-10 sm:px-10">
         <header>
           <h1 className="titular text-[clamp(2.3rem,10vw,4.25rem)] leading-none font-light">

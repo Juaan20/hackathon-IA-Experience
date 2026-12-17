@@ -114,6 +114,8 @@ export const TEXTOS = {
     tituloAlergias: 'Mis alergias',
     modoSinIA: 'Modo sin IA',
     laMesa: 'La mesa',
+    modoOscuro: 'Modo oscuro',
+    modoClaro: 'Modo claro',
     cintaAlergias: 'Mesa con alergia a:',
     cambiar: 'Cambiar',
     // F26
@@ -251,6 +253,8 @@ export const TEXTOS = {
     tituloAlergias: 'My allergies',
     modoSinIA: 'AI off',
     laMesa: 'Our table',
+    modoOscuro: 'Dark mode',
+    modoClaro: 'Light mode',
     cintaAlergias: 'Table allergic to:',
     cambiar: 'Change',
     preguntaInicial: 'Does anyone at the table have a food allergy?',

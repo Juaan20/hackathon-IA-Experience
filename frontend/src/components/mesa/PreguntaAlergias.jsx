@@ -36,7 +36,7 @@ export function CintaAlergias({ misAlergias, alergenos, ocupado, alCambiar }) {
       <span className="flex shrink-0 -space-x-1" aria-hidden="true">
         {misAlergias.slice(0, 3).map((c) => <AlergenoIcono key={c} codigo={c} decorativo tamano="sm" className="ring-2 ring-alergia-claro" />)}
       </span>
-      <button type="button" disabled={ocupado} onClick={alCambiar} className="min-h-11 shrink-0 rounded-lg px-2 font-bold underline underline-offset-2 hover:bg-white disabled:opacity-60">
+      <button type="button" disabled={ocupado} onClick={alCambiar} className="min-h-11 shrink-0 rounded-lg px-2 font-bold underline underline-offset-2 hover:bg-papel disabled:opacity-60">
         {t.cambiar}
       </button>
     </div>

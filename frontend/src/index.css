@@ -56,7 +56,65 @@
   --ease-papel: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* ---------- Modo oscuro (BotonTema) ---------- */
+/* Solo cambian los valores de los colores: las clases de los componentes son las mismas. */
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+  --color-boli: #ffe08a;
+  --color-boli-fuerte: #fff0bf;
+  --color-boli-claro: #4a3a26;
+  --color-boligrafo: #a9bcff;
+  --color-barra: #1f1716;
+  --color-papel: #2c2220;
+  --color-linea: #463733;
+  --color-control: #9a8178;
+  --color-tinta: #fff4e6;
+  --color-tinta-suave: #cdb9ad;
+  --color-exito: #6fd3b0;
+  --color-revisar: #5a3a12;
+  --color-revisar-borde: #e0a050;
+  --color-alergia: #ff9a9a;
+  --color-alergia-claro: #4a1c1e;
+  --color-tarjeta: #6b4740;
+  --color-tarjeta-fuerte: #7d554d;
+  --color-serie-1: #b85530;
+  --color-serie-2: #cc9100;
+  --color-serie-3: #1f9e91;
+  --color-serie-4: #7766cc;
+  --color-rejilla: #463733;
+}
+/* Lo que va sobre amarillo, sobre blanco o en la cocina no cambia: vuelve a los colores claros. */
+:root[data-tema='oscuro'] :is(.cocina, .bg-sol:not(.tema-personal), .bg-white, .bg-efectivo, .cifra-principal, .dibujo-plato, .ticket-impresion) {
+  color-scheme: light;
+  --color-boli: #462c29;
+  --color-boli-fuerte: #2e1b19;
+  --color-boli-claro: #fff3b8;
+  --color-boligrafo: #1f3fbf;
+  --color-barra: #fffbf4;
+  --color-papel: #ffffff;
+  --color-linea: #e6d9cb;
+  --color-control: #8f766d;
+  --color-tinta: #462c29;
+  --color-tinta-suave: #75584f;
+  --color-revisar: #ffd9a8;
+  --color-revisar-borde: #8a4b00;
+  --color-alergia: #d01b22;
+  --color-alergia-claro: #fdebeb;
+}
+/* Fondos de color con texto blanco encima */
+:root[data-tema='oscuro'] .bg-alergia { --color-alergia: #d01b22; }
+:root[data-tema='oscuro'] .bg-exito { --color-exito: #0f6b50; }
+:root[data-tema='oscuro'] .bg-boli { --color-boli: #6b4740; --color-boli-fuerte: #7d554d; }
+:root[data-tema='oscuro'] .bg-tinta { --color-tinta: #6b4740; --color-tinta-suave: #7d554d; }
+:root[data-tema='oscuro'] .marron-fijo { --color-tinta: #6b4740; }
+:root[data-tema='oscuro'] .barra-crece { background-color: var(--color-sol); }
+/* El velo de las ventanas oscurece también de noche */
+:root[data-tema='oscuro'] dialog::backdrop { background-color: rgb(0 0 0 / 0.65); }
+/* La puerta de los puestos es amarilla entera: de noche deslumbra */
+:root[data-tema='oscuro'] .tema-personal.bg-sol { background-color: var(--color-barra); }
+
 @layer base {
+  .bg-sol { color: var(--color-tinta); }
   html { font-size-adjust: from-font; }
   body { @apply bg-barra text-tinta font-sans antialiased; }
   :focus-visible { outline: 3px solid var(--color-boli); outline-offset: 2px; }
@@ -206,7 +264,7 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 .tema-personal :is(section, form, div, article, li, aside).bg-papel { box-shadow: 0 0 0 1px var(--color-linea); }
 .tema-personal * { scrollbar-width: thin; scrollbar-color: var(--color-control) transparent; }
 .tema-personal .cifra { border-width: 1px; border-color: var(--color-linea); background-color: var(--color-papel); }
-.tema-personal .cifra-principal { border-color: var(--color-sol); background-color: var(--color-sol); }
+.tema-personal .cifra-principal { border-color: var(--color-sol); background-color: var(--color-sol); color: var(--color-tinta); }
 .tema-personal .cifra-principal .text-tinta-suave { color: var(--color-tinta); }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -437,14 +437,14 @@ Primero se normaliza: `normalize('NFC')`, minúsculas y sin tildes (la "ñ" pasa
 
 | Código | Palabras |
 |---|---|
-| `gluten` | gluten, trigo, pan, harina, celiaco, celiaca, celiaquia, cebada, centeno, avena, espelta |
+| `gluten` | gluten, trigo, pan, harina, celiaco, celiaca, celiaquia, cebada, centeno, avena, espelta, kamut |
 | `crustaceos` | crustaceo, gamba, gambon, langostino, cigala, cangrejo, bogavante, langosta, percebe, carabinero, camaron, **marisco** |
 | `huevos` | huevo, mayonesa, tortilla, yema |
 | `pescado` | pescado, atun, anchoa, boqueron, merluza, bacalao, salmon |
 | `cacahuetes` | cacahuete, mani, **frutos secos**, **fruto seco** |
 | `soja` | soja, tofu, edamame |
-| `leche` | leche, lactosa, lacteo, queso, nata, mantequilla, yogur |
-| `frutos_cascara` | nuez, nueces, almendra, avellana, anacardo, pistacho, frutos de cascara, **frutos secos**, **fruto seco** |
+| `leche` | leche, lactosa, lacteo, queso, nata, mantequilla, yogur, parmesano, cheddar, burrata |
+| `frutos_cascara` | nuez, nueces, almendra, avellana, anacardo, pistacho, pecana, pacana, macadamia, frutos de cascara, **frutos secos**, **fruto seco** |
 | `apio` | apio |
 | `mostaza` | mostaza |
 | `sesamo` | sesamo, ajonjoli, tahini, hummus |

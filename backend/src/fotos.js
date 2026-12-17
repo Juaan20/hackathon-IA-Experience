@@ -56,3 +56,29 @@ export function leerFoto(rid, platoId) {
   if (!foto) throw new ErrorApi(404, 'foto_no_existe', 'Este plato no tiene foto.');
   return foto;
 }
+
+// ---- Logo del restaurante (Ajustes) ----
+
+export const urlLogo = (rid, version) => (version ? `/api/r/${rid}/logo?v=${version}` : null);
+
+/** Guarda (o sustituye) el logo del restaurante y sube su versión para que cambie la URL. */
+export function guardarLogo(rid, cuerpo, ahora = new Date()) {
+  const { tipo, datos } = leerDataUrl(cuerpoObjeto(cuerpo).imagen);
+  db.prepare(
+    `INSERT INTO logos_restaurantes (restaurante_id, tipo, datos) VALUES (?, ?, ?)
+     ON CONFLICT (restaurante_id) DO UPDATE SET tipo = excluded.tipo, datos = excluded.datos`,
+  ).run(rid, tipo, datos);
+  db.prepare('UPDATE restaurantes SET logo_version = ? WHERE id = ?').run(ahora.getTime(), rid);
+}
+
+export function borrarLogo(rid) {
+  db.prepare('DELETE FROM logos_restaurantes WHERE restaurante_id = ?').run(rid);
+  db.prepare('UPDATE restaurantes SET logo_version = NULL WHERE id = ?').run(rid);
+}
+
+/** Logo público de un restaurante, o 404 logo_no_existe. */
+export function leerLogo(rid) {
+  const logo = db.prepare('SELECT tipo, datos FROM logos_restaurantes WHERE restaurante_id = ?').get(rid);
+  if (!logo) throw new ErrorApi(404, 'logo_no_existe', 'Este restaurante no tiene logo.');
+  return logo;
+}

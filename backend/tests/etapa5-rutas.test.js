@@ -55,7 +55,7 @@ describe('T16: registro, login y sesión', () => {
       email: 'ana@ejemplo.test',
       restaurante: {
         id: expect.stringMatching(/^[a-z0-9]{8}$/), nombre: 'Casa Ana', mesas: 5, clave_cocina_creada: false,
-        color: 'azul', lema: '', zonas: [{ nombre: 'Sala', desde: 1, hasta: 5 }], auto_abrir: false,
+        color: 'azul', lema: '', zonas: [{ nombre: 'Sala', desde: 1, hasta: 5 }], auto_abrir: false, logo: null,
       },
     });
     const cuenta = await comoDueno(cookie, 'get', '/api/cuenta');

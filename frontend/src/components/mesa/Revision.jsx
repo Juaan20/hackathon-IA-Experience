@@ -14,13 +14,14 @@ const avisoSuave = 'border-2 border-alergia bg-alergia-claro text-alergia'
 
 // Trazas y "no consta" no se ven igual que un ingrediente confirmado en la ficha.
 function Avisos({ avisos }) {
+  const { aviso } = useIdioma()
   const suave = (a) => a.tipo === 'trazas' || a.tipo === 'no_consta'
   return [[avisos.filter((a) => !suave(a)), avisoLleno], [avisos.filter(suave), avisoSuave]].map(([grupo, color]) =>
     grupo.length > 0 && (
       <div key={color} role="alert" className={`flex gap-3 rounded-lg p-4 text-lg font-bold ${color}`}>
         <TriangleAlert className="size-6 shrink-0" aria-hidden="true" />
         <div className="min-w-0 space-y-2 leading-snug">
-          {grupo.map((a) => <p key={a.mensaje}>{a.mensaje}</p>)}
+          {grupo.map((a) => <p key={a.mensaje}>{aviso(a)}</p>)}
         </div>
       </div>
     ))
@@ -127,7 +128,7 @@ export default function Revision({
   alReintentar, alCorregido, alRecordar, alEnviado, alEditar, alQuitar, alCambiarPlato,
   alEditarMenu, alQuitarMenu, alSeguir,
 }) {
-  const { t, nombres } = useIdioma()
+  const { t, nombres, tr } = useIdioma()
   const [error, setError] = useState(null)
 
   if (!borrador) {
@@ -197,10 +198,10 @@ export default function Revision({
             <img src={imagen(linea.plato_id)} alt="" width="64" height="64" className="size-16 shrink-0" />
             <div className="min-w-0 flex-1">
               <div className="flex justify-between gap-3 text-lg leading-tight">
-                <h2 className="min-w-0 font-bold">{linea.cantidad} × {linea.nombre}</h2>
+                <h2 className="min-w-0 font-bold">{linea.cantidad} × {tr(linea.nombre)}</h2>
                 <p className="shrink-0 font-semibold tabular-nums">{euros(linea.cantidad * linea.precio_centimos)}</p>
               </div>
-              <Acciones nombre={linea.nombre} ocupado={ocupado} alEditar={() => alEditar(indice)} alQuitar={() => alQuitar(indice)} />
+              <Acciones nombre={tr(linea.nombre)} ocupado={ocupado} alEditar={() => alEditar(indice)} alQuitar={() => alQuitar(indice)} />
             </div>
           </div>
           <Detalle linea={linea} {...comun} alCambiarPlato={() => alCambiarPlato(indice)} />
@@ -226,7 +227,7 @@ export default function Revision({
               <li key={linea.id}>
                 <div className="flex items-center gap-3">
                   <img src={imagen(linea.plato_id)} alt="" width="40" height="40" className="size-10 shrink-0" />
-                  <h3 className="min-w-0 font-bold leading-tight">{linea.nombre}</h3>
+                  <h3 className="min-w-0 font-bold leading-tight">{tr(linea.nombre)}</h3>
                 </div>
                 <Detalle linea={linea} {...comun} alCambiarPlato={() => alEditarMenu(indice)} />
               </li>

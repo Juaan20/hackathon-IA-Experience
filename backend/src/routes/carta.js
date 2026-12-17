@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import QRCode from 'qrcode';
-import { leerFoto } from '../fotos.js';
+import { leerFoto, leerLogo } from '../fotos.js';
 import { iaConfigurada } from '../ia.js';
 import { leerCarta } from '../restaurantes.js';
 
@@ -14,6 +14,11 @@ router.get('/carta', (req, res) => res.json(leerCarta(req.restaurante)));
 // Etapa 7: foto del plato. La URL lleva la versión (?v=), así que puede guardarse en caché un año.
 router.get('/platos/:id/foto', (req, res) => {
   const { tipo, datos } = leerFoto(req.restaurante.id, Number(req.params.id));
+  res.set('Cache-Control', 'public, max-age=31536000, immutable').type(tipo).send(Buffer.from(datos));
+});
+
+router.get('/logo', (req, res) => {
+  const { tipo, datos } = leerLogo(req.restaurante.id);
   res.set('Cache-Control', 'public, max-age=31536000, immutable').type(tipo).send(Buffer.from(datos));
 });
 

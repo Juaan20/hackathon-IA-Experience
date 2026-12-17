@@ -134,6 +134,11 @@ CREATE TABLE IF NOT EXISTS fotos_platos (
   tipo TEXT NOT NULL,
   datos BLOB NOT NULL
 );
+CREATE TABLE IF NOT EXISTS logos_restaurantes (
+  restaurante_id TEXT PRIMARY KEY REFERENCES restaurantes(id) ON DELETE CASCADE,
+  tipo TEXT NOT NULL,
+  datos BLOB NOT NULL
+);
 CREATE TABLE IF NOT EXISTS sesiones_mesa (
   id INTEGER PRIMARY KEY,
   restaurante_id TEXT NOT NULL REFERENCES restaurantes(id),
@@ -171,10 +176,38 @@ anadirColumna('restaurantes', 'menu_dia', 'TEXT');
 anadirColumna('categorias', 'destino', "TEXT NOT NULL DEFAULT 'cocina'");
 anadirColumna('platos', 'agotado', 'INTEGER NOT NULL DEFAULT 0');
 anadirColumna('platos', 'oculto', 'INTEGER NOT NULL DEFAULT 0');
+// Dieta declarada por el dueño: se muestra como pictograma en la ficha del plato (no son alérgenos).
+const nuevaColumnaDieta = anadirColumna('platos', 'vegano', 'INTEGER NOT NULL DEFAULT 0')
+  | anadirColumna('platos', 'vegetariano', 'INTEGER NOT NULL DEFAULT 0');
+
+// Platos de la demo de El Somarda que llevan marcada la dieta (se usan al sembrar y al rellenar una base antigua).
+export const DIETAS_DEMO = {
+  veganos: ['Borrajas con patata', 'Pimientos de Padrón', 'Melocotón con vino', 'Caña de cerveza', 'Copa de garnacha', 'Vermut de grifo', 'Agua mineral', 'Refresco'],
+  vegetarianos: ['Patatas bravas', 'Tortilla de patata', 'Tarta de queso', 'Torrija caramelizada', 'Flan de huevo casero', 'Café'],
+};
+
+// Rellena la dieta de los platos de la demo en una base que ya tenía la carta cargada pero sin las marcas.
+function rellenarDietasDemo(soloSiVacio) {
+  const platos = db.prepare('SELECT id, nombre, vegano, vegetariano FROM platos WHERE restaurante_id = ?').all(DEMO);
+  if (!platos.length) return;
+  if (soloSiVacio && platos.some((p) => p.vegano || p.vegetariano)) return;
+  const veganos = new Set(DIETAS_DEMO.veganos);
+  const vegetarianos = new Set(DIETAS_DEMO.vegetarianos);
+  const actualizar = db.prepare('UPDATE platos SET vegano = ?, vegetariano = ? WHERE id = ?');
+  for (const p of platos) {
+    const vegano = veganos.has(p.nombre) ? 1 : 0;
+    const vegetariano = vegano || vegetarianos.has(p.nombre) ? 1 : 0;
+    if (!vegano && !vegetariano) continue;
+    if (p.vegano !== vegano || p.vegetariano !== vegetariano) actualizar.run(vegano, vegetariano, p.id);
+  }
+}
+rellenarDietasDemo(!nuevaColumnaDieta);
 anadirColumna('pedidos', 'estado_barra', 'TEXT');
 anadirColumna('lineas', 'menu_dia', 'INTEGER NOT NULL DEFAULT 0');
 // Etapa 7 (plan 14): versión de la foto del plato (NULL = sin foto). Los bytes van en fotos_platos.
 anadirColumna('platos', 'foto_version', 'INTEGER');
+// Logo del restaurante: versión para la URL (NULL = sin logo). Los bytes van en logos_restaurantes.
+anadirColumna('restaurantes', 'logo_version', 'INTEGER');
 // Etapa 8 (plan 15): secreto con el que se firman los tokens de los QR de mesa. Se crea solo (mesaSegura.js).
 anadirColumna('restaurantes', 'secreto_mesas', 'TEXT');
 // Etapa 8: «aviso visto» propio de barra (aviso_visto_en queda para cocina).
@@ -263,6 +296,8 @@ function montar(fila, ingredientes) {
     ficha_revisada: fila.ficha_revisada === 1,
     agotado: fila.agotado === 1,
     oculto: fila.oculto === 1,
+    vegano: fila.vegano === 1,
+    vegetariano: fila.vegetariano === 1,
     ingredientes: ingredientes.map((i) => ({ nombre: i.nombre, alergenos: JSON.parse(i.alergenos) })),
   };
 }

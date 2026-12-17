@@ -4,7 +4,7 @@ import ImagenPlato from '../ImagenPlato.jsx'
 import { AvisoPlato, Pictogramas } from './AlergiasPlato.jsx'
 
 function FilaPlato({ plato, misAlergias, alergenos, alElegir }) {
-  const { t } = useIdioma()
+  const { t, tr } = useIdioma()
   const agotado = Boolean(plato.agotado)
   return (
     <li>
@@ -17,7 +17,7 @@ function FilaPlato({ plato, misAlergias, alergenos, alElegir }) {
         <ImagenPlato imagen={plato.imagen} className="size-22 transition-transform duration-300 motion-safe:group-hover:-rotate-3 motion-safe:group-hover:scale-105" agotado={agotado} />
         <span className="min-w-0 flex-1 space-y-1.5 py-0.5">
           <span className="flex items-baseline justify-between gap-3">
-            <span className={`min-w-0 text-lg leading-tight font-bold ${agotado ? 'text-tinta-suave line-through' : ''}`}>{plato.nombre}</span>
+            <span className={`min-w-0 text-lg leading-tight font-bold ${agotado ? 'text-tinta-suave line-through' : ''}`}>{tr(plato.nombre)}</span>
             <span className={`shrink-0 text-lg font-bold tabular-nums ${agotado ? 'text-tinta-suave line-through' : ''}`}>
               {euros(plato.precio_centimos)}
             </span>
@@ -25,7 +25,7 @@ function FilaPlato({ plato, misAlergias, alergenos, alElegir }) {
           {agotado && (
             <span className="inline-flex min-h-7 items-center rounded-md bg-tinta px-2.5 text-sm font-bold text-white">{t.agotado}</span>
           )}
-          {plato.descripcion && <span className="line-clamp-2 block leading-snug text-tinta-suave">{plato.descripcion}</span>}
+          {plato.descripcion && <span className="line-clamp-2 block leading-snug text-tinta-suave">{tr(plato.descripcion)}</span>}
           <Pictogramas plato={plato} misAlergias={misAlergias} alergenos={alergenos} />
           <AvisoPlato plato={plato} misAlergias={misAlergias} alergenos={alergenos} />
         </span>
@@ -35,16 +35,17 @@ function FilaPlato({ plato, misAlergias, alergenos, alElegir }) {
 }
 
 export default function ListaPlatos({ carta, misAlergias, alElegir }) {
+  const { tr } = useIdioma()
   return carta.categorias.map(({ id, nombre }) => {
     const platos = carta.platos.filter((p) => p.categoria_id === id)
     if (!platos.length) return null
     return (
-      <section key={id} id={`categoria-${id}`} data-categoria={id} aria-labelledby={`titulo-${id}`} className="scroll-mt-36 px-3 pt-6">
+      <section key={id} id={`categoria-${id}`} data-categoria={id} aria-labelledby={`titulo-${id}`} className="scroll-mt-36 px-3 pt-6 md:px-0">
         <h2 id={`titulo-${id}`} className="titular flex items-center gap-3 px-1 text-titulo">
-          {nombre}
+          {tr(nombre)}
           <span aria-hidden="true" className="h-0.5 flex-1 rounded-full bg-linear-to-r from-linea to-transparent" />
         </h2>
-        <ul className="mt-3 space-y-2.5">
+        <ul className="mt-3 space-y-2.5 md:space-y-0">
           {platos.map((plato) => (
             <FilaPlato key={plato.id} plato={plato} misAlergias={misAlergias} alergenos={carta.alergenos} alElegir={alElegir} />
           ))}

@@ -31,7 +31,7 @@ function Etapas({ estado }) {
 
 // Una ronda de este móvil. Los platos de un menú del día van sangrados bajo su línea «Menú del día».
 export default function EstadoPedido({ pedido, alergenos, alVolver }) {
-  const { t, nombres, unir } = useIdioma()
+  const { t, nombres, unir, tr } = useIdioma()
   const anulado = pedido.estado === 'anulado'
   const avisados = [...new Set(pedido.lineas.flatMap((l) => l.avisos.map((a) => a.alergeno)).filter(Boolean))]
   const delMenu = (l) => l.menu_dia && !esCabeceraMenu(l)
@@ -43,7 +43,7 @@ export default function EstadoPedido({ pedido, alergenos, alVolver }) {
       <ul className="text-tinta-suave">
         {pedido.lineas.map((l) => (
           <li key={l.id} className={delMenu(l) ? 'pl-5' : ''}>
-            {delMenu(l) ? l.nombre : `${l.cantidad} × ${l.menu_dia ? t.menuDia : l.nombre}`}
+            {delMenu(l) ? tr(l.nombre) : `${l.cantidad} × ${l.menu_dia ? t.menuDia : tr(l.nombre)}`}
           </li>
         ))}
       </ul>

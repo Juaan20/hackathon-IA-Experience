@@ -2,6 +2,7 @@ import { Check, CircleHelp, TriangleAlert } from 'lucide-react'
 import { etiquetaAlergia } from '../../estilos.js'
 import { useIdioma } from '../../idioma.js'
 import AlergenoIcono from '../AlergenoIcono.jsx'
+import DietaIcono from '../DietaIcono.jsx'
 
 // F26 y F27: lo que la ficha de un plato dice sobre las alergias de la mesa.
 // El front solo compara la ficha con «Mis alergias» para orientar; el análisis de verdad lo hace la API al revisar.
@@ -59,11 +60,13 @@ export function AvisoPlato({ plato, misAlergias, alergenos }) {
 // Con la ficha sin revisar no se enseñan: no se sabe si están todos.
 export function Pictogramas({ plato, misAlergias, alergenos, tamano = 'sm' }) {
   const { t, nombres } = useIdioma()
-  if (!plato.ficha_revisada || (!plato.alergenos.length && !plato.trazas.length)) return null
+  const dieta = plato.vegano ? 'vegano' : plato.vegetariano ? 'vegetariano' : null
+  if (!plato.ficha_revisada || (!plato.alergenos.length && !plato.trazas.length && !dieta)) return null
   const resalte = (c) => (misAlergias.includes(c) ? 'ring-2 ring-alergia ring-offset-2 ring-offset-papel' : '')
   const icono = (c, nombre) => <AlergenoIcono key={c} codigo={c} nombre={nombre} tamano={tamano} className={resalte(c)} />
   return (
     <span className="flex flex-wrap items-center gap-1.5">
+      {dieta && <DietaIcono codigo={dieta} nombre={t[dieta]} tamano={tamano} className={resalte(dieta)} />}
       {plato.alergenos.map((c) => icono(c, nombres([c], alergenos)[0]))}
       {plato.trazas.length > 0 && (
         <>

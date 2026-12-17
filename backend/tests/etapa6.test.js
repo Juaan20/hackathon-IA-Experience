@@ -40,7 +40,7 @@ beforeEach(async () => {
 describe('seed de la etapa 6', () => {
   it('marca, zonas, Bebidas a barra, tarta agotada, menú activo, barra del seed y la mesa 9 pidiendo la cuenta', async () => {
     const carta = (await request(app).get('/api/carta')).body;
-    expect(carta.marca).toEqual({ color: 'granate', lema: 'Cocina de mercado y tapas' });
+    expect(carta.marca).toEqual({ color: 'granate', lema: 'Cocina de mercado y tapas', logo: null });
     expect(carta.menu_dia).toEqual({ precio_centimos: 1350, descripcion: 'Pan, bebida y postre o café', primeros: [2, 3], segundos: [7, 8, 12], postres: [13, 16] });
     expect(carta.categorias.find((c) => c.nombre === 'Bebidas').destino).toBe('barra');
     expect(carta.categorias.filter((c) => c.destino === 'cocina')).toHaveLength(3);
@@ -274,7 +274,7 @@ describe('F30 y F31: marca y zonas', () => {
   it('PUT /api/dueno/restaurante guarda color y lema; sin ellos los conserva', async () => {
     const res = await dueno('put', '/api/dueno/restaurante').send({ nombre: 'La Comanda', mesas: 15, color: 'verde', lema: '  Tapas y vermut  ' });
     expect(res.body.restaurante).toMatchObject({ color: 'verde', lema: 'Tapas y vermut' });
-    expect((await request(app).get('/api/carta')).body.marca).toEqual({ color: 'verde', lema: 'Tapas y vermut' });
+    expect((await request(app).get('/api/carta')).body.marca).toEqual({ color: 'verde', lema: 'Tapas y vermut', logo: null });
     expect((await dueno('put', '/api/dueno/restaurante').send({ nombre: 'La Comanda', mesas: 15 })).body.restaurante)
       .toMatchObject({ color: 'verde', lema: 'Tapas y vermut' });
     expect((await dueno('put', '/api/dueno/restaurante').send({ nombre: 'La Comanda', mesas: 15, color: 'rosa' })).status).toBe(400);

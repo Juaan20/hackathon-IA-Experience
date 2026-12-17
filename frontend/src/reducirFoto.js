@@ -17,10 +17,10 @@ const cargar = (archivo) =>
     imagen.src = url
   })
 
-export async function reducirFoto(archivo, calidad = 0.82) {
+export async function reducirFoto(archivo, calidad = 0.82, lado = LADO) {
   if (!archivo?.type?.startsWith('image/')) throw new Error('Elige una foto (JPEG, PNG o WebP).')
   const imagen = await cargar(archivo)
-  const escala = Math.min(1, LADO / Math.max(imagen.naturalWidth, imagen.naturalHeight))
+  const escala = Math.min(1, lado / Math.max(imagen.naturalWidth, imagen.naturalHeight))
   const lienzo = document.createElement('canvas')
   lienzo.width = Math.round(imagen.naturalWidth * escala)
   lienzo.height = Math.round(imagen.naturalHeight * escala)

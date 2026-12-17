@@ -5,8 +5,8 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
 import {
   borrarPuesto, cambiarPuesto, crearCategoria, crearPuesto, entrar, fijarRestaurante, guardarClave, guardarMenuDia, guardarPlato, guardarRestaurante,
-  guardarZonas, hayClave, leerCarta, leerCartaDueno, leerCocina, leerCuenta, leerEnlacesMesas, leerMenuDia, leerPuesto, leerPuestos, marcarAgotado, registrar,
-  renombrarCategoria, salir, sugerirPlato,
+  guardarZonas, hayClave, leerCarta, leerCartaDueno, leerCocina, leerCuenta, leerEnlacesMesas, leerMenuDia, leerPuesto, leerPuestos, marcarAgotado, quitarLogo,
+  registrar, renombrarCategoria, salir, subirLogo, sugerirPlato,
 } from '../api.js'
 import { CARTA } from '../datosPrueba.js'
 import Ajustes from './Ajustes.jsx'
@@ -16,6 +16,7 @@ import Entrar from './Entrar.jsx'
 import Mesa from './Mesa.jsx'
 
 vi.mock('../api.js')
+vi.mock('../reducirFoto.js', () => ({ reducirFoto: vi.fn(async () => 'data:image/jpeg;base64,AAAA') }))
 
 const CUENTA = { email: 'ana@ejemplo.test', restaurante: { id: 'k3m9x2qa', nombre: 'Casa Ana', mesas: 3, clave_cocina_creada: false } }
 const CARTA_DUENO = {
@@ -142,8 +143,21 @@ test('el editor crea un plato con ingredientes, alérgenos, trazas y precio en c
   expect(guardarPlato).toHaveBeenCalledExactlyOnceWith({
     nombre: 'Arroz negro', categoria_id: 7, precio_centimos: 1650, coste_centimos: null, descripcion: '',
     ingredientes: [{ nombre: 'tinta de calamar', alergenos: ['moluscos'] }], trazas: ['crustaceos'], ficha_revisada: true,
+    vegano: false, vegetariano: false,
   }, null)
   expect(leerCartaDueno).toHaveBeenCalledTimes(2) // vuelve a leer la carta tras guardar
+})
+
+test('el editor guarda la dieta: vegano implica vegetariano', async () => {
+  guardarPlato.mockResolvedValue({ id: 50 })
+  abrirEditor()
+  await userEvent.click(await screen.findByRole('button', { name: 'Nuevo plato' }))
+  await userEvent.type(screen.getByLabelText('Nombre'), 'Tortilla')
+  await userEvent.type(screen.getByLabelText('Precio (€)'), '8,00')
+  await userEvent.click(screen.getByLabelText('Vegano'))
+  expect(screen.getByLabelText('Vegetariano')).toBeChecked()
+  await userEvent.click(screen.getByRole('button', { name: 'Crear plato' }))
+  expect(guardarPlato).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ vegano: true, vegetariano: true }), null)
 })
 
 test('un precio que no es un número no se envía', async () => {
@@ -342,6 +356,23 @@ test('Carta: menú del día con precio, qué incluye y sus platos; activo exige 
   })
   expect(await within(menu).findByText(/Ya sale arriba de la carta/)).toBeVisible()
   expect(within(menu).getByText(/^En la carta · 14,00/)).toBeVisible()
+})
+
+test('Ajustes: subir y quitar el logo del lugar', async () => {
+  subirLogo.mockResolvedValue({ ...CUENTA, restaurante: { ...CUENTA.restaurante, logo: '/api/r/k3m9x2qa/logo?v=2' } })
+  quitarLogo.mockResolvedValue({ ...CUENTA, restaurante: { ...CUENTA.restaurante, logo: null } })
+  const { container } = render(<MemoryRouter><Ajustes /></MemoryRouter>)
+  const region = await screen.findByRole('region', { name: 'Logo del lugar' })
+  const input = container.querySelector('#logo-restaurante')
+  await userEvent.upload(input, new File(['foto'], 'logo.png', { type: 'image/png' }))
+  await waitFor(() => expect(subirLogo).toHaveBeenCalledExactlyOnceWith('data:image/jpeg;base64,AAAA'))
+  expect(screen.getByRole('button', { name: 'Quitar logo' })).toBeVisible()
+  expect(region.querySelector('img[src="/api/r/k3m9x2qa/logo?v=2"]')).not.toBeNull()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Quitar logo' }))
+  await waitFor(() => expect(quitarLogo).toHaveBeenCalledOnce())
+  expect(await screen.findByText('Elegir logo')).toBeVisible()
+  expect(region.querySelector('img')).toBeNull()
 })
 
 test('Ajustes: color de la carta, lema con vista previa', async () => {

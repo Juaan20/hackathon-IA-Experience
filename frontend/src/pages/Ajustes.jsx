@@ -1,12 +1,14 @@
-import { Check, DoorOpen, LogOut, Plus, Trash2 } from 'lucide-react'
+import { Camera, Check, DoorOpen, LogOut, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { guardarRestaurante, guardarZonas, salir } from '../api.js'
+import { guardarRestaurante, guardarZonas, quitarLogo, salir, subirLogo } from '../api.js'
 import AvisoApp from '../components/AvisoApp.jsx'
 import MenuDueno from '../components/dueno/MenuDueno.jsx'
 import PuertaDueno from '../components/dueno/PuertaDueno.jsx'
 import Puestos from '../components/dueno/Puestos.jsx'
 import { botonPrincipal, botonSecundario, botonTexto, campo, COLORES_MARCA, colorDeMarca } from '../estilos.js'
+import { mensajeDe } from '../formato.js'
+import { reducirFoto } from '../reducirFoto.js'
 import { useEnvio } from '../usarEnvio.js'
 
 const tarjeta = 'space-y-3 rounded-lg bg-papel p-4'
@@ -43,7 +45,42 @@ function Datos({ cuenta, recargar }) {
   const [nombre, setNombre] = useState(cuenta.restaurante.nombre)
   const [color, setColor] = useState(COLORES_MARCA[cuenta.restaurante.color] ? cuenta.restaurante.color : 'azul')
   const [lema, setLema] = useState(cuenta.restaurante.lema ?? '')
+  const [logo, setLogo] = useState(cuenta.restaurante.logo ?? null)
+  const [logoOcupado, setLogoOcupado] = useState(false)
+  const [errorLogo, setErrorLogo] = useState(null)
   const envio = useEnvio()
+
+  async function elegirLogo(evento) {
+    const archivo = evento.target.files?.[0]
+    evento.target.value = ''
+    if (!archivo) return
+    setLogoOcupado(true)
+    setErrorLogo(null)
+    try {
+      const imagen = await reducirFoto(archivo, 0.85, 512)
+      const actualizada = await subirLogo(imagen)
+      setLogo(actualizada?.restaurante?.logo ?? null)
+      await recargar()
+    } catch (fallo) {
+      setErrorLogo(mensajeDe(fallo, 'No se ha podido guardar el logo. Inténtalo de nuevo.'))
+    } finally {
+      setLogoOcupado(false)
+    }
+  }
+
+  async function borrarLogo() {
+    setLogoOcupado(true)
+    setErrorLogo(null)
+    try {
+      await quitarLogo()
+      setLogo(null)
+      await recargar()
+    } catch (fallo) {
+      setErrorLogo(mensajeDe(fallo, 'No se ha podido quitar el logo. Inténtalo de nuevo.'))
+    } finally {
+      setLogoOcupado(false)
+    }
+  }
 
   function guardar(evento) {
     evento.preventDefault()
@@ -78,6 +115,45 @@ function Datos({ cuenta, recargar }) {
               Sale debajo del nombre en la carta. {lema.length} de {MAX_LEMA} caracteres.
             </span>
           </div>
+          <section aria-label="Logo del lugar" className="space-y-2">
+            <h3 className="font-semibold">Logo o foto del lugar</h3>
+            <div className="flex items-center gap-3">
+              {logo ? (
+                <img src={logo} alt="" className="size-16 shrink-0 rounded-full bg-barra object-cover ring-1 ring-linea" />
+              ) : (
+                <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center rounded-full bg-barra text-tinta-suave">
+                  <Camera className="size-6" />
+                </span>
+              )}
+              <div className="flex min-w-0 flex-col gap-1">
+                <input
+                  type="file"
+                  accept="image/*"
+                  id="logo-restaurante"
+                  onChange={elegirLogo}
+                  disabled={logoOcupado}
+                  className="sr-only"
+                />
+                <label htmlFor="logo-restaurante" className={`${botonSecundario} inline-flex w-auto! cursor-pointer items-center gap-2`}>
+                  <Camera aria-hidden="true" className="size-5" />
+                  {logo ? 'Cambiar logo' : 'Elegir logo'}
+                </label>
+                {logo && (
+                  <button
+                    type="button"
+                    onClick={borrarLogo}
+                    disabled={logoOcupado}
+                    className={`${botonTexto} inline-flex items-center gap-1.5`}
+                  >
+                    <Trash2 aria-hidden="true" className="size-4" />
+                    Quitar logo
+                  </button>
+                )}
+              </div>
+            </div>
+            <p className="text-sm text-tinta-suave">Sale en lo alto de la carta de tus clientes, en lugar de la inicial. JPEG, PNG o WebP.</p>
+            {errorLogo && <AvisoApp>{errorLogo}</AvisoApp>}
+          </section>
           <fieldset>
             <legend className="font-semibold">Color de la carta</legend>
             <div className="mt-1 grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -96,7 +172,7 @@ function Datos({ cuenta, recargar }) {
             </div>
           </fieldset>
         </div>
-        <VistaPrevia nombre={nombre} lema={lema} color={color} />
+        <VistaPrevia nombre={nombre} lema={lema} color={color} logo={logo} />
       </div>
       {envio.error && <AvisoApp>{envio.error}</AvisoApp>}
       {envio.hecho && <p role="status" className="font-semibold text-exito">{envio.hecho}</p>}
@@ -106,7 +182,7 @@ function Datos({ cuenta, recargar }) {
 }
 
 // Cabecera de la carta del cliente en pequeño, como en components/mesa/Cabecera.jsx.
-function VistaPrevia({ nombre, lema, color }) {
+function VistaPrevia({ nombre, lema, color, logo }) {
   const fondo = colorDeMarca(color)
   return (
     <figure className="self-start">
@@ -114,9 +190,13 @@ function VistaPrevia({ nombre, lema, color }) {
       <div aria-hidden="true" className="rounded-lg px-4 pt-3 pb-4 text-white" style={{ backgroundColor: fondo }}>
         <p className="inline-flex min-h-7 items-center rounded-full bg-black/20 px-2.5 text-sm font-bold">Mesa 1</p>
         <div className="mt-3 flex items-center gap-3">
-          <span className="titular grid size-12 shrink-0 place-items-center rounded-full bg-white text-3xl" style={{ color: fondo }}>
-            {nombre.trim().charAt(0).toUpperCase() || '?'}
-          </span>
+          {logo ? (
+            <img src={logo} alt="" className="size-12 shrink-0 rounded-full bg-white object-cover" />
+          ) : (
+            <span className="titular grid size-12 shrink-0 place-items-center rounded-full bg-white text-3xl" style={{ color: fondo }}>
+              {nombre.trim().charAt(0).toUpperCase() || '?'}
+            </span>
+          )}
           <div className="min-w-0">
             <p className="titular text-2xl leading-none wrap-break-word">{nombre.trim() || 'Tu restaurante'}</p>
             {lema.trim() && <p className="mt-1 text-sm leading-snug">{lema}</p>}

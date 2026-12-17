@@ -11,7 +11,7 @@ export function leerMesa(mesa) {
     // JSON roto: se trata como vacío
   }
   localStorage.removeItem(clave(mesa))
-  return { fecha: hoy(), codigos: [], alergenos: [], preguntado: false }
+  return { fecha: hoy(), codigos: [], alergenos: [], dieta: null, preguntado: false }
 }
 
 // Etapa 8: token de la mesa (parámetro k del QR). Se guarda aparte y sin fecha: un QR impreso vale meses.

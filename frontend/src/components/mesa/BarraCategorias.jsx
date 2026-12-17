@@ -5,7 +5,7 @@ const chip = 'inline-flex min-h-11 shrink-0 items-center rounded-full px-4 font-
 
 // F30: categorías fijas arriba; la que se está viendo queda resaltada mientras se baja.
 export default function BarraCategorias({ categorias }) {
-  const { t } = useIdioma()
+  const { t, tr } = useIdioma()
   const [activa, setActiva] = useState(categorias[0]?.id ?? null)
   const barra = useRef(null)
 
@@ -44,7 +44,7 @@ export default function BarraCategorias({ categorias }) {
           onClick={() => setActiva(id)}
           className={`${chip} ${id === activa ? 'bg-boli text-white shadow-[0_6px_16px_-6px_rgb(31_63_191/0.7)]' : 'bg-papel text-tinta shadow-[0_1px_2px_rgb(22_33_61/0.08)] ring-1 ring-linea/60 hover:bg-boli-claro'}`}
         >
-          {nombre}
+          {tr(nombre)}
         </a>
       ))}
     </nav>

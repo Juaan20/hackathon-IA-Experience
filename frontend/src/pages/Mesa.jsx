@@ -11,6 +11,7 @@ import Cabecera from '../components/mesa/Cabecera.jsx'
 import EstadoPedido from '../components/mesa/EstadoPedido.jsx'
 import EstadoSesion from '../components/mesa/EstadoSesion.jsx'
 import HojaAlergias from '../components/mesa/HojaAlergias.jsx'
+import HojaDieta from '../components/mesa/HojaDieta.jsx'
 import HojaLaMesa from '../components/mesa/HojaLaMesa.jsx'
 import HojaPlato from '../components/mesa/HojaPlato.jsx'
 import ListaPlatos from '../components/mesa/ListaPlatos.jsx'
@@ -27,7 +28,7 @@ const SIN_PEDIDO = { lineas: [], menus: [] }
 
 export default function Mesa() {
   const idioma = useIdiomaGuardado()
-  const { t } = idioma
+  const { t, tr } = idioma
   const { n, rid } = useParams()
   fijarRestaurante(rid) // /r/:rid/mesa/:n; sin rid, las rutas /api sin restaurante
   // Lo que recuerda el móvil va por restaurante y mesa.
@@ -87,6 +88,7 @@ export default function Mesa() {
   const { datos: carta, sinConexion: sinCarta, escribir: escribirCarta } = useConsulta(() => leerCarta(), 30_000)
   const { datos: rondas, sinConexion: sinRondas, escribir: escribirRondas } = useConsulta(leerRondas, 2500)
   const [misAlergias, setMisAlergias] = useState(() => leerMesa(guardada).alergenos)
+  const [dieta, setDieta] = useState(() => leerMesa(guardada).dieta ?? null)
   const [preguntado, setPreguntado] = useState(() => leerMesa(guardada).preguntado)
   const [vista, setVista] = useState('carta') // carta | revision | estado
   const [pedido, setPedido] = useState(SIN_PEDIDO) // lo que se está pidiendo en este móvil: { lineas, menus }
@@ -142,6 +144,11 @@ export default function Mesa() {
     const enOrden = carta.alergenos.map((a) => a.codigo).filter((c) => codigos.includes(c))
     guardarMesa(guardada, { alergenos: enOrden })
     setMisAlergias(enOrden)
+  }
+
+  function guardarDieta(nueva) {
+    guardarMesa(guardada, { dieta: nueva })
+    setDieta(nueva)
   }
 
   // F26: la pregunta inicial ya no vuelve a salir en este móvil y mesa.
@@ -230,7 +237,7 @@ export default function Mesa() {
 
   return (
     <ContextoIdioma value={idioma}>
-      <div className="mx-auto max-w-xl">
+      <div className="mesa-pagina mx-auto max-w-xl">
         <title>{`${t.mesa(mesa)} - ${carta?.restaurante ?? 'La Comanda'}`}</title>
         <Cabecera
           restaurante={carta?.restaurante ?? 'La Comanda'}
@@ -239,13 +246,15 @@ export default function Mesa() {
           sinIA={sinIA}
           misAlergias={misAlergias}
           alergenos={alergenos}
+          dieta={dieta}
           ocupado={ocupado}
           alAbrirAlergias={abrirAlergias}
+          alAbrirDieta={() => setHoja({ dieta: true })}
           alAbrirMesa={() => (puedePedir ? setHoja({ mesa: true }) : mostrarAvisoSesion())}
         />
 
         {(misAlergias.length > 0 || (verCarta && categorias.length > 0)) && (
-          <div className="sticky top-0 z-20 border-b-2 border-linea bg-barra">
+          <div className="mesa-barra sticky top-0 z-20 border-b-2 border-linea bg-barra">
             {misAlergias.length > 0 && (
               <CintaAlergias misAlergias={misAlergias} alergenos={alergenos} ocupado={ocupado} alCambiar={abrirAlergias} />
             )}
@@ -253,13 +262,13 @@ export default function Mesa() {
           </div>
         )}
 
-        <main ref={principal} tabIndex={-1} className="pt-3 outline-none">
-          {(sinCarta || sinRondas) && <div className="px-3 pb-3"><AvisoApp rol="status">{t.sinConexion}</AvisoApp></div>}
+        <main ref={principal} tabIndex={-1} className="mesa-main pt-3 outline-none">
+          {(sinCarta || sinRondas) && <div className="px-3 pb-3 md:px-0"><AvisoApp rol="status">{t.sinConexion}</AvisoApp></div>}
           {sesion.estado === 'sin_qr' && (
-            <div ref={avisoSesion} tabIndex={-1} className="px-3 pb-3 outline-none"><AvisoApp rol="status">{t.escaneaQr}</AvisoApp></div>
+            <div ref={avisoSesion} tabIndex={-1} className="px-3 pb-3 outline-none md:px-0"><AvisoApp rol="status">{t.escaneaQr}</AvisoApp></div>
           )}
           {!puedePedir && sesion.estado !== 'sin_qr' && (
-            <div className="px-3 pb-3">
+            <div className="px-3 pb-3 md:px-0">
               <EstadoSesion
                 ref={avisoSesion}
                 estado={sesion.estado}
@@ -271,7 +280,7 @@ export default function Mesa() {
           )}
 
           {vista === 'revision' && (
-            <div className="px-3 pb-6">
+            <div className="px-3 pb-6 md:px-0">
               <Revision
                 borrador={borrador}
                 errorBorrador={errorBorrador}
@@ -298,7 +307,7 @@ export default function Mesa() {
           )}
 
           {vista !== 'revision' && rondas?.length > 0 && (
-            <section aria-label={t.tusRondas} className="space-y-3 px-3 pb-3">
+            <section aria-label={t.tusRondas} className="space-y-3 px-3 pb-3 md:px-0">
               {rondas.toReversed().map((ronda) => (
                 <EstadoPedido key={ronda.codigo} pedido={ronda} alergenos={alergenos} alVolver={() => irA('carta')} />
               ))}
@@ -314,9 +323,9 @@ export default function Mesa() {
                 <PreguntaAlergias alNinguna={contestado} alMarcar={abrirAlergias} />
               )}
               {cambiando !== null && (
-                <div className="mx-3 mb-2 rounded-xl border-2 border-boli bg-papel p-3">
+                <div className="mx-3 mb-2 rounded-xl border-2 border-boli bg-papel p-3 md:mx-0">
                   <p className="font-bold">
-                    {t.eligeSustituto(carta.platos.find((p) => p.id === pedido.lineas[cambiando].plato_id).nombre)}
+                    {t.eligeSustituto(tr(carta.platos.find((p) => p.id === pedido.lineas[cambiando].plato_id).nombre))}
                   </p>
                   <button type="button" onClick={() => revisar(pedido)} className={`mt-2 ${botonSecundario}`}>{t.noCambiarlo}</button>
                 </div>
@@ -334,12 +343,12 @@ export default function Mesa() {
                   {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-28 rounded-xl bg-linea motion-safe:animate-pulse" />)}
                 </div>
               )}
-              <Asistente sinIA={sinIA} />
-              <footer className="px-4 pt-6 pb-24 text-center text-tinta-suave">{t.pie}</footer>
+              <Asistente sinIA={sinIA} platos={carta?.platos ?? []} alergenos={alergenos ?? []} />
+              <footer className="px-4 pt-6 pb-24 text-center text-tinta-suave md:px-0">{t.pie}</footer>
 
               {/* «Preguntar» flota sobre la carta, justo encima de la barra del pedido. */}
               <div className="pointer-events-none sticky bottom-0 z-20">
-                <div className="flex justify-end px-3 pb-3">
+                <div className="flex justify-end px-3 pb-3 md:px-0">
                   <a
                     href="#asistente"
                     className="pointer-events-auto inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-boli bg-papel px-4 text-lg font-bold text-boli transition-colors hover:bg-boli-claro"
@@ -366,6 +375,9 @@ export default function Mesa() {
 
         {hoja?.alergiasAntes && (
           <HojaAlergias alergenos={alergenos} marcadas={misAlergias} alCambiar={guardarAlergias} alCerrar={cerrarAlergias} />
+        )}
+        {hoja?.dieta && (
+          <HojaDieta dieta={dieta} alCambiar={guardarDieta} alCerrar={() => setHoja(null)} />
         )}
         {hoja?.plato && (
           <HojaPlato

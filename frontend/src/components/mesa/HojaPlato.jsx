@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
-import { botonPrincipal } from '../../estilos.js'
+import { botonPrincipal, etiquetaCambio } from '../../estilos.js'
 import { euros } from '../../formato.js'
 import { useIdioma } from '../../idioma.js'
 import AlergenoIcono from '../AlergenoIcono.jsx'
+import DietaIcono from '../DietaIcono.jsx'
 import ImagenPlato, { esFoto } from '../ImagenPlato.jsx'
 import { AvisoPlato } from './AlergiasPlato.jsx'
 import HojaCliente from './HojaCliente.jsx'
@@ -34,10 +35,10 @@ function ListaAlergenos({ codigos, misAlergias, alergenos }) {
 }
 
 function Ficha({ plato, misAlergias, alergenos }) {
-  const { t, nombres, unir } = useIdioma()
+  const { t, nombres, unir, tr } = useIdioma()
   if (!plato.ficha_revisada) return <p className="mt-4 font-semibold">{t.noConsta}</p>
   const ingredientes = plato.ingredientes
-    .map((i) => (i.alergenos.length ? `${i.nombre} (${unir(nombres(i.alergenos, alergenos))})` : i.nombre))
+    .map((i) => (i.alergenos.length ? `${tr(i.nombre)} (${unir(nombres(i.alergenos, alergenos))})` : tr(i.nombre)))
     .join(', ')
   return (
     <dl className="mt-4 space-y-4">
@@ -67,22 +68,29 @@ function Ficha({ plato, misAlergias, alergenos }) {
 
 // `linea` llega cuando se edita o se sustituye un plato ya pedido: conserva su cantidad y su nota.
 export default function HojaPlato({ plato, linea, alergenos, misAlergias = [], alGuardar, alCerrar }) {
-  const { t } = useIdioma()
+  const { t, tr } = useIdioma()
   const [cantidad, setCantidad] = useState(linea?.cantidad ?? 1)
   const [nota, setNota] = useState(linea?.nota ?? '')
   const agotado = Boolean(plato.agotado)
+  const dieta = plato.ficha_revisada ? (plato.vegano ? t.vegano : plato.vegetariano ? t.vegetariano : null) : null
 
   return (
-    <HojaCliente titulo={plato.nombre} alCerrar={alCerrar}>
+    <HojaCliente titulo={tr(plato.nombre)} alCerrar={alCerrar}>
       {esFoto(plato.imagen) && (
         <ImagenPlato imagen={plato.imagen} className="mt-3 aspect-[4/3] max-h-64 w-full" agotado={agotado} perezosa={false} />
       )}
       <div className="mt-3 flex items-center gap-4">
         {!esFoto(plato.imagen) && <ImagenPlato imagen={plato.imagen} className="size-32" agotado={agotado} perezosa={false} />}
         <div className="min-w-0 space-y-2">
-          <p className="leading-snug">{plato.descripcion}</p>
+          <p className="leading-snug">{tr(plato.descripcion)}</p>
           <p className={`text-2xl font-bold tabular-nums ${agotado ? 'text-tinta-suave line-through' : ''}`}>{euros(plato.precio_centimos)}</p>
           {agotado && <p className="inline-flex min-h-7 items-center rounded-md bg-tinta px-2.5 text-sm font-bold text-white">{t.agotado}</p>}
+          {dieta && (
+            <p className={`${etiquetaCambio} w-fit gap-1.5`}>
+              <DietaIcono codigo={plato.vegano ? 'vegano' : 'vegetariano'} nombre={dieta} tamano="sm" decorativo />
+              {dieta}
+            </p>
+          )}
         </div>
       </div>
       {misAlergias.length > 0 && (

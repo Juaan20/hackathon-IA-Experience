@@ -126,7 +126,7 @@ export const zonasEfectivas = (restaurante) =>
 /** Objeto Cuenta (plan 7.3 y 13.3). */
 export function leerCuenta(duenoId) {
   const fila = db.prepare(
-    `SELECT d.email, r.id, r.nombre, r.mesas, r.color, r.lema, r.zonas, r.auto_abrir,
+    `SELECT d.email, r.id, r.nombre, r.mesas, r.color, r.lema, r.zonas, r.auto_abrir, r.logo_version,
        EXISTS (SELECT 1 FROM puestos p WHERE p.restaurante_id = r.id AND p.tipo = 'cocina' AND p.clave_hash IS NOT NULL) AS cocina_con_codigo
      FROM duenos d JOIN restaurantes r ON r.id = d.restaurante_id WHERE d.id = ?`,
   ).get(duenoId);
@@ -139,6 +139,8 @@ export function leerCuenta(duenoId) {
       color: fila.color, lema: fila.lema, zonas: zonasEfectivas(fila),
       // Etapa 10 (plan 18): el primer escaneo del QR abre la mesa.
       auto_abrir: fila.auto_abrir === 1,
+      // Logo del lugar: URL versionada o null si no tiene.
+      logo: fila.logo_version ? `/api/r/${fila.id}/logo?v=${fila.logo_version}` : null,
     },
   };
 }

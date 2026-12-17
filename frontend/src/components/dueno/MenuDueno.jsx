@@ -31,7 +31,7 @@ export default function MenuDueno({ cuenta, children }) {
   const { pathname, search } = useLocation()
   const navegar = useNavigate()
   const ver = new URLSearchParams(search).get('ver')
-  const { id, nombre } = cuenta.restaurante
+  const { id, nombre, logo } = cuenta.restaurante
 
   async function cerrarSesion() {
     try {
@@ -45,9 +45,13 @@ export default function MenuDueno({ cuenta, children }) {
     <div className="tema-personal min-h-dvh bg-barra text-tinta md:flex">
       <aside className="border-b border-linea bg-barra md:sticky md:top-0 md:flex md:h-dvh md:w-64 md:shrink-0 md:flex-col md:border-r md:border-b-0 print:hidden">
         <div className="flex items-center gap-3 px-3 pt-3 md:m-3 md:mb-1 md:rounded-lg md:border md:border-linea md:bg-papel md:px-3 md:py-2.5">
-          <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-boli-claro text-boli">
-            <Store className="size-4" />
-          </span>
+          {logo ? (
+            <img src={logo} alt="" className="size-8 shrink-0 rounded-full bg-boli-claro object-cover" />
+          ) : (
+            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-boli-claro text-boli">
+              <Store className="size-4" />
+            </span>
+          )}
           <div className="min-w-0 leading-tight">
             <p className="truncate font-bold">{nombre}</p>
             <p className="truncate text-sm text-tinta-suave">Restaurante</p>

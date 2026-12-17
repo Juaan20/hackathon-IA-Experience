@@ -11,10 +11,10 @@ export const MAX_MENUS = 5
 
 // F33: tarjeta destacada arriba de la carta.
 export function TarjetaMenu({ menu, enPedido, alElegir }) {
-  const { t } = useIdioma()
+  const { t, tr } = useIdioma()
   const lleno = enPedido >= MAX_MENUS
   return (
-    <section aria-labelledby="titulo-menu" className="mx-3 mt-5 overflow-hidden rounded-2xl border-2 border-boli bg-papel">
+    <section aria-labelledby="titulo-menu" className="mx-3 mt-5 overflow-hidden rounded-2xl border-2 border-boli bg-papel md:mx-0 md:mt-0">
       <div className="flex items-start gap-3 p-4">
         <span className="grid size-12 shrink-0 place-items-center rounded-full bg-boli text-white" aria-hidden="true">
           <UtensilsCrossed className="size-6" />
@@ -22,7 +22,7 @@ export function TarjetaMenu({ menu, enPedido, alElegir }) {
         <div className="min-w-0 flex-1">
           <h2 id="titulo-menu" className="titular text-titulo">{t.menuDia}</h2>
           <p className="mt-1 text-2xl font-bold tabular-nums text-boli">{euros(menu.precio_centimos)}</p>
-          {menu.descripcion && <p className="mt-1 leading-snug text-tinta-suave">{menu.descripcion}</p>}
+          {menu.descripcion && <p className="mt-1 leading-snug text-tinta-suave">{tr(menu.descripcion)}</p>}
         </div>
       </div>
       <div className="border-t-2 border-dashed border-linea p-3">
@@ -34,7 +34,7 @@ export function TarjetaMenu({ menu, enPedido, alElegir }) {
 }
 
 function Curso({ nombre, campo, ids, platos, eleccion, opcional, misAlergias, alergenos, alCambiar }) {
-  const { t } = useIdioma()
+  const { t, tr } = useIdioma()
   const elegido = eleccion?.plato_id ?? null
   const opciones = ids.map((id) => platos.find((p) => p.id === id)).filter(Boolean)
   const radio = (valor) => ({
@@ -57,7 +57,7 @@ function Curso({ nombre, campo, ids, platos, eleccion, opcional, misAlergias, al
             <input {...radio(plato.id)} disabled={Boolean(plato.agotado)} />
             <ImagenPlato imagen={plato.imagen} className="size-12" />
             <span className="min-w-0 flex-1 space-y-1">
-              <span className={`block leading-tight font-bold ${plato.agotado ? 'line-through' : ''}`}>{plato.nombre}</span>
+              <span className={`block leading-tight font-bold ${plato.agotado ? 'line-through' : ''}`}>{tr(plato.nombre)}</span>
               {plato.agotado && <span className="inline-flex min-h-6 items-center rounded-md bg-tinta px-2 text-sm font-bold text-white">{t.agotado}</span>}
               <Pictogramas plato={plato} misAlergias={misAlergias} alergenos={alergenos} />
               <AvisoPlato plato={plato} misAlergias={misAlergias} alergenos={alergenos} />
@@ -92,7 +92,7 @@ const limpia = (eleccion) => eleccion && { plato_id: eleccion.plato_id, nota: el
 
 // F33: elegir primero, segundo y postre (opcional), con nota por plato. `actual` llega al editar un menú ya pedido.
 export function HojaMenu({ menu, platos, alergenos, misAlergias, actual, alGuardar, alCerrar }) {
-  const { t } = useIdioma()
+  const { t, tr } = useIdioma()
   const [eleccion, setEleccion] = useState(() => actual ?? { primero: null, segundo: null, postre: null })
   const completo = eleccion.primero && eleccion.segundo
   const comun = { platos, misAlergias, alergenos }
@@ -101,7 +101,7 @@ export function HojaMenu({ menu, platos, alergenos, misAlergias, actual, alGuard
   return (
     <HojaCliente titulo={t.menuDia} alCerrar={alCerrar}>
       <p className="text-lg font-bold tabular-nums">{euros(menu.precio_centimos)}</p>
-      {menu.descripcion && <p className="text-tinta-suave">{menu.descripcion}</p>}
+      {menu.descripcion && <p className="text-tinta-suave">{tr(menu.descripcion)}</p>}
       <form
         method="dialog"
         onSubmit={() => alGuardar({ primero: limpia(eleccion.primero), segundo: limpia(eleccion.segundo), postre: limpia(eleccion.postre) })}

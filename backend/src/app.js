@@ -107,6 +107,7 @@ export function crearApp() {
   app.use('/api', mismoOrigen);
   // Etapa 7: las fotos de los platos y su sugerencia viajan en base64 (plan 14). El resto, 20 kB.
   app.use('/api/dueno/platos', ...fotosConSesion);
+  app.use('/api/dueno/restaurante/logo', ...fotosConSesion);
   app.use(express.json({ limit: '20kb' }));
   // Etapa 5: las rutas públicas y de cocina, con restaurante en /api/r/:rid y sin él (= demo) en /api.
   app.use('/api/r/:rid', cargarRestaurante, carta, asistente, pedidos, cocina, tpv, mesa);

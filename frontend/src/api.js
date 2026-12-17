@@ -159,6 +159,8 @@ export const leerCuenta = () => pedirComoDueno('GET', '/cuenta')
 // Etapa 10: `auto_abrir` (abrir la mesa al escanear el QR) solo se manda si se da; si no, el servidor lo conserva.
 export const guardarRestaurante = ({ nombre, mesas, color, lema, auto_abrir }) =>
   pedirComoDueno('PUT', '/dueno/restaurante', { nombre, mesas, color, lema, ...(auto_abrir !== undefined && { auto_abrir }) })
+export const subirLogo = (imagen) => pedirComoDueno('PUT', '/dueno/restaurante/logo', { imagen })
+export const quitarLogo = () => pedirComoDueno('DELETE', '/dueno/restaurante/logo')
 export const guardarZonas = (zonas) => pedirComoDueno('PUT', '/dueno/zonas', { zonas })
 // Etapa 8: enlace (con token) de cada mesa y regenerar los QR si se ha filtrado alguno.
 export const leerEnlacesMesas = async () => (await pedirComoDueno('GET', '/dueno/mesas/enlaces')).mesas

@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { db, DEMO, enTransaccion, leerPlatos } from './db.js';
+import { db, DEMO, DIETAS_DEMO, enTransaccion, leerPlatos } from './db.js';
 import { decidir } from './decidir.js';
 import { asegurarPlatoMenu } from './menuDia.js';
 import { analizarNota } from './notas.js';
@@ -248,7 +248,7 @@ function crearCarta(ahora) {
   let id = Math.max(101, otros + 1);
   const plato = db.prepare(
     `INSERT INTO platos (id, restaurante_id, categoria_id, nombre, alias, descripcion, precio_centimos, coste_centimos, trazas,
-       ficha_revisada, agotado, foto_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       ficha_revisada, agotado, foto_version, vegano, vegetariano) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const ingrediente = db.prepare('INSERT INTO ingredientes (plato_id, nombre, alergenos) VALUES (?, ?, ?)');
   const foto = db.prepare('INSERT INTO fotos_platos (plato_id, tipo, datos) VALUES (?, ?, ?)');
@@ -258,8 +258,10 @@ function crearCarta(ahora) {
     const datos = existsSync(archivo) ? readFileSync(archivo) : null;
     const conFoto = datos && datos[0] === 0xff && datos[1] === 0xd8 && datos[2] === 0xff;
     const alias = [...new Set([nombre.toLowerCase(), ...cortas])];
+    const vegano = DIETAS_DEMO.veganos.includes(nombre);
+    const vegetariano = vegano || DIETAS_DEMO.vegetarianos.includes(nombre);
     plato.run(id, DEMO, categorias.get(cat), nombre, JSON.stringify(alias), descripcion, precio, coste, JSON.stringify(trazas),
-      Number(revisada), Number(AGOTADOS.includes(slug)), conFoto ? ahora.getTime() : null);
+      Number(revisada), Number(AGOTADOS.includes(slug)), conFoto ? ahora.getTime() : null, Number(vegano), Number(vegetariano));
     for (const i of ingredientes) ingrediente.run(id, i.nombre, JSON.stringify(i.alergenos));
     if (conFoto) foto.run(id, 'image/jpeg', datos);
     porSlug.set(slug, { id, slug, cat, precio, coste });

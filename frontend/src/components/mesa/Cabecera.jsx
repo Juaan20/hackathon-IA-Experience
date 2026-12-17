@@ -1,4 +1,4 @@
-import { TriangleAlert, Users } from 'lucide-react'
+import { Salad, TriangleAlert, Users } from 'lucide-react'
 import { colorDeMarca, etiquetaCambio } from '../../estilos.js'
 import { IDIOMAS, useIdioma } from '../../idioma.js'
 
@@ -28,8 +28,8 @@ function SelectorIdioma() {
 }
 
 // F30: banda con el color del restaurante, inicial en círculo, nombre, lema y mesa.
-export default function Cabecera({ restaurante, marca, mesa, sinIA, misAlergias, alergenos, ocupado, alAbrirAlergias, alAbrirMesa }) {
-  const { t } = useIdioma()
+export default function Cabecera({ restaurante, marca, mesa, sinIA, misAlergias, alergenos, dieta, ocupado, alAbrirAlergias, alAbrirDieta, alAbrirMesa }) {
+  const { t, tr } = useIdioma()
   const fondo = colorDeMarca(marca?.color)
   return (
     <header className="marca marca-cabecera relative isolate overflow-hidden rounded-b-[2rem] text-white" style={{ backgroundColor: fondo }}>
@@ -39,22 +39,34 @@ export default function Cabecera({ restaurante, marca, mesa, sinIA, misAlergias,
           <SelectorIdioma />
         </div>
         <div className="mt-4 flex items-center gap-4">
-          <span
-            aria-hidden="true"
-            className="marca-inicial titular grid size-16 shrink-0 place-items-center rounded-full bg-white text-4xl shadow-[0_10px_24px_-8px_rgb(0_0_0/0.55)] ring-4 ring-white/25"
-            style={{ color: fondo }}
-          >
-            {restaurante.trim().charAt(0).toUpperCase()}
-          </span>
+          {marca?.logo ? (
+            <img
+              src={marca.logo}
+              alt=""
+              className="marca-inicial size-16 shrink-0 rounded-full bg-white object-cover shadow-[0_10px_24px_-8px_rgb(0_0_0/0.55)] ring-4 ring-white/25"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="marca-inicial titular grid size-16 shrink-0 place-items-center rounded-full bg-white text-4xl shadow-[0_10px_24px_-8px_rgb(0_0_0/0.55)] ring-4 ring-white/25"
+              style={{ color: fondo }}
+            >
+              {restaurante.trim().charAt(0).toUpperCase()}
+            </span>
+          )}
           <div className="min-w-0">
             <p className="titular text-4xl leading-none wrap-break-word drop-shadow-[0_2px_8px_rgb(0_0_0/0.25)] sm:text-5xl">{restaurante}</p>
-            {marca?.lema && <p className="mt-1.5 leading-snug text-white">{marca.lema}</p>}
+            {marca?.lema && <p className="mt-1.5 leading-snug text-white">{tr(marca.lema)}</p>}
           </div>
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <button type="button" disabled={!alergenos || ocupado} onClick={alAbrirAlergias} className={botonBanda}>
             <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
             {t.misAlergias(misAlergias.length)}
+          </button>
+          <button type="button" disabled={!alergenos || ocupado} onClick={alAbrirDieta} className={botonBanda}>
+            <Salad className="size-5 shrink-0" aria-hidden="true" />
+            {dieta ? `${t.dieta}: ${t[dieta]}` : t.dieta}
           </button>
           <button type="button" onClick={alAbrirMesa} className={botonBanda}>
             <Users className="size-5 shrink-0" aria-hidden="true" />

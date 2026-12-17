@@ -446,6 +446,83 @@ body:has(.tema-personal) { background-color: #090b13; color-scheme: dark; }
 
 .pedido-boton { border-radius: 1rem; }
 
+/* Carta en escritorio: barra lateral con la marca y las categorías; la carta a la derecha.
+   En móvil (< 768px) se queda la columna única de siempre. */
+@media (min-width: 768px) {
+  .mesa-pagina {
+    display: grid;
+    grid-template-columns: 19rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 1.75rem;
+    max-width: 82rem;
+    padding: 1.5rem;
+    align-items: start;
+  }
+  .mesa-pagina > header {
+    grid-column: 1;
+    grid-row: 1;
+    border-radius: 1.25rem;
+  }
+  .mesa-pagina > header .titular {
+    font-size: 1.75rem;
+    line-height: 1.05;
+  }
+  .mesa-barra {
+    grid-column: 1;
+    grid-row: 2;
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+    z-index: 20;
+    border-bottom: 0;
+    background: transparent;
+    padding-top: 0.75rem;
+  }
+  .mesa-barra nav {
+    flex-direction: column;
+    gap: 0.25rem;
+    overflow: visible;
+    padding: 0;
+  }
+  .mesa-barra nav a {
+    width: 100%;
+    min-height: 2.75rem;
+    border-radius: 0.75rem;
+  }
+  .mesa-main {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-width: 0;
+    padding-top: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .mesa-main [data-categoria] ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    align-items: stretch;
+  }
+}
+
+/* Avatar del cocinero del asistente: respira, parpadea y se mueve un poco al pensar o responder. */
+.avatar-cocinero .avatar-cuerpo { transform-origin: 60px 120px; }
+.avatar-cocinero .avatar-ojo { transform-box: fill-box; transform-origin: center; }
+.avatar-cocinero .avatar-puntos circle { transform-box: fill-box; }
+@media (prefers-reduced-motion: no-preference) {
+  .avatar-cocinero .avatar-cuerpo { animation: avatar-respira 3.6s ease-in-out infinite; }
+  .avatar-cocinero .avatar-ojo { animation: avatar-parpadea 4.6s ease-in-out infinite; }
+  .avatar-cocinero[data-estado='pensando'] .avatar-cuerpo { animation-duration: 1.8s; }
+  .avatar-cocinero[data-estado='pensando'] .avatar-puntos circle { animation: avatar-punto 1.2s ease-in-out infinite; }
+  .avatar-cocinero[data-estado='pensando'] .avatar-puntos circle:nth-child(2) { animation-delay: 0.15s; }
+  .avatar-cocinero[data-estado='pensando'] .avatar-puntos circle:nth-child(3) { animation-delay: 0.3s; }
+  .avatar-cocinero[data-estado='responde'] .avatar-brillo { animation: avatar-brillo 1.6s ease-in-out infinite; }
+}
+@keyframes avatar-respira { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.2px); } }
+@keyframes avatar-parpadea { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.12); } }
+@keyframes avatar-punto { 0%, 100% { opacity: 0.35; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-1.5px); } }
+@keyframes avatar-brillo { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
 @media (prefers-reduced-motion: no-preference) {
   .marca-inicial { animation: carta-salta 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 0.1s backwards; }
   .carta-plato { animation: personal-sube 0.45s var(--ease-papel) backwards; }

@@ -1,17 +1,17 @@
 import { useState } from 'react'
-import { MessageCircleQuestion } from 'lucide-react'
 import { preguntarAsistente } from '../../api.js'
 import { botonPrincipal, campo, etiquetaCambio } from '../../estilos.js'
 import { mensajeDe } from '../../formato.js'
 import { useIdioma } from '../../idioma.js'
 import AvisoApp from '../AvisoApp.jsx'
+import AvatarCocinero from './AvatarCocinero.jsx'
 
 // Los ejemplos van en español en los dos idiomas: el asistente lee las fichas en español.
 const EJEMPLOS = ['¿El arroz meloso de setas lleva marisco?', '¿La tarta del día lleva frutos secos?', '¿Qué platos llevan sésamo?']
 
 // Como components/Preguntas.jsx, con los textos traducidos (F35).
-export default function Asistente({ sinIA = false }) {
-  const { t } = useIdioma()
+export default function Asistente({ sinIA = false, platos = [], alergenos = [] }) {
+  const { t, respuestaAsistente } = useIdioma()
   const [pregunta, setPregunta] = useState('')
   const [respuesta, setRespuesta] = useState(null)
   const [error, setError] = useState(null)
@@ -33,12 +33,14 @@ export default function Asistente({ sinIA = false }) {
   }
 
   return (
-    <section id="asistente" aria-labelledby="titulo-asistente" className="mx-3 mt-8 scroll-mt-36 rounded-2xl bg-papel p-4">
-      <h2 id="titulo-asistente" className="titular flex items-center gap-2 text-titulo">
-        <MessageCircleQuestion className="size-7 shrink-0" aria-hidden="true" />
-        {t.asistenteTitulo}
-      </h2>
-      {t.respuestasEnEspanol && <p className="mt-1 text-tinta-suave">{t.respuestasEnEspanol}</p>}
+    <section id="asistente" aria-labelledby="titulo-asistente" className="mx-3 mt-8 scroll-mt-36 rounded-2xl bg-papel p-4 md:mx-0">
+      <div className="flex items-center gap-3">
+        <AvatarCocinero estado={cargando ? 'pensando' : respuesta ? 'responde' : 'reposo'} />
+        <div className="min-w-0">
+          <h2 id="titulo-asistente" className="titular text-titulo">{t.asistenteTitulo}</h2>
+          {t.respuestasEnEspanol && <p className="mt-1 text-tinta-suave">{t.respuestasEnEspanol}</p>}
+        </div>
+      </div>
       <form
         className="mt-3 space-y-3"
         onSubmit={(e) => {
@@ -54,7 +56,7 @@ export default function Asistente({ sinIA = false }) {
         {cargando && <p className="h-14 rounded-lg bg-linea motion-safe:animate-pulse"><span className="sr-only">{t.consultando}</span></p>}
         {respuesta && (
           <div className="rounded-lg border-2 border-control p-3">
-            <p lang="es" className="text-lg font-bold leading-snug">{respuesta.respuesta}</p>
+            <p lang="es" className="text-lg font-bold leading-snug">{respuestaAsistente(respuesta, platos, alergenos)}</p>
             <p className={`mt-2 ${etiquetaCambio}`}>{respuesta.modo === 'ia' ? t.conIA : t.sinIA}</p>
           </div>
         )}

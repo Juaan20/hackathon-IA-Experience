@@ -55,6 +55,8 @@ export default function FormPlato({ plato, categorias, alergenos, categoriaInici
     ingredientes: plato?.ingredientes ?? [],
     trazas: plato?.trazas ?? [],
     ficha_revisada: plato?.ficha_revisada ?? false,
+    vegano: plato?.vegano ?? false,
+    vegetariano: plato?.vegano ? true : (plato?.vegetariano ?? false),
   }))
   // foto: la que ya tiene (URL), una nueva elegida (data URL) o «quitar».
   const [foto, setFoto] = useState(() => ({ actual: esFoto(plato?.imagen) ? plato.imagen : null, nueva: null, quitar: false }))
@@ -141,6 +143,8 @@ export default function FormPlato({ plato, categorias, alergenos, categoriaInici
         ingredientes: datos.ingredientes.map((i) => ({ nombre: i.nombre, alergenos: i.alergenos })),
         trazas: datos.trazas,
         ficha_revisada: datos.ficha_revisada,
+        vegano: datos.vegano,
+        vegetariano: datos.vegetariano,
       }, idGuardado)
       setIdGuardado(guardado.id)
     } catch (fallo) {
@@ -317,6 +321,33 @@ export default function FormPlato({ plato, categorias, alergenos, categoriaInici
             </span>
           </span>
         </label>
+
+        <section aria-label="Dieta" className="rounded-lg bg-barra p-3">
+          <h2 className="font-semibold">Dieta (opcional)</h2>
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+            <label className="flex min-h-11 items-center gap-2 font-semibold">
+              <input
+                type="checkbox"
+                className="size-5 shrink-0 accent-boli"
+                checked={datos.vegano}
+                onChange={(e) => cambiar(e.target.checked ? { vegano: true, vegetariano: true } : { vegano: false })}
+              />
+              Vegano
+            </label>
+            <label className="flex min-h-11 items-center gap-2 font-semibold">
+              <input
+                type="checkbox"
+                className="size-5 shrink-0 accent-boli"
+                checked={datos.vegetariano}
+                onChange={(e) => cambiar(e.target.checked ? { vegetariano: true } : { vegetariano: false, vegano: false })}
+              />
+              Vegetariano
+            </label>
+          </div>
+          <p className="text-sm text-tinta-suave">
+            Márcalo solo si lo has comprobado: el cliente verá el sello en la ficha del plato. Vegano implica vegetariano. Si no marcas nada, no se enseña sello.
+          </p>
+        </section>
 
         {error && <AvisoApp>{error}</AvisoApp>}
         <button disabled={ocupado} className={botonPrincipal}>{plato || idGuardado ? 'Guardar cambios' : 'Crear plato'}</button>

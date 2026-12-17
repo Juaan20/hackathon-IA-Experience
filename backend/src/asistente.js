@@ -2,7 +2,8 @@
 import { CODIGOS, NOMBRE } from './alergenos.js';
 import { leerPlatos } from './db.js';
 import { avisoDePlato } from './decidir.js';
-import { extraerConIA } from './asistenteIA.js';
+import { extraerConIA, responderConIA } from './asistenteIA.js';
+import { menuPublico } from './menuDia.js';
 import { buscarAlergenos, encaja, normalizar, trocear } from './notas.js';
 
 const NO_CONSTA = 'No consta, pregunta en cocina.';
@@ -98,5 +99,12 @@ export async function responder({ pregunta, plato_id = null, sin_ia = false, res
   if (plato && alergenos.length) return contestar('alergenos', textoAlergenos(plato, alergenos));
   if (plato && /alergen|ingrediente|\bque (lleva|contiene|tiene)/.test(texto)) return contestar('ficha', textoFicha(plato));
   if (!plato && alergenos.length && pideLista) return contestar('lista', textoLista(platos, alergenos));
+
+  // Pregunta general de la carta (precio, recomendación, dieta, menú…): la IA redacta con los datos del menú.
+  // Solo si la IA está disponible y la pregunta no implica alérgenos (esos siempre los decide el código).
+  if (ia && !alergenos.length) {
+    const libre = await responderConIA({ pregunta, platos, menu: menuPublico(restauranteId) });
+    if (libre) return contestar('libre', libre);
+  }
   return contestar('no_consta', NO_CONSTA);
 }

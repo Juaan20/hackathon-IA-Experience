@@ -34,31 +34,11 @@ function mensajeAvisoEn(aviso) {
 // Las plantillas de asistente.js en inglés, a partir del mismo veredicto (tipo, plato, alérgenos) y la carta.
 function respuestaAsistenteEn(respuesta, platos, alergenos) {
   if (respuesta.tipo === 'no_consta') return 'Not on record, ask the kitchen.'
-  const plato = platos.find((p) => p.id === respuesta.plato_id)
-  if (!plato || !Array.isArray(plato.ingredientes)) return respuesta.respuesta
   const orden = alergenos.length ? alergenos.map((a) => a.codigo) : Object.keys(ALERGENOS_EN)
   const nom = (codigo) => ALERGENOS_EN[codigo] ?? codigo
   const delPlato = (p) => orden.filter((c) => p.ingredientes.some((i) => i.alergenos.includes(c)))
-  const nombrePlato = `${trEn(plato.nombre)}.`
 
-  if (respuesta.tipo === 'alergenos') {
-    const frases = respuesta.alergenos.map((a) => {
-      const con = plato.ingredientes.filter((i) => i.alergenos.includes(a)).map((i) => trEn(i.nombre))
-      if (con.length) return `The recipe card lists ${nom(a)}: ${con.join(', ')}.`
-      if (plato.trazas.includes(a)) return `The recipe card lists possible traces of ${nom(a)}.`
-      return `The recipe card does not list ${nom(a)}.`
-    })
-    return [nombrePlato, ...frases, CONFIRMA_EN].join(' ')
-  }
-  if (respuesta.tipo === 'ficha') {
-    const lleva = delPlato(plato)
-    const trazas = plato.trazas.map(nom)
-    const frases = [nombrePlato]
-    if (lleva.length) frases.push(`The recipe card lists: ${lleva.map(nom).join(', ')}.`)
-    else if (!trazas.length) frases.push('The recipe card lists none of the 14 allergens.')
-    if (trazas.length) frases.push(`Possible traces: ${trazas.join(', ')}.`)
-    return [...frases, CONFIRMA_EN].join(' ')
-  }
+  // Listas y dieta no dependen de un plato concreto (plato_id puede ser null).
   if (respuesta.tipo === 'lista') {
     const revisados = platos.filter((p) => p.ficha_revisada && Array.isArray(p.ingredientes))
     const enumerar = (lista) => lista.map((p) => trEn(p.nombre)).join(', ')
@@ -96,6 +76,29 @@ function respuestaAsistenteEn(respuesta, platos, alergenos) {
     if (!marcados.length) return `No dishes are marked as ${etiqueta}. ${CONFIRMA_EN}`
     return `Dishes marked as ${etiqueta}: ${marcados.join(', ')}. `
       + `We only mark dishes the restaurant has labelled this way; if a dish does not say so, ask the staff. ${CONFIRMA_EN}`
+  }
+
+  const plato = platos.find((p) => p.id === respuesta.plato_id)
+  if (!plato || !Array.isArray(plato.ingredientes)) return respuesta.respuesta
+  const nombrePlato = `${trEn(plato.nombre)}.`
+
+  if (respuesta.tipo === 'alergenos') {
+    const frases = respuesta.alergenos.map((a) => {
+      const con = plato.ingredientes.filter((i) => i.alergenos.includes(a)).map((i) => trEn(i.nombre))
+      if (con.length) return `The recipe card lists ${nom(a)}: ${con.join(', ')}.`
+      if (plato.trazas.includes(a)) return `The recipe card lists possible traces of ${nom(a)}.`
+      return `The recipe card does not list ${nom(a)}.`
+    })
+    return [nombrePlato, ...frases, CONFIRMA_EN].join(' ')
+  }
+  if (respuesta.tipo === 'ficha') {
+    const lleva = delPlato(plato)
+    const trazas = plato.trazas.map(nom)
+    const frases = [nombrePlato]
+    if (lleva.length) frases.push(`The recipe card lists: ${lleva.map(nom).join(', ')}.`)
+    else if (!trazas.length) frases.push('The recipe card lists none of the 14 allergens.')
+    if (trazas.length) frases.push(`Possible traces: ${trazas.join(', ')}.`)
+    return [...frases, CONFIRMA_EN].join(' ')
   }
   return respuesta.respuesta
 }

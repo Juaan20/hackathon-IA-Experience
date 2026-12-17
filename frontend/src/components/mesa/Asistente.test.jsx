@@ -97,6 +97,21 @@ test('una pregunta en inglés responde en inglés aunque la interfaz esté en es
   expect(await screen.findByText('Creamy mushroom rice. The recipe card lists crustaceans: prawn stock. Check with the staff.')).toBeVisible()
 })
 
+test('las listas sin alérgeno también salen en inglés cuando la pregunta es en inglés', async () => {
+  const PLATOS = [
+    { id: 1, nombre: 'Croquetas de jamón', ficha_revisada: true, alergenos: ['leche'], ingredientes: [{ nombre: 'leche', alergenos: ['leche'] }], trazas: [] },
+    { id: 2, nombre: 'Ensaladilla rusa', ficha_revisada: true, alergenos: [], ingredientes: [{ nombre: 'patata', alergenos: [] }], trazas: [] },
+    { id: 14, nombre: 'Tarta del día', ficha_revisada: false, alergenos: [], ingredientes: [], trazas: [] },
+  ]
+  preguntarAsistente.mockResolvedValue({
+    tipo: 'lista_sin', respuesta: 'La ficha no indica leche en: Ensaladilla rusa. No consta: Tarta del día. Confírmalo con el personal.',
+    plato_id: null, alergenos: ['leche'], modo: 'ia',
+  })
+  render(<Asistente platos={PLATOS} alergenos={[{ codigo: 'leche', nombre: 'leche' }]} />)
+  await userEvent.type(screen.getByLabelText('Tu pregunta'), 'Im Alergic to milk{Enter}')
+  expect(await screen.findByText('The recipe card does not list milk in: Russian salad. Not on record: Cake of the day. Check with the staff.')).toBeVisible()
+})
+
 test('la pregunta no pasa de 300 caracteres', () => {
   render(<Asistente />)
   expect(screen.getByLabelText('Tu pregunta')).toHaveAttribute('maxlength', '300')

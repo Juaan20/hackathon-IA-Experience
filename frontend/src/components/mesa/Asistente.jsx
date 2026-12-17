@@ -10,8 +10,8 @@ import AvatarCocinero from './AvatarCocinero.jsx'
 const EJEMPLOS = ['¿El arroz meloso de setas lleva marisco?', '¿La tarta del día lleva frutos secos?', '¿Qué platos llevan sésamo?']
 
 // Como components/Preguntas.jsx, con los textos traducidos (F35).
-export default function Asistente({ sinIA = false }) {
-  const { t } = useIdioma()
+export default function Asistente({ sinIA = false, platos = [], alergenos = [] }) {
+  const { t, respuestaAsistente } = useIdioma()
   const [pregunta, setPregunta] = useState('')
   const [respuesta, setRespuesta] = useState(null)
   const [error, setError] = useState(null)
@@ -56,7 +56,7 @@ export default function Asistente({ sinIA = false }) {
         {cargando && <p className="h-14 rounded-lg bg-linea motion-safe:animate-pulse"><span className="sr-only">{t.consultando}</span></p>}
         {respuesta && (
           <div className="rounded-lg border-2 border-control p-3">
-            <p lang="es" className="text-lg font-bold leading-snug">{respuesta.respuesta}</p>
+            <p lang="es" className="text-lg font-bold leading-snug">{respuestaAsistente(respuesta, platos, alergenos)}</p>
             <p className={`mt-2 ${etiquetaCambio}`}>{respuesta.modo === 'ia' ? t.conIA : t.sinIA}</p>
           </div>
         )}

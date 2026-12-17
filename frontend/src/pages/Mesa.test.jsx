@@ -159,6 +159,19 @@ test('con ?ia=no se ve "Modo sin IA" y el pedido y el asistente piden sin_ia', a
   expect(crearPedido).toHaveBeenCalledWith(expect.objectContaining({ mesa: 5, sin_ia: true }))
 })
 
+test('en inglés, la respuesta del asistente se muestra en inglés con los datos de la carta', async () => {
+  localStorage.setItem('comanda:idioma', 'en')
+  preguntarAsistente.mockResolvedValue({
+    tipo: 'alergenos', respuesta: 'Arroz meloso de setas. La ficha indica crustáceos: fumet de gamba. Confírmalo con el personal.',
+    plato_id: 7, alergenos: ['crustaceos'], modo: 'diccionario',
+  })
+  abrirMesa()
+  const asistente = within(await screen.findByRole('region', { name: 'Ask about an allergen' }))
+  await usuario.click(asistente.getByRole('button', { name: '¿El arroz meloso de setas lleva marisco?' }))
+  expect(await asistente.findByText('Creamy mushroom rice. The recipe card lists crustaceans: prawn stock. Check with the staff.')).toBeVisible()
+  expect(asistente.getByText('Without AI')).toBeVisible()
+})
+
 test('el avatar del asistente pasa de reposo a pensando y luego a responde', async () => {
   const pendiente = Promise.withResolvers()
   preguntarAsistente.mockReturnValue(pendiente.promise)
@@ -278,19 +291,28 @@ test('F34: «La mesa» enseña lo pedido por todos y avisa al camarero', async (
   expect(hoja.getByRole('button', { name: 'Pedir la cuenta' })).toBeEnabled()
 })
 
-test('F35: ES/EN traduce la carta y los alérgenos, se recuerda y no dice «safe»', async () => {
+test('F35: ES/EN traduce la carta, la comida y los alérgenos, se recuerda y no dice «safe»', async () => {
   const { unmount } = abrirMesa()
   await pulsar('EN')
   expect(screen.getByRole('button', { name: 'My allergies: 0' })).toBeVisible()
   expect(screen.getByRole('heading', { name: 'Does anyone at the table have a food allergy?' })).toBeVisible()
-  expect(within(screen.getByRole('button', { name: /Arroz meloso/ })).getByRole('img', { name: 'crustaceans' })).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Mains' })).toBeVisible()
+  const arroz = screen.getByRole('button', { name: /Creamy mushroom rice/ })
+  expect(arroz).toHaveTextContent('Creamy rice with seasonal mushrooms and Parmesan.')
+  expect(within(arroz).getByRole('img', { name: 'crustaceans' })).toBeVisible()
   expect(document.documentElement.lang).toBe('en')
   expect(localStorage.getItem('comanda:idioma')).toBe('en')
+
+  await usuario.click(arroz)
+  const ficha = within(screen.getByRole('dialog'))
+  expect(ficha.getByRole('heading', { name: 'Creamy mushroom rice' })).toBeVisible()
+  expect(ficha.getByText('rice, prawn stock (crustaceans)')).toBeVisible()
+  await usuario.click(ficha.getByRole('button', { name: 'Close' }))
 
   await pulsar('Yes, mark them')
   await usuario.click(screen.getByRole('checkbox', { name: 'crustaceans' }))
   await pulsar('Done')
-  expect(screen.getByRole('button', { name: /Pollo asado/ })).toHaveTextContent('Not listed in the recipe card')
+  expect(screen.getByRole('button', { name: /Roast lemon chicken/ })).toHaveTextContent('Not listed in the recipe card')
   expect(document.body.textContent).not.toMatch(PROHIBIDO)
 
   unmount()

@@ -29,7 +29,7 @@ function SelectorIdioma() {
 
 // F30: banda con el color del restaurante, inicial en círculo, nombre, lema y mesa.
 export default function Cabecera({ restaurante, marca, mesa, sinIA, misAlergias, alergenos, ocupado, alAbrirAlergias, alAbrirMesa }) {
-  const { t } = useIdioma()
+  const { t, tr } = useIdioma()
   const fondo = colorDeMarca(marca?.color)
   return (
     <header className="marca marca-cabecera relative isolate overflow-hidden rounded-b-[2rem] text-white" style={{ backgroundColor: fondo }}>
@@ -48,7 +48,7 @@ export default function Cabecera({ restaurante, marca, mesa, sinIA, misAlergias,
           </span>
           <div className="min-w-0">
             <p className="titular text-4xl leading-none wrap-break-word drop-shadow-[0_2px_8px_rgb(0_0_0/0.25)] sm:text-5xl">{restaurante}</p>
-            {marca?.lema && <p className="mt-1.5 leading-snug text-white">{marca.lema}</p>}
+            {marca?.lema && <p className="mt-1.5 leading-snug text-white">{tr(marca.lema)}</p>}
           </div>
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-2">

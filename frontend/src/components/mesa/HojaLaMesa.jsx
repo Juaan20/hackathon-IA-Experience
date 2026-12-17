@@ -12,7 +12,7 @@ const BOTONES = [['camarero', 'llamarCamarero', BellRing, botonPrincipal], ['cue
 
 // F34: lo pedido hoy por toda la mesa (de todos los móviles, sin notas) y las llamadas al camarero.
 export default function HojaLaMesa({ mesa, alCerrar }) {
-  const { t } = useIdioma()
+  const { t, tr } = useIdioma()
   const { datos, sinConexion, escribir } = useConsulta(() => leerPedidoMesa(mesa), 4000)
   const [enviando, setEnviando] = useState(null)
   const [error, setError] = useState(null)
@@ -54,7 +54,7 @@ export default function HojaLaMesa({ mesa, alCerrar }) {
             {datos.lineas.map((l, i) => (
               <li key={i} className={`flex justify-between gap-3 ${delMenu(l) ? 'pl-5 text-tinta-suave' : ''}`}>
                 <span className="min-w-0">
-                  {delMenu(l) ? l.nombre : `${l.cantidad} × ${l.menu_dia ? t.menuDia : l.nombre}`}
+                  {delMenu(l) ? tr(l.nombre) : `${l.cantidad} × ${l.menu_dia ? t.menuDia : tr(l.nombre)}`}
                 </span>
                 {!delMenu(l) && <span className="shrink-0 font-semibold tabular-nums">{euros(l.importe_centimos)}</span>}
               </li>

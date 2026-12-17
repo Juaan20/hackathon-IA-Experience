@@ -1,8 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { CONTENIDO_EN } from './contenidoEn.js'
 import { nombresDe } from './formato.js'
 
-// F35: la carta del cliente en español o en inglés. Solo la interfaz y los alérgenos;
-// los platos, las notas y las respuestas del servidor siguen en español.
+// F35: la carta del cliente en español o en inglés: interfaz, alérgenos y contenido de la carta
+// (categorías, platos, descripciones, ingredientes, lema y menú). Las notas del cliente y su
+// texto libre se quedan tal cual; las respuestas del asistente se traducen en el cliente con la
+// misma carta (el servidor sigue respondiendo en español).
 // Regla N13: ningún texto dice que un plato no tiene riesgo (ni en inglés).
 const CLAVE = 'comanda:idioma'
 export const IDIOMAS = [['es', 'ES', 'Español'], ['en', 'EN', 'English']]
@@ -10,6 +13,67 @@ export const IDIOMAS = [['es', 'ES', 'Español'], ['en', 'EN', 'English']]
 const ALERGENOS_EN = {
   gluten: 'gluten', crustaceos: 'crustaceans', huevos: 'eggs', pescado: 'fish', cacahuetes: 'peanuts', soja: 'soy', leche: 'milk',
   frutos_cascara: 'tree nuts', apio: 'celery', mostaza: 'mustard', sesamo: 'sesame', sulfitos: 'sulphites', altramuces: 'lupin', moluscos: 'molluscs',
+}
+
+const trEn = (texto) => (typeof texto === 'string' ? CONTENIDO_EN[texto] ?? texto : texto)
+const capitalizar = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1)
+const CONFIRMA_EN = 'Check with the staff.'
+
+// Los mensajes que genera el servidor (plantillas de decidir.js) en inglés, con los nombres traducidos.
+function mensajeAvisoEn(aviso) {
+  if (aviso.tipo === 'alergia_sin_identificar') return 'We could not identify the whole allergy from the note. Please tell the staff.'
+  const nombre = ALERGENOS_EN[aviso.alergeno] ?? aviso.alergeno
+  if (aviso.tipo === 'ingrediente') {
+    return `The recipe card lists ${nombre}: ${(aviso.ingredientes ?? []).map(trEn).join(', ')}.`
+  }
+  if (aviso.tipo === 'trazas') return `The recipe card lists possible traces of ${nombre}.`
+  if (aviso.tipo === 'no_consta') return `${capitalizar(nombre)}: not on record, ask the kitchen.`
+  return aviso.mensaje
+}
+
+// Las plantillas de asistente.js en inglés, a partir del mismo veredicto (tipo, plato, alérgenos) y la carta.
+function respuestaAsistenteEn(respuesta, platos, alergenos) {
+  if (respuesta.tipo === 'no_consta') return 'Not on record, ask the kitchen.'
+  const plato = platos.find((p) => p.id === respuesta.plato_id)
+  if (!plato || !Array.isArray(plato.ingredientes)) return respuesta.respuesta
+  const orden = alergenos.length ? alergenos.map((a) => a.codigo) : Object.keys(ALERGENOS_EN)
+  const nom = (codigo) => ALERGENOS_EN[codigo] ?? codigo
+  const delPlato = (p) => orden.filter((c) => p.ingredientes.some((i) => i.alergenos.includes(c)))
+  const nombrePlato = `${trEn(plato.nombre)}.`
+
+  if (respuesta.tipo === 'alergenos') {
+    const frases = respuesta.alergenos.map((a) => {
+      const con = plato.ingredientes.filter((i) => i.alergenos.includes(a)).map((i) => trEn(i.nombre))
+      if (con.length) return `The recipe card lists ${nom(a)}: ${con.join(', ')}.`
+      if (plato.trazas.includes(a)) return `The recipe card lists possible traces of ${nom(a)}.`
+      return `The recipe card does not list ${nom(a)}.`
+    })
+    return [nombrePlato, ...frases, CONFIRMA_EN].join(' ')
+  }
+  if (respuesta.tipo === 'ficha') {
+    const lleva = delPlato(plato)
+    const trazas = plato.trazas.map(nom)
+    const frases = [nombrePlato]
+    if (lleva.length) frases.push(`The recipe card lists: ${lleva.map(nom).join(', ')}.`)
+    else if (!trazas.length) frases.push('The recipe card lists none of the 14 allergens.')
+    if (trazas.length) frases.push(`Possible traces: ${trazas.join(', ')}.`)
+    return [...frases, CONFIRMA_EN].join(' ')
+  }
+  if (respuesta.tipo === 'lista') {
+    const revisados = platos.filter((p) => p.ficha_revisada && Array.isArray(p.ingredientes))
+    const enumerar = (lista) => lista.map((p) => trEn(p.nombre)).join(', ')
+    const frases = []
+    for (const a of respuesta.alergenos) {
+      const con = revisados.filter((p) => delPlato(p).includes(a))
+      const trazas = revisados.filter((p) => !con.includes(p) && p.trazas.includes(a))
+      frases.push(con.length ? `The recipe card lists ${nom(a)}: ${enumerar(con)}.` : `The recipe card does not list ${nom(a)} as an ingredient.`)
+      if (trazas.length) frases.push(`Possible traces: ${enumerar(trazas)}.`)
+    }
+    const sinRevisar = platos.filter((p) => !p.ficha_revisada)
+    if (sinRevisar.length) frases.push(`Not on record: ${enumerar(sinRevisar)}.`)
+    return [...frases, CONFIRMA_EN].join(' ')
+  }
+  return respuesta.respuesta
 }
 
 export const TEXTOS = {
@@ -90,6 +154,8 @@ export const TEXTOS = {
     noEsAlergia: 'No es una alergia',
     deshacer: 'Deshacer',
     sinEntender: 'No hemos entendido toda la nota. Llegará a cocina tal cual, para revisar',
+    revisarNota: (x) => `Revisar la nota: no hemos entendido «${x}»`,
+    clienteDiceNoEsAlergia: (x) => `El cliente dice que no es alergia: ${x}`,
     cambiarPlato: 'Cambiar de plato',
     recordar: 'Recordar para las próximas rondas',
     recordadas: (x) => `Recordadas en este móvil: ${x}`,
@@ -212,6 +278,8 @@ export const TEXTOS = {
     noEsAlergia: 'Not an allergy',
     deshacer: 'Undo',
     sinEntender: 'We did not understand the whole note. It will reach the kitchen as written, to be checked',
+    revisarNota: (x) => `Check the note: we did not understand “${x}”`,
+    clienteDiceNoEsAlergia: (x) => `The customer says it is not an allergy: ${x}`,
     cambiarPlato: 'Change dish',
     recordar: 'Remember for the next rounds',
     recordadas: (x) => `Remembered on this phone: ${x}`,
@@ -238,7 +306,7 @@ export const TEXTOS = {
     conIA: 'With AI',
     sinIA: 'Without AI',
     errorConsulta: 'We could not check. Please try again.',
-    respuestasEnEspanol: 'Ask in Spanish: answers come from the Spanish recipe cards.',
+    respuestasEnEspanol: 'Write your question in Spanish: the recipe cards are in Spanish.',
     laMesaAyuda: 'Everything ordered today at this table, from every phone.',
     mesaVacia: 'Nothing has been ordered at this table yet.',
     cargandoMesa: 'Loading the table order',
@@ -264,10 +332,19 @@ export const TEXTOS = {
 const LISTAS = { es: new Intl.ListFormat('es'), en: new Intl.ListFormat('en') }
 
 function valorDe(idioma, cambiar) {
+  const enIngles = idioma === 'en'
   return {
     idioma,
     t: TEXTOS[idioma],
     cambiar,
+    // Traduce textos de la carta (nombre, descripción, ingrediente, categoría…). Si no está en el
+    // diccionario, se queda igual: es el caso de los platos creados por el dueño.
+    tr: (texto) => (enIngles ? trEn(texto) : texto),
+    // Mensaje de un aviso del servidor en el idioma activo.
+    aviso: (aviso) => (enIngles ? mensajeAvisoEn(aviso) : aviso.mensaje),
+    // Respuesta del asistente en el idioma activo (en inglés se rehace con la misma carta).
+    respuestaAsistente: (respuesta, platos = [], alergenos = []) =>
+      enIngles ? respuestaAsistenteEn(respuesta, platos, alergenos) : respuesta.respuesta,
     // `alergenos` es la lista de la carta: en español se usan sus nombres.
     nombres: (codigos, alergenos) =>
       idioma === 'en' ? codigos.map((c) => ALERGENOS_EN[c] ?? c) : nombresDe(codigos, alergenos),

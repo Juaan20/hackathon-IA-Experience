@@ -4,8 +4,8 @@ import { useIdioma } from '../../idioma.js'
 
 // Pedido en curso, fijo abajo. Los menús del día (F33) se ven con sus platos.
 export default function BarraPedido({ lineas, menus = [], platos, precioMenu = 0, alRevisar }) {
-  const { t } = useIdioma()
-  const nombre = (id) => platos.find((p) => p.id === id)?.nombre ?? ''
+  const { t, tr } = useIdioma()
+  const nombre = (id) => tr(platos.find((p) => p.id === id)?.nombre ?? '')
   const unidades = lineas.reduce((suma, l) => suma + l.cantidad, 0)
   const total = lineas.reduce((suma, l) => suma + l.cantidad * (platos.find((p) => p.id === l.plato_id)?.precio_centimos ?? 0), 0)
     + menus.length * precioMenu

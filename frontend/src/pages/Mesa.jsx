@@ -27,7 +27,7 @@ const SIN_PEDIDO = { lineas: [], menus: [] }
 
 export default function Mesa() {
   const idioma = useIdiomaGuardado()
-  const { t } = idioma
+  const { t, tr } = idioma
   const { n, rid } = useParams()
   fijarRestaurante(rid) // /r/:rid/mesa/:n; sin rid, las rutas /api sin restaurante
   // Lo que recuerda el móvil va por restaurante y mesa.
@@ -316,7 +316,7 @@ export default function Mesa() {
               {cambiando !== null && (
                 <div className="mx-3 mb-2 rounded-xl border-2 border-boli bg-papel p-3">
                   <p className="font-bold">
-                    {t.eligeSustituto(carta.platos.find((p) => p.id === pedido.lineas[cambiando].plato_id).nombre)}
+                    {t.eligeSustituto(tr(carta.platos.find((p) => p.id === pedido.lineas[cambiando].plato_id).nombre))}
                   </p>
                   <button type="button" onClick={() => revisar(pedido)} className={`mt-2 ${botonSecundario}`}>{t.noCambiarlo}</button>
                 </div>
@@ -334,7 +334,7 @@ export default function Mesa() {
                   {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-28 rounded-xl bg-linea motion-safe:animate-pulse" />)}
                 </div>
               )}
-              <Asistente sinIA={sinIA} />
+              <Asistente sinIA={sinIA} platos={carta?.platos ?? []} alergenos={alergenos ?? []} />
               <footer className="px-4 pt-6 pb-24 text-center text-tinta-suave">{t.pie}</footer>
 
               {/* «Preguntar» flota sobre la carta, justo encima de la barra del pedido. */}

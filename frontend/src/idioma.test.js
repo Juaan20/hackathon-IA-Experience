@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { CONTENIDO_EN } from './contenidoEn.js'
 import { TEXTOS } from './idioma.js'
 
 // Regla N13 en los dos idiomas: nunca «apto», «seguro», «sin alérgenos»; en inglés, tampoco «safe».
@@ -22,4 +23,9 @@ test('los dos idiomas tienen las mismas claves', () => {
 test('en inglés, la ficha que no indica tus alérgenos no se traduce como «safe»', () => {
   expect(TEXTOS.en.noIndicaTus).toBe('Not listed in the recipe card')
   expect(TEXTOS.es.noIndicaTus).toBe('La ficha no indica tus alérgenos')
+})
+
+test('el contenido de la carta en inglés no usa palabras prohibidas y no tiene traducciones vacías', () => {
+  const malos = Object.entries(CONTENIDO_EN).filter(([, texto]) => typeof texto !== 'string' || !texto.trim() || PROHIBIDO.test(texto))
+  expect(malos).toEqual([])
 })

@@ -19,13 +19,30 @@ const NO_CONSTA = {
 }
 const preguntar = () => screen.getByRole('button', { name: 'Preguntar' })
 
+// Carta de ejemplo: un plato revisado con alérgeno y otro sin revisar. Los ejemplos salen de aquí.
+const PLATOS = [
+  { id: 7, nombre: 'Arroz meloso de setas', ficha_revisada: true, alergenos: ['crustaceos', 'leche'] },
+  { id: 14, nombre: 'Tarta del día', ficha_revisada: false, alergenos: [] },
+]
+const ALERGENOS = [{ codigo: 'crustaceos', nombre: 'crustáceos' }, { codigo: 'leche', nombre: 'leche' }]
+const EJEMPLOS = [
+  '¿Lleva crustáceos el plato Arroz meloso de setas?',
+  '¿Lleva leche el plato Tarta del día?',
+  '¿Qué platos llevan sésamo?',
+]
+
+test('los ejemplos se generan con los platos reales de la carta', () => {
+  render(<Asistente platos={PLATOS} alergenos={ALERGENOS} />)
+  expect(screen.getAllByRole('button').map((b) => b.textContent.trim())).toEqual(['Preguntar', ...EJEMPLOS])
+})
+
 test.each([
-  ['¿El arroz meloso de setas lleva marisco?', RESPUESTA],
-  ['¿La tarta del día lleva frutos secos?', NO_CONSTA],
-  ['¿Qué platos llevan sésamo?', RESPUESTA],
+  [EJEMPLOS[0], RESPUESTA],
+  [EJEMPLOS[1], NO_CONSTA],
+  [EJEMPLOS[2], RESPUESTA],
 ])('el ejemplo "%s" pregunta al pulsarlo y pinta la respuesta', async (ejemplo, respuesta) => {
   preguntarAsistente.mockResolvedValue(respuesta)
-  render(<Asistente />)
+  render(<Asistente platos={PLATOS} alergenos={ALERGENOS} />)
   await userEvent.click(screen.getByRole('button', { name: ejemplo }))
   expect(preguntarAsistente).toHaveBeenCalledExactlyOnceWith({ pregunta: ejemplo, sin_ia: false })
   expect(await screen.findByText(respuesta.respuesta)).toBeVisible()

@@ -12,9 +12,10 @@ const Q1_TEXTO = 'Arroz meloso de setas. La ficha indica crustáceos: fumet de g
 
 const preguntar = (body) => request(app).post('/api/asistente').send(body);
 
-beforeEach(() => {
+beforeEach(async () => {
   sembrar();
   pedirJson.mockReset();
+  (await import('../src/ia.js')).iaConfigurada.mockReturnValue(true);
 });
 
 describe('POST /api/asistente con IA simulada', () => {
@@ -94,6 +95,29 @@ describe('POST /api/asistente con IA simulada', () => {
     expect(dos.body.modo).toBe('ia');
     expect(dos.body.alergenos).toEqual(['leche']);
     expect(dos.body.respuesta).toBe('Pollo asado con limón. La ficha no indica leche. Confírmalo con el personal.');
+  });
+
+  it('una pregunta general de la carta la contesta la IA con modo ia y tipo libre', async () => {
+    pedirJson.mockResolvedValueOnce({ plato_id: null, alergenos: [] })
+      .mockResolvedValueOnce({ respuesta: 'El plato más barato es el agua mineral.' });
+    const { body } = await preguntar({ pregunta: '¿Cuál es el plato más barato?' });
+    expect(body).toEqual({ tipo: 'libre', respuesta: 'El plato más barato es el agua mineral.', plato_id: null, alergenos: [], modo: 'ia' });
+    expect(pedirJson).toHaveBeenCalledTimes(2);
+  });
+
+  it('si la respuesta libre contiene una palabra prohibida, se queda en no_consta', async () => {
+    pedirJson.mockResolvedValueOnce({ plato_id: null, alergenos: [] })
+      .mockResolvedValueOnce({ respuesta: 'Ese plato es seguro.' });
+    const { body } = await preguntar({ pregunta: '¿Cuál me recomiendas?' });
+    expect(body.tipo).toBe('no_consta');
+    expect(body.respuesta).toBe('No consta, pregunta en cocina.');
+  });
+
+  it('con sin_ia no se pide respuesta libre a la IA', async () => {
+    const { body } = await preguntar({ pregunta: '¿Cuál es el plato más barato?', sin_ia: true });
+    expect(body.tipo).toBe('no_consta');
+    expect(body.modo).toBe('diccionario');
+    expect(pedirJson).not.toHaveBeenCalled();
   });
 
   it('con la clave de IA sin configurar responde en modo diccionario', async () => {

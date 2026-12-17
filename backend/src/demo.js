@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { db, DEMO, enTransaccion, leerPlatos } from './db.js';
+import { db, DEMO, DIETAS_DEMO, enTransaccion, leerPlatos } from './db.js';
 import { decidir } from './decidir.js';
 import { asegurarPlatoMenu } from './menuDia.js';
 import { analizarNota } from './notas.js';
@@ -235,13 +235,6 @@ function borrarDatos() {
   db.exec(`DELETE FROM categorias WHERE restaurante_id = '${DEMO}'`);
 }
 
-// Dieta declarada en la demo (solo se muestra el sello en la ficha del plato; vegano implica vegetariano).
-const VEGANOS = new Set(['borrajas', 'padron', 'melocoton', 'agua', 'cana', 'vino', 'vermut', 'refresco']);
-const VEGETARIANOS = new Set([
-  'bravas', 'tortilla', 'borrajas', 'padron', 'tarta-queso', 'torrija', 'flan', 'melocoton',
-  'cafe', 'agua', 'cana', 'vino', 'vermut', 'refresco',
-]);
-
 function crearCarta(ahora) {
   const categoria = db.prepare('INSERT INTO categorias (restaurante_id, nombre, orden, destino) VALUES (?, ?, ?, ?)');
   const categorias = new Map();
@@ -265,8 +258,8 @@ function crearCarta(ahora) {
     const datos = existsSync(archivo) ? readFileSync(archivo) : null;
     const conFoto = datos && datos[0] === 0xff && datos[1] === 0xd8 && datos[2] === 0xff;
     const alias = [...new Set([nombre.toLowerCase(), ...cortas])];
-    const vegano = VEGANOS.has(slug);
-    const vegetariano = vegano || VEGETARIANOS.has(slug);
+    const vegano = DIETAS_DEMO.veganos.includes(nombre);
+    const vegetariano = vegano || DIETAS_DEMO.vegetarianos.includes(nombre);
     plato.run(id, DEMO, categorias.get(cat), nombre, JSON.stringify(alias), descripcion, precio, coste, JSON.stringify(trazas),
       Number(revisada), Number(AGOTADOS.includes(slug)), conFoto ? ahora.getTime() : null, Number(vegano), Number(vegetariano));
     for (const i of ingredientes) ingrediente.run(id, i.nombre, JSON.stringify(i.alergenos));

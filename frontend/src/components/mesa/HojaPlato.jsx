@@ -4,6 +4,7 @@ import { botonPrincipal, etiquetaCambio } from '../../estilos.js'
 import { euros } from '../../formato.js'
 import { useIdioma } from '../../idioma.js'
 import AlergenoIcono from '../AlergenoIcono.jsx'
+import DietaIcono from '../DietaIcono.jsx'
 import ImagenPlato, { esFoto } from '../ImagenPlato.jsx'
 import { AvisoPlato } from './AlergiasPlato.jsx'
 import HojaCliente from './HojaCliente.jsx'
@@ -84,7 +85,12 @@ export default function HojaPlato({ plato, linea, alergenos, misAlergias = [], a
           <p className="leading-snug">{tr(plato.descripcion)}</p>
           <p className={`text-2xl font-bold tabular-nums ${agotado ? 'text-tinta-suave line-through' : ''}`}>{euros(plato.precio_centimos)}</p>
           {agotado && <p className="inline-flex min-h-7 items-center rounded-md bg-tinta px-2.5 text-sm font-bold text-white">{t.agotado}</p>}
-          {dieta && <p className={`${etiquetaCambio} w-fit`}>{dieta}</p>}
+          {dieta && (
+            <p className={`${etiquetaCambio} w-fit gap-1.5`}>
+              <DietaIcono codigo={plato.vegano ? 'vegano' : 'vegetariano'} nombre={dieta} tamano="sm" decorativo />
+              {dieta}
+            </p>
+          )}
         </div>
       </div>
       {misAlergias.length > 0 && (

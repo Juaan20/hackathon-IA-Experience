@@ -166,6 +166,8 @@ test('la ficha muestra el sello Vegano o Vegetariano solo si está marcado y se 
       : p.id === 12 ? { ...p, vegano: false, vegetariano: true } : p)),
   })
   abrirMesa()
+  expect(within(await screen.findByRole('button', { name: /Arroz meloso/ })).getByRole('img', { name: 'Vegano' })).toBeVisible()
+  expect(within(screen.getByRole('button', { name: /Pollo asado/ })).getByRole('img', { name: 'Vegetariano' })).toBeVisible()
   await pulsar(/Arroz meloso/)
   expect(within(screen.getByRole('dialog')).getByText('Vegano')).toBeVisible()
   await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cerrar' }))
@@ -175,6 +177,7 @@ test('la ficha muestra el sello Vegano o Vegetariano solo si está marcado y se 
   await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cerrar' }))
 
   await pulsar('EN')
+  expect(within(screen.getByRole('button', { name: /Creamy mushroom rice/ })).getByRole('img', { name: 'Vegan' })).toBeVisible()
   await pulsar(/Creamy mushroom rice/)
   expect(within(screen.getByRole('dialog')).getByText('Vegan')).toBeVisible()
 })

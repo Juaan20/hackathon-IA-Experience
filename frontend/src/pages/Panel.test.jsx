@@ -7,7 +7,7 @@ import Panel from './Panel.jsx'
 
 vi.mock('../api.js')
 
-// Forma de docs/plan.md 7.3
+// Forma de doc/plan.md 7.3
 const POLLO = { numero: 1844, mesa: 4, enviado_en: '2026-12-16T12:43:10.000Z', resumen: 'Pollo asado con limón', margen_centimos: 731 }
 const CANAS = { numero: 1843, mesa: 2, enviado_en: '2026-12-16T12:30:00.000Z', resumen: 'Caña de cerveza x2', margen_centimos: 406 }
 const HOY = { fecha: '2026-12-16', pedidos: 12, ventas_centimos: 31240, margen_centimos: 20110, ultimas: [POLLO, CANAS] }

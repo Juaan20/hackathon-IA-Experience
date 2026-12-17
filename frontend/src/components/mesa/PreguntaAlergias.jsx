@@ -5,7 +5,7 @@ import AlergenoIcono from '../AlergenoIcono.jsx'
 import { PICTOGRAMAS } from '../pictogramasAlergenos.js'
 
 // F26: la primera vez que este móvil abre la mesa. Va dentro de la página, encima de la carta,
-// y no como ventana emergente (docs/diseno.md, «Prohibido»): se puede contestar o seguir mirando.
+// y no como ventana emergente (doc/diseno.md, «Prohibido»): se puede contestar o seguir mirando.
 export function PreguntaAlergias({ alNinguna, alMarcar }) {
   const { t } = useIdioma()
   return (

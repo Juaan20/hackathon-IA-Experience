@@ -8,7 +8,7 @@
 
 **Stack:** Node 24, Express 5, `node:sqlite`, Vitest + `supertest`, React + Vite + Testing Library, Groq (`openai/gpt-oss-20b` por defecto) mediante `fetch`.
 
-**Spec:** `docs/plan.md` (6.3, 6.4, 6.5, 7.1, 7.3, 8 y 11), `docs/04-jurado.md`, `docs/02-investigacion.md`.
+**Spec:** `doc/plan.md` (6.3, 6.4, 6.5, 7.1, 7.3, 8 y 11), `doc/trabajo/04-jurado.md`, `doc/trabajo/02-investigacion.md`.
 
 ## Estado (rama `feat/ia-integracion`, 16/12/2026)
 
@@ -27,11 +27,11 @@ Integración con la base de `origin/back/etapa-1` y el front de `origin/main` (e
 - Asistente y chatbot, tras ajustar los prompts (alérgenos indirectos; «conviene» = rentabilidad): marisco → crustáceos y moluscos, caseína → leche, inyección → vacío, «¿qué me conviene más los martes?» → martes y `margen_total`. La redacción del chatbot se acepta con las mismas cifras.
 **Verificación real el 17/12/2026 (tarea 9, modelo `openai/gpt-oss-20b`, sobre la base temporal con El Somarda):**
 - `GET /api/salud` → `{ "ok": true, "ia": true }` con la clave de `backend/.env`.
-- Asistente (`sin_ia: false`): «¿Las croquetas caseras de jamón llevan leche?» → `modo: "ia"`, `tipo: "alergenos"`, respuesta exacta de la plantilla; «…llevan kiwi?» → `no_consta`, `modo: "ia"`. Captura: `docs/evidencia/m4b-asistente-con-ia.png`.
+- Asistente (`sin_ia: false`): «¿Las croquetas caseras de jamón llevan leche?» → `modo: "ia"`, `tipo: "alergenos"`, respuesta exacta de la plantilla; «…llevan kiwi?» → `no_consta`, `modo: "ia"`. Captura: `doc/evidencia/m4b-asistente-con-ia.png`.
 - Chatbot por HTTP: «¿Qué producto me sale más rentable el martes?» → `modo: "ia"`, consulta `{ dia_semana: 2, orden: "margen_total" }`, 554,46 € y 102 unidades (las mismas cifras que la plantilla); «¿Qué plato me conviene más los martes?» → `modo: "ia"` (interpretación + redacción).
 - Frase de la demo por HTTP (mesa 5, plato 101 con trazas de crustáceos, 10 intentos con pausas de 12 s): **10/10** con `modo: "ia"`, una única detección `crustaceos` con `origen: "ia"`, `requiere_aviso: true`. Borradores de prueba en base temporal (#10124-#10133), no en `backend/data.db`.
 - Respaldos: sin clave (`ia: false`) y con clave inválida → asistente y chatbot responden 200, `modo: "diccionario"`, misma respuesta/plantilla, sin errores.
-- N4 y N12 marcados en `docs/plan.md`.
+- N4 y N12 marcados en `doc/plan.md`.
 
 ---
 
@@ -48,28 +48,28 @@ Integración con la base de `origin/back/etapa-1` y el front de `origin/main` (e
 - Los tests **no** llaman a la red real. Se simula `ia.js` con `vi.mock`, salvo los tests unitarios de `ia.js`, que simulan `fetch`.
 - Dinero en céntimos enteros. Fechas de calendario en `Europe/Madrid`; horas con ISO UTC.
 - Commits pequeños, en español. Rama de trabajo aislada si el repo ya tiene base; integrar al final.
-- Variable nueva: `LIMITE_IA_POR_MINUTO` (por defecto `8`; `0` o negativo desactiva el límite). Se añade a `.env.example` y a `docs/plan.md` (tarea 0).
-- **Cambios de contrato propuestos (se reflejan en `docs/plan.md` en la tarea 0):**
+- Variable nueva: `LIMITE_IA_POR_MINUTO` (por defecto `8`; `0` o negativo desactiva el límite). Se añade a `.env.example` y a `doc/plan.md` (tarea 0).
+- **Cambios de contrato propuestos (se reflejan en `doc/plan.md` en la tarea 0):**
   - `POST /api/panel/chat` admite `sin_ia?` booleano opcional, igual que `/api/asistente` y `/api/pedidos`.
   - Se define `modo` en el asistente y en el chatbot (ver tarea 0).
   - La redacción del chatbot solo se acepta si todos sus números existen en la plantilla y nombra el mismo plato; se añade la comprobación de palabras prohibidas (`seguro`, `segura`, `apto`, `apta`).
   - El asistente no llama a la IA cuando el diccionario ya encontró un plato con ficha sin revisar: la respuesta es `no_consta` pase lo que pase y así no se espera a la IA en la escena 1:45 de la demo.
   - Nuevos módulos: `backend/src/limite.js`, `backend/src/carta.js`, `backend/src/notasIA.js`, `backend/src/chat.js`, `backend/src/panel.js`.
 
-## Dependencias de la base (docs/plan.md)
+## Dependencias de la base (doc/plan.md)
 
 Este plan se apoya en la etapa 1 (y en la consulta de rentabilidad de la etapa 2). No reimplementa la base. Consume:
 
 - `backend/src/alergenos.js`: `ALERGENOS` (array ordenado de `{ codigo, nombre }`), `CODIGOS` (lista ordenada de códigos), `NOMBRE` (mapa código → nombre en castellano).
-- `backend/src/notas.js`: `normalizar(texto)` y `detectarAlergenos(textoNormalizado)` exportados (tarea 3 los añade si no existen) y `analizarNota(nota)` → `{ modificaciones, detecciones, sin_entender }` con la forma del objeto Pedido de `docs/plan.md` 7.3. Cada detección es `{ alergeno, origen: "diccionario", texto, inicio, fin, corregida }`.
+- `backend/src/notas.js`: `normalizar(texto)` y `detectarAlergenos(textoNormalizado)` exportados (tarea 3 los añade si no existen) y `analizarNota(nota)` → `{ modificaciones, detecciones, sin_entender }` con la forma del objeto Pedido de `doc/plan.md` 7.3. Cada detección es `{ alergeno, origen: "diccionario", texto, inicio, fin, corregida }`.
 - `backend/src/db.js`: `db` (instancia abierta con `DB_FILE`; si la base usa otro nombre, se adapta solo el import).
 - `backend/src/seed.js`: `sembrar(db, ahora = new Date())`.
 - `backend/src/pedidos.js`: creación de borradores, cálculo de avisos y lectura del Pedido. La tarea 5 indica exactamente dónde insertar la IA.
 - `backend/src/routes/` y `backend/src/clave.js`: rutas, validación y cabecera `X-Clave`.
 
-Si al empezar no existe la etapa 1, se ejecuta antes `/construir únicamente la etapa 1 de docs/plan.md`. Este plan no duplica `db.js`, `seed.js`, `notas.js`, `decidir.js` ni `pedidos.js`.
+Si al empezar no existe la etapa 1, se ejecuta antes `/construir únicamente la etapa 1 de doc/plan.md`. Este plan no duplica `db.js`, `seed.js`, `notas.js`, `decidir.js` ni `pedidos.js`.
 
-**Orden respecto a las etapas de `docs/plan.md`:**
+**Orden respecto a las etapas de `doc/plan.md`:**
 - Tareas 0, 1 y 2: no dependen de nada; se pueden hacer ya.
 - Tareas 3, 4 y 5: necesitan la etapa 1.
 - Tareas 6 y 7 (chatbot): son la **etapa 3**. Se hacen después de la etapa 2 y son lo segundo que se recorta.
@@ -90,8 +90,8 @@ Cada punto tiene al menos un test en las tareas correspondientes.
 ## Tarea 0 — Reflejar las decisiones en el contrato
 
 **Archivos:**
-- Modificar: `docs/plan.md` (6.4, 7.1, 7.3 y 8)
-- Modificar: `docs/plan-front.md` (tabla de la API: body de `POST /api/panel/chat`)
+- Modificar: `doc/plan.md` (6.4, 7.1, 7.3 y 8)
+- Modificar: `doc/trabajo/plan-front.md` (tabla de la API: body de `POST /api/panel/chat`)
 
 **Interfaces:** ninguna de código. Deja el contrato alineado antes de tocar archivos.
 
@@ -99,12 +99,12 @@ Cada punto tiene al menos un test en las tareas correspondientes.
 - [ ] **Paso 2: Editar 7.1 y 7.3.** `POST /api/panel/chat` admite `{ "pregunta": "...", "sin_ia": false }` con `sin_ia` opcional. `modo` es `"ia"` si la IA se usó para interpretar la pregunta o si su redacción fue aceptada; si no, `"diccionario"`. La redacción solo se acepta si no contiene `seguro`, `segura`, `apto` ni `apta`, nombra el primer plato y todos sus números existen en la plantilla. `platos` devuelve hasta 3 y la frase de la plantilla se refiere al primero.
 - [ ] **Paso 3: Añadir las plantillas exactas del chatbot a 7.3** (las de la tarea 6).
 - [ ] **Paso 4: Editar 8.** Añadir `backend/src/limite.js`, `backend/src/carta.js`, `backend/src/notasIA.js`, `backend/src/chat.js`, `backend/src/panel.js`; añadir `LIMITE_IA_POR_MINUTO` a `.env.example` y a la lista de variables.
-- [ ] **Paso 5: Editar `docs/plan-front.md`.** En la tabla de la API, el body de `POST /api/panel/chat` pasa a `{pregunta, sin_ia?}`.
+- [ ] **Paso 5: Editar `doc/trabajo/plan-front.md`.** En la tabla de la API, el body de `POST /api/panel/chat` pasa a `{pregunta, sin_ia?}`.
 - [ ] **Paso 6: Revisar el diff y commit.**
 
 ```bash
-git diff -- docs/plan.md docs/plan-front.md
-git add docs/plan.md docs/plan-front.md docs/planIA.md
+git diff -- doc/plan.md doc/trabajo/plan-front.md
+git add doc/plan.md doc/trabajo/plan-front.md doc/trabajo/planIA.md
 git commit -m "docs: fija el contrato y el plan de los dos agentes de IA"
 ```
 
@@ -208,7 +208,7 @@ git commit -m "feat(ia): limite de llamadas por IP en memoria"
 - `notas.js`: `normalizar(texto)` (NFC, minúsculas, sin tildes) y `detectarAlergenos(textoNormalizado)` (códigos de los 14, palabra completa con plural en `s` o `es`, salida en orden de anexo II).
 
 - [ ] **Paso 1: Escribir los tests de Q1-Q14 y los casos límite** en `backend/tests/asistente.test.js`, con `db` en memoria, `sembrar(db, new Date('2026-12-16T10:00:00Z'))` y `leerCatalogo(db)`.
-  - Tabla con las 14 preguntas y la respuesta exacta de `docs/plan.md` 6.5 (Q1-Q14): comprobar `tipo`, `respuesta` y `plato_id`; en Q1, Q5 y Q14 comprobar también `alergenos` (`["crustaceos","moluscos"]`, `["cacahuetes","frutos_cascara"]`, `[]`).
+  - Tabla con las 14 preguntas y la respuesta exacta de `doc/plan.md` 6.5 (Q1-Q14): comprobar `tipo`, `respuesta` y `plato_id`; en Q1, Q5 y Q14 comprobar también `alergenos` (`["crustaceos","moluscos"]`, `["cacahuetes","frutos_cascara"]`, `[]`).
   - `ninguna respuesta contiene seguro, segura, apto ni apta`.
   - `salvo no_consta, ninguna respuesta empieza por sí o no`.
   - `quita el nombre del plato antes de buscar alérgenos` (Q2 no detecta leche).
@@ -625,11 +625,11 @@ git commit -m "feat(web): interfaz de los dos agentes con etiqueta de modo"
 
 - [x] **Paso 1: Comprobar la clave.** Con `IA_API_KEY` en `backend/.env` (nunca en git), arrancar el back y pedir `GET /api/salud` → `{ "ok": true, "ia": true }`. Hecho el 17/12/2026.
 - [x] **Paso 1b: Comprobar que Groq acepta los esquemas.** Comprobado el 16/12: los 4 esquemas con `anyOf` devuelven HTTP 200; no hace falta `strict: false`.
-- [x] **Paso 2: Evidencia N4 / M4b.** Hecho el 17/12/2026 sobre El Somarda: «¿Las croquetas caseras de jamón llevan leche?» → `modo: "ia"` y respuesta exacta; «…llevan kiwi?» → `no_consta` y `modo: "ia"`. Captura en `docs/evidencia/m4b-asistente-con-ia.png`.
+- [x] **Paso 2: Evidencia N4 / M4b.** Hecho el 17/12/2026 sobre El Somarda: «¿Las croquetas caseras de jamón llevan leche?» → `modo: "ia"` y respuesta exacta; «…llevan kiwi?» → `no_consta` y `modo: "ia"`. Captura en `doc/evidencia/m4b-asistente-con-ia.png`.
 - [x] **Paso 3: Probar la frase candidata 10 veces.** Hecho el 17/12/2026 con `LIMITE_IA_POR_MINUTO=20` en un servidor temporal (no se tocó `.env` ni `data.db`): `POST /api/pedidos`, mesa 5, plato 101 (traza crustáceos), nota `a mi hija los bichos con pinzas y antenas la mandan al hospital`, `sin_ia: false` → **10/10** con `modo: "ia"`, una sola detección `crustaceos` con `origen: "ia"` y `requiere_aviso: true`.
 - [x] **Paso 4: Probar el chatbot con clave.** Hecho el 17/12/2026: «¿Qué producto me sale más rentable el martes?» → `modo: "ia"`, `{ dia_semana: 2, orden: "margen_total" }`, 554,46 € y 102 unidades (El Somarda); «¿Qué plato me conviene más los martes?» → `modo: "ia"`. Sin la palabra «seguro».
 - [x] **Paso 5: Probar los respaldos con la clave real.** Hecho el 17/12/2026: sin clave (`ia: false`) y con clave inválida → asistente y chatbot responden 200 con `modo: "diccionario"`, misma respuesta/plantilla y sin errores.
-- [x] **Paso 6: Cerrar.** N4 y N12 marcados en `docs/plan.md`; modelo `openai/gpt-oss-20b`, fecha 17/12/2026 y resultados en el estado de este documento.
+- [x] **Paso 6: Cerrar.** N4 y N12 marcados en `doc/plan.md`; modelo `openai/gpt-oss-20b`, fecha 17/12/2026 y resultados en el estado de este documento.
 
 ---
 
@@ -649,4 +649,4 @@ git commit -m "feat(web): interfaz de los dos agentes con etiqueta de modo"
 - El chatbot sin clave responde la pregunta de la demo con `consulta: { dia_semana: 2, orden: "margen_total" }` y las cifras de 7.3; con clave y redacción aceptada, `modo: "ia"` y nunca cifras fuera de la plantilla.
 - La nota de los “bichos con pinzas” da aviso rojo con IA y queda en ámbar con `sin_ia: true`.
 - Ninguna prueba automática llama a Groq. Sin clave, todo funciona y `modo` es `"diccionario"`.
-- `docs/plan.md` actualizado con las decisiones de la tarea 0 y el checklist N4/N12 marcado solo con evidencia real.
+- `doc/plan.md` actualizado con las decisiones de la tarea 0 y el checklist N4/N12 marcado solo con evidencia real.

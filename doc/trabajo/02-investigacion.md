@@ -86,17 +86,17 @@ Salida estructurada: la IA responde siempre con un JSON que sigue nuestro esquem
 
 | Opción | Coste | Límite | Latencia publicada | Veredicto |
 |---|---|---|---|---|
-| **Groq** `openai/gpt-oss-20b` | Gratis; sin tarjeta según su [foro](https://community.groq.com/t/is-there-a-free-tier-and-what-are-its-limits/790) | 10/min y **100/día por modelo** ([límites](https://console.groq.com/docs/rate-limits)) | [1,24 s](https://artificialanalysis.ai/providers/groq) con razonamiento bajo | **Opción sin pagar** |
-| **Claude** `claude-haiku-5-5` | 0,10 $ / 0,50 $ por millón de tokens (entrada/salida). Sin capa gratis; mínimo 5 $ ([precios](https://platform.claude.com/docs/en/about-claude/pricing)) | Según nivel de cuenta | [8 s](https://artificialanalysis.ai/models/releases/claude-haiku-5-5) razonando en nivel bajo; sin razonar, **sin verificar** | **Opción con 5 $**: sin el tope de 100/día |
+| **Groq** `openai/gpt-oss-20b` | Gratis; sin tarjeta según su [foro](https://community.groq.com/t/is-there-a-free-tier-and-what-are-its-limits/790) | 10/min y **100/día por modelo** ([límites](https://console.groq.com/doc/rate-limits)) | [1,24 s](https://artificialanalysis.ai/providers/groq) con razonamiento bajo | **Opción sin pagar** |
+| **Claude** `claude-haiku-5-5` | 0,10 $ / 0,50 $ por millón de tokens (entrada/salida). Sin capa gratis; mínimo 5 $ ([precios](https://platform.claude.com/doc/en/about-claude/pricing)) | Según nivel de cuenta | [8 s](https://artificialanalysis.ai/models/releases/claude-haiku-5-5) razonando en nivel bajo; sin razonar, **sin verificar** | **Opción con 5 $**: sin el tope de 100/día |
 | **Mistral** `ministral-8b-latest` | 0,15 $ / 0,15 $ ([precios](https://docs.mistral.ai/inference/pricing)). Gratis: **402** ([fuente](https://docs.mistral.ai/deployment/ai-studio/tier)) | Pago previo | [1,78 s](https://artificialanalysis.ai/providers/mistral) | Reserva de pago |
-| **OpenRouter** modelos `:free` | Gratis | [50/día](https://openrouter.ai/docs/api/reference/limits), o 1.000 con 10 créditos comprados | Sin verificar | Reserva |
-| **Gemini** Flash | Tiene capa gratis ([precios](https://aistudio.google.com/docs/pricing)) | Se ve en la consola | Sin verificar | **No usar gratis** ([términos](https://aistudio.google.com/docs/terms)): de pago obligatorio para usuarios del EEE |
+| **OpenRouter** modelos `:free` | Gratis | [50/día](https://openrouter.ai/doc/api/reference/limits), o 1.000 con 10 créditos comprados | Sin verificar | Reserva |
+| **Gemini** Flash | Tiene capa gratis ([precios](https://aistudio.google.com/doc/pricing)) | Se ve en la consola | Sin verificar | **No usar gratis** ([términos](https://aistudio.google.com/doc/terms)): de pago obligatorio para usuarios del EEE |
 
 - **Groq**: la página oficial muestra hoy 100/día y habla del plan "Developer", sin separar el gratuito. Otras webs dicen 1.000/día. Contad con 100 y mirad vuestro límite real en la consola. `gpt-oss-120b` tiene su propio cupo y sirve de repuesto.
-- **Claude**: 1.000 llamadas de 2.000 tokens de entrada y 300 de salida cuestan unos 0,35 $ (cálculo propio). Si alguien tiene plan Max, Ultra o Team (no Pro), [incluye créditos de API](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers), tras 7 días de suscripción.
+- **Claude**: 1.000 llamadas de 2.000 tokens de entrada y 300 de salida cuestan unos 0,35 $ (cálculo propio). Si alguien tiene plan Max, Ultra o Team (no Pro), [incluye créditos de API](https://platform.claude.com/doc/en/about-claude/api-credits-for-subscribers), tras 7 días de suscripción.
 - Las latencias son de pruebas generales. Medid con vuestras frases antes de decidir.
 
-**Petición de ejemplo (Groq)**, adaptada de su [documentación](https://console.groq.com/docs/structured-outputs); sin ejecutar, porque no tenemos clave:
+**Petición de ejemplo (Groq)**, adaptada de su [documentación](https://console.groq.com/doc/structured-outputs); sin ejecutar, porque no tenemos clave:
 
 ```bash
 curl https://api.groq.com/openai/v1/chat/completions \
@@ -121,7 +121,7 @@ curl https://api.groq.com/openai/v1/chat/completions \
 
 En modo estricto, todos los campos van en `required` y todos los objetos llevan `additionalProperties: false`. No admite streaming ni herramientas.
 
-**Con Claude** cambia el sobre: `POST https://api.anthropic.com/v1/messages` y el esquema en `output_config.format` ([documentación](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)). Añadid `"thinking": {"type": "disabled"}` para que no razone ([documentación](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5)).
+**Con Claude** cambia el sobre: `POST https://api.anthropic.com/v1/messages` y el esquema en `output_config.format` ([documentación](https://platform.claude.com/doc/en/build-with-claude/structured-outputs)). Añadid `"thinking": {"type": "disabled"}` para que no razone ([documentación](https://platform.claude.com/doc/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5)).
 
 **Sin clave también tiene que funcionar**: un diccionario de palabras (tabla de la sección 2) detecta los casos claros. Usad la **unión** de diccionario e IA: la IA puede añadir alérgenos, nunca quitarlos.
 
@@ -148,7 +148,7 @@ Versiones del registro de npm; descargas semanales del 8 al 14/12/2026 ([API de 
 | `motion` | 15.0.3 | 44 M | Animaciones | Opcional; CSS suele bastar |
 | `zod` | 4.6.7 | 492 M | Validar el JSON de la IA | Opcional; el esquema es pequeño |
 
-**No hace falta**: SDK de IA (`fetch` viene en Node), Socket.IO ni `better-sqlite3`. [`node:sqlite`](https://nodejs.org/docs/latest-v24.x/api/sqlite.html) funciona en Node 24 sin flag y es síncrono. Está como "release candidate", así que fijad la versión de Node.
+**No hace falta**: SDK de IA (`fetch` viene en Node), Socket.IO ni `better-sqlite3`. [`node:sqlite`](https://nodejs.org/doc/latest-v24.x/api/sqlite.html) funciona en Node 24 sin flag y es síncrono. Está como "release candidate", así que fijad la versión de Node.
 
 ### QR
 
@@ -169,7 +169,7 @@ Un solo servicio: Express sirve la API y el `dist` de Vite. Así no hay CORS y b
 |---|---|---|---|---|
 | **Railway, prueba** ([doc](https://docs.railway.com/pricing/free-trial)) | No | No | Sí, con volumen de 0,5 GB | 5 $ durante 30 días, 1 GB de RAM. **Recomendada** |
 | Railway Free ([doc](https://docs.railway.com/pricing/free-plan)) | No | Sí, tras 5-10 min | Sí, con volumen | Es lo que queda al acabar la prueba |
-| **Render gratis** ([doc](https://render.com/docs/free)) | No para crear el servicio | Sí, a los 15 min; tarda cerca de 1 min | **No**: se borra al desplegar, reiniciar o dormirse | **Plan B** |
+| **Render gratis** ([doc](https://render.com/doc/free)) | No para crear el servicio | Sí, a los 15 min; tarda cerca de 1 min | **No**: se borra al desplegar, reiniciar o dormirse | **Plan B** |
 | Fly.io ([comparativa](https://flaviocopes.com/hosting-free-tiers.md)) | Sí | No | Sí | Descartada por la tarjeta |
 | Turso, SQLite en la nube ([precios](https://turso.tech/pricing)) | No | Sin verificar | Sí | Cambia `node:sqlite` por un cliente asíncrono: reescribir consultas. Solo si todo lo demás falla |
 
@@ -204,7 +204,7 @@ Frase lista: *"En una encuesta a 134 adultos con alergia en España, tres de cad
 3. **Nunca escribir "seguro" ni "apto".** Mejor: "La ficha no indica crustáceos. Confírmalo con el personal".
 4. **Negaciones**: "no soy alérgico al gluten". El diccionario avisará de más. Es aceptable si el cliente puede corregirlo.
 5. **Nota no entendida**: llega a cocina literal y marcada "revisar". No se descarta nunca.
-6. **La alergia es dato de salud.** Guardadla solo con el pedido, sin nombre. Groq guarda en EE. UU. los datos que retiene ([fuente](https://console.groq.com/docs/your-data)); en la demo, datos inventados.
+6. **La alergia es dato de salud.** Guardadla solo con el pedido, sin nombre. Groq guarda en EE. UU. los datos que retiene ([fuente](https://console.groq.com/doc/your-data)); en la demo, datos inventados.
 
 **IA**
 7. Poned un tiempo máximo de 3-4 s y pasad al diccionario si se agota. Probadlo quitando la clave.
@@ -215,10 +215,10 @@ Frase lista: *"En una encuesta a 134 adultos con alergia en España, tres de cad
 **QR, tiempo real y despliegue**
 11. **Un QR con `localhost` no abre en el móvil.** Usad `PUBLIC_URL` y generad los QR finales con el dominio definitivo. Para probar en la wifi: `vite --host` y la IP del ordenador.
 12. Con `/mesa/4`, cualquiera puede pedir por otra mesa. Para la demo vale; si preguntan, la respuesta es un código aleatorio por mesa.
-13. **Estado del pedido**: consultar cada 2-3 s es lo más simple y resiste cortes. Con SSE (el servidor avisa al navegador), HTTP/1.1 permite solo [6 conexiones por navegador y dominio](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events), fácil de agotar con varias pestañas.
+13. **Estado del pedido**: consultar cada 2-3 s es lo más simple y resiste cortes. Con SSE (el servidor avisa al navegador), HTTP/1.1 permite solo [6 conexiones por navegador y dominio](https://developer.mozilla.org/en-US/doc/Web/API/Server-sent_events/Using_server-sent_events), fácil de agotar con varias pestañas.
 14. **Doble toque, pedido doble.** Desactivad el botón al enviar.
 15. **Express 5 no acepta `app.get('*')`**: usad `'/{*splat}'` ([guía](https://expressjs.com/en/guide/migrating-5.html)). Sin esa ruta, abrir `/mesa/4` desde el QR puede dar 404.
-16. Fijad Node 24 en `engines` como `">=24.0.0 <25.0.0"` ([Render](https://render.com/docs/node-version)).
+16. Fijad Node 24 en `engines` como `">=24.0.0 <25.0.0"` ([Render](https://render.com/doc/node-version)).
 17. Desplegad **hoy** una versión mínima y probadla con un móvil con datos. Llevad un vídeo de la demo por si falla la wifi.
 
 **Panel**

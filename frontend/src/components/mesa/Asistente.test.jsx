@@ -6,7 +6,7 @@ import Asistente from './Asistente.jsx'
 
 vi.mock('../../api.js')
 
-// JSON de docs/plan.md 7.3
+// JSON de doc/plan.md 7.3
 const RESPUESTA = {
   tipo: 'alergenos',
   respuesta: 'Arroz meloso de setas. La ficha indica crustáceos: fumet de gamba. La ficha no indica moluscos. Confírmalo con el personal.',

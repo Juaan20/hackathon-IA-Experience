@@ -1,7 +1,7 @@
 # Diseño · Comanda de papel
 
 > Elegido por el equipo el 16/12/2026: estilo comanda de papel, móvil claro y cocina oscura, azul boli, y un dibujo sencillo por plato en lugar de fotos.
-> Muestra para abrir en el navegador: [muestra-diseno.html](muestra-diseno.html). Los dibujos están en [platos/](platos/).
+> Muestra para abrir en el navegador: [muestra-diseno.html](trabajo/muestra-diseno.html). Los dibujos están en [platos/](platos/).
 
 ## 0. Estilo Trattoria (17/12/2026): manda sobre lo que diga el resto
 
@@ -248,7 +248,7 @@ Solo tres momentos, y todos explican algo:
 
 **Iconos:** `lucide-react`, trazo 2, siempre junto a un texto. Alergia `TriangleAlert`, revisar `NotebookPen`, asistente `MessageCircleQuestion`, visto `Check`.
 
-**Dibujos:** uno por plato en `docs/platos/{id}.svg`, con el mismo `id` que el seed.
+**Dibujos:** uno por plato en `doc/platos/{id}.svg`, con el mismo `id` que el seed.
 
 1. Copiar la carpeta a `frontend/public/platos/`.
 2. Usarlos así: `<img src={`/platos/${plato.id}.svg`} alt="" width="64" height="64" loading="lazy" className="size-16 shrink-0">`. En HojaPlato, `size-32`.

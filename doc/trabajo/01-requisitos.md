@@ -1,6 +1,6 @@
 # Requisitos · Reto 6, Hostelería sin esperas
 
-> Fuente: `docs/00-reto.md`, que es el análisis del equipo y no las bases oficiales. No tenemos los criterios del jurado ni los enunciados originales de P1-P5.
+> Fuente: `doc/00-reto.md`, que es el análisis del equipo y no las bases oficiales. No tenemos los criterios del jurado ni los enunciados originales de P1-P5.
 > Lo que no sale literalmente del texto lleva la marca **(supuesto)**.
 > Si hay contradicción, manda la "Decisión del equipo (16/12, 9:40)".
 

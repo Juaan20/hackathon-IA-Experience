@@ -1,4 +1,4 @@
-// Solo para tests. Son los JSON de docs/plan.md 7.3; el Pollo (12) sale de la tabla del seed.
+// Solo para tests. Son los JSON de doc/plan.md 7.3; el Pollo (12) sale de la tabla del seed.
 const NOMBRES = {
   gluten: 'gluten', crustaceos: 'crustáceos', huevos: 'huevos', pescado: 'pescado', cacahuetes: 'cacahuetes', soja: 'soja', leche: 'leche',
   frutos_cascara: 'frutos de cáscara', apio: 'apio', mostaza: 'mostaza', sesamo: 'sésamo', sulfitos: 'sulfitos', altramuces: 'altramuces', moluscos: 'moluscos',

@@ -1,4 +1,4 @@
-// Une la IA al análisis de las notas del diccionario (docs/planIA.md, tarea 5).
+// Une la IA al análisis de las notas del diccionario (doc/trabajo/planIA.md, tarea 5).
 // La IA solo puede añadir: nunca quita modificaciones, detecciones ni texto sin entender.
 import { pedirJson } from './ia.js';
 import { CODIGOS } from './alergenos.js';

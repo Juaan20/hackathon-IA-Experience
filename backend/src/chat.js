@@ -1,4 +1,4 @@
-// Chatbot del dueño: diccionario, plantillas y validador de la redacción de la IA (docs/planIA.md, tareas 6 y 7).
+// Chatbot del dueño: diccionario, plantillas y validador de la redacción de la IA (doc/trabajo/planIA.md, tareas 6 y 7).
 import { pedirJson } from './ia.js';
 import { normalizar } from './notas.js';
 import { consultarRentabilidad, leerHoy, leerPrevision, leerTendencia } from './panel.js';

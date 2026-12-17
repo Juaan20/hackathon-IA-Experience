@@ -1,4 +1,4 @@
-// Clases de docs/diseno.md que se usan en más de un sitio.
+// Clases de doc/diseno.md que se usan en más de un sitio.
 export const botonPrincipal =
   'min-h-12 w-full rounded-full bg-sol px-6 py-1.5 text-lg font-bold text-tinta transition-[background-color,scale] hover:bg-sol-fuerte motion-safe:active:scale-[0.97] disabled:bg-linea'
 export const botonSecundario =

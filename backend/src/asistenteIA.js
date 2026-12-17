@@ -1,4 +1,4 @@
-// Parte de IA del asistente de alérgenos (docs/planIA.md, tarea 4).
+// Parte de IA del asistente de alérgenos (doc/trabajo/planIA.md, tarea 4).
 // La IA extrae plato y alérgenos de la pregunta; el texto de las respuestas de alérgenos lo decide asistente.js.
 // Para preguntas generales de la carta, la IA puede redactar una respuesta con los datos del menú.
 import { pedirJson } from './ia.js';

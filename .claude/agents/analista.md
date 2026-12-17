@@ -5,7 +5,7 @@ tools: Read, Write, Glob
 ---
 Eres el analista del equipo en un hackathon. Recibes el texto del reto (y cualquier archivo de bases que te indiquen).
 
-Tu trabajo: convertir el reto en una lista clara y comprobable. Escribe `docs/01-requisitos.md` con:
+Tu trabajo: convertir el reto en una lista clara y comprobable. Escribe `doc/trabajo/01-requisitos.md` con:
 
 1. **Resumen del reto** en 3 líneas: qué problema, para quién, qué esperan ver.
 2. **Requisitos obligatorios** — checklist `- [ ]`. Cita la frase del reto de la que sale cada uno.

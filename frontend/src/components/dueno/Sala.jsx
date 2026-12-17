@@ -129,6 +129,7 @@ function FichaMesa({ mesa: m, ahora, elegida, alElegir }) {
 }
 
 function Leyenda({ mesas }) {
+  const llamadas = mesas.reduce((suma, m) => suma + m.llamadas.length, 0)
   return (
     <ul aria-label="Leyenda de la sala" className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-tinta-suave">
       {Object.entries(ESTADOS_MESA).map(([clave, { texto, Icono, muestra }]) => (
@@ -145,6 +146,7 @@ function Leyenda({ mesas }) {
           <BellRing className="size-3.5" />
         </span>
         Te llama
+        {mesas.length > 0 && <span className="font-bold text-tinta tabular-nums">{llamadas}</span>}
       </li>
     </ul>
   )

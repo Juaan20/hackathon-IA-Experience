@@ -70,6 +70,20 @@ test('sin aviso: se prepara directamente, sin "Pedir otro plato", y se ven las a
   expect(screen.getByText(/^Alergias declaradas: crustáceos, moluscos\. La ficha no las indica en estos platos/)).toBeVisible()
 })
 
+test('cocina no repite la nota cuando solo dice las modificaciones', async () => {
+  const base = enviado(POLLO)
+  const conNota = (nota, modificaciones) => ({ ...base, lineas: [{ ...base.lineas[0], nota, modificaciones }] })
+  await abrirCocina(conNota('sin cebolla', ['sin cebolla']))
+  expect(screen.getAllByText('sin cebolla')).toHaveLength(1)
+})
+
+test('cocina enseña la nota literal si dice algo más que las modificaciones', async () => {
+  const base = enviado(POLLO)
+  const conNota = (nota, modificaciones) => ({ ...base, lineas: [{ ...base.lineas[0], nota, modificaciones }] })
+  await abrirCocina(conNota('sin cebolla, para compartir', ['sin cebolla']))
+  expect(screen.getByText('sin cebolla, para compartir')).toBeVisible()
+})
+
 test('cocina indica cuántas líneas de la ronda van a barra', async () => {
   await abrirCocina({ ...enviado(POLLO), otras_lineas: 2 })
   expect(screen.getByText('+ 2 en barra')).toBeVisible()

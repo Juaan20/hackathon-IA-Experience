@@ -1,7 +1,7 @@
-import { Camera, Check, DoorOpen, LogOut, Plus, Trash2 } from 'lucide-react'
+import { Camera, Check, DoorOpen, LogOut, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { guardarRestaurante, guardarZonas, quitarLogo, salir, subirLogo } from '../api.js'
+import { guardarRestaurante, guardarZonas, quitarLogo, reiniciarDemo, salir, subirLogo } from '../api.js'
 import AvisoApp from '../components/AvisoApp.jsx'
 import MenuDueno from '../components/dueno/MenuDueno.jsx'
 import PuertaDueno from '../components/dueno/PuertaDueno.jsx'
@@ -32,6 +32,7 @@ export default function Ajustes() {
             <Zonas cuenta={cuenta} recargar={recargar} />
             <AperturaMesas cuenta={cuenta} recargar={recargar} />
             <Puestos />
+            {cuenta.demo_reinicio && <Demo recargar={recargar} />}
             <Sesion email={cuenta.email} />
           </main>
         </MenuDueno>
@@ -378,6 +379,56 @@ function AperturaMesas({ cuenta, recargar }) {
         </button>
       </div>
       <p className="text-sm font-semibold" aria-hidden="true">{activa ? 'Activado' : 'Desactivado'}</p>
+      {envio.error && <AvisoApp>{envio.error}</AvisoApp>}
+      {envio.hecho && <p role="status" className="font-semibold text-exito">{envio.hecho}</p>}
+    </section>
+  )
+}
+
+// Solo en desarrollo/demo (cuenta.demo_reinicio): recarga El Somarda con las horas de hoy para ensayar.
+function Demo({ recargar }) {
+  const [confirmar, setConfirmar] = useState(false)
+  const envio = useEnvio()
+
+  function reiniciar() {
+    envio.enviar(async () => {
+      await reiniciarDemo()
+      setConfirmar(false)
+      await recargar()
+    }, 'Demo reiniciada. Se han vuelto a cargar los datos de hoy.')
+  }
+
+  return (
+    <section aria-labelledby="titulo-demo" className={tarjeta}>
+      <h2 id="titulo-demo" className="titular text-2xl">Datos de la demo</h2>
+      <p className="text-tinta-suave">
+        Solo disponible en desarrollo y en la demo. Vuelve a cargar la carta, los pedidos y el histórico de la demo con las horas de hoy.
+      </p>
+      {confirmar ? (
+        <div className="space-y-3 rounded-lg border-2 border-revisar-borde bg-revisar p-3">
+          <p className="font-semibold">
+            Se borran los pedidos, cobros y llamadas de la demo y se recarga su carta. No toca tu cuenta, los puestos ni los QR. Los móviles abiertos tendrán que volver a escanear su QR.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={envio.ocupado}
+              onClick={reiniciar}
+              className={`${botonPrincipal} w-auto!`}
+            >
+              {envio.ocupado ? 'Reiniciando…' : 'Sí, reiniciar la demo'}
+            </button>
+            <button type="button" disabled={envio.ocupado} onClick={() => setConfirmar(false)} className={`${botonSecundario} w-auto!`}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setConfirmar(true)} className={`${botonSecundario} inline-flex w-auto! items-center gap-2`}>
+          <RotateCcw aria-hidden="true" className="size-5" />
+          Reiniciar demo
+        </button>
+      )}
       {envio.error && <AvisoApp>{envio.error}</AvisoApp>}
       {envio.hecho && <p role="status" className="font-semibold text-exito">{envio.hecho}</p>}
     </section>

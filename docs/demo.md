@@ -5,7 +5,8 @@ Restaurante de **ficción** para la demo: un bar-restaurante de Zaragoza de boca
 - Código: `backend/src/demo.js` (aparte del seed de los tests, que no cambia).
 - Se carga **sola** cuando el servidor arranca con una base sin carta (despliegue nuevo). Para recargarla a mano (por ejemplo, el día de la presentación, porque «hoy» es relativo): `cd backend && npm run demo`.
 - Solo toca el restaurante `lacomanda` (el de la cuenta de prueba). Conserva la cuenta del dueño, los puestos con sus códigos y el secreto de los QR.
-- Ojo: el botón «Reiniciar demo» (`POST /api/demo/reiniciar`) sigue llamando a `sembrar()` y vuelve a la carta antigua de 20 platos.
+- El botón «Reiniciar demo» de Ajustes (`POST /api/dueno/demo/reiniciar`, solo en desarrollo/demo y para el dueño de la demo) llama a `cargarDemo()` y recarga El Somarda con las horas de hoy; conserva cuenta, puestos y QR.
+- Ojo: la ruta antigua `POST /api/demo/reiniciar` (puesto de cocina) sigue llamando a `sembrar()` y vuelve a la carta antigua de 20 platos.
 
 ## Inspiración
 

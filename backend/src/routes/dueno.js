@@ -1,7 +1,10 @@
 // Etapa 5: ajustes y editor de carta del dueño. Todas con sesión (plan 7.1).
 import { Router } from 'express';
 import QRCode from 'qrcode';
-import { ErrorApi, datosNoValidos } from '../app.js';
+import { ErrorApi, cuerpoObjeto, datosNoValidos } from '../app.js';
+import { DEMO } from '../db.js';
+import { cargarDemo } from '../demo.js';
+import { reinicioDemoDisponible } from '../reinicioDemo.js';
 import { enlacesMesas, regenerarQr, rutaMesa } from '../mesaSegura.js';
 import { cobrar, leerCuenta as leerCuentaMesa, leerCuentas } from '../cobros.js';
 import { redactarCorreo } from '../correos.js';
@@ -31,6 +34,17 @@ const idDe = (req) => {
   if (!Number.isInteger(id)) throw datosNoValidos('El identificador no es válido.');
   return id;
 };
+
+// Demo (solo desarrollo/demo y restaurante de prueba): recarga El Somarda con las horas de hoy,
+// como `npm run demo`. Conserva cuenta, puestos, códigos y QR; no toca otros restaurantes.
+router.post('/dueno/demo/reiniciar', (req, res) => {
+  if (!reinicioDemoDisponible() || req.dueno.restaurante_id !== DEMO) {
+    throw new ErrorApi(404, 'ruta_no_encontrada', 'Esa ruta no existe.');
+  }
+  if (cuerpoObjeto(req.body).confirmar !== true) throw datosNoValidos('Falta confirmar el reinicio.');
+  cargarDemo();
+  res.json({ ok: true });
+});
 
 router.put('/dueno/restaurante', (req, res) => {
   actualizarRestaurante(req.dueno.restaurante_id, req.body);

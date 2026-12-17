@@ -8,6 +8,17 @@ import NotaResaltada from '../NotaResaltada.jsx'
 import { ESTACIONES } from './estaciones.js'
 import { minutosDesde, nivelEspera } from './tiempo.js'
 
+// Palabras comparables: minúsculas, sin tildes y sin signos, para saber si la nota dice lo mismo que las modificaciones.
+const palabras = (texto) => (String(texto ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+
+// La nota literal se oculta si solo repite las modificaciones ya extraídas («sin cebolla» → «sin cebolla»).
+function notaRepetida({ nota, modificaciones }) {
+  if (!nota || !modificaciones?.length) return false
+  const deNota = palabras(nota)
+  const deMods = modificaciones.flatMap((m) => palabras(m))
+  return deNota.length > 0 && deNota.length === deMods.length && deNota.every((p, i) => p === deMods[i])
+}
+
 const base = 'min-h-14 w-full rounded-full px-3 text-xl transition-[background-color,scale] motion-safe:active:scale-[0.97]'
 const boton = `${base} bg-sol font-bold text-tinta hover:bg-sol-fuerte disabled:bg-cocina-ficha disabled:text-cocina-suave`
 const botonRojo = `${base} bg-white font-bold text-alergia`
@@ -98,7 +109,7 @@ export default function Comanda({ pedido, alergenos, alCambiar, estacion = 'coci
               </p>
               {linea.modificaciones.map((m) => <p key={m} className="text-xl wrap-anywhere">{m}</p>)}
             </div>
-            {linea.nota && (
+            {linea.nota && !notaRepetida(linea) && (
               <p className="rounded-md bg-papel p-3 font-boli text-nota whitespace-pre-wrap text-boligrafo wrap-anywhere">
                 <NotaResaltada nota={linea.nota} detecciones={linea.detecciones} />
               </p>

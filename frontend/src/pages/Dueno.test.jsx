@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
 import {
   borrarPuesto, cambiarPuesto, crearCategoria, crearPuesto, entrar, fijarRestaurante, guardarClave, guardarMenuDia, guardarPlato, guardarRestaurante,
-  guardarZonas, hayClave, leerCarta, leerCartaDueno, leerCocina, leerCuenta, leerMenuDia, leerPuesto, leerPuestos, marcarAgotado, registrar,
+  guardarZonas, hayClave, leerCarta, leerCartaDueno, leerCocina, leerCuenta, leerEnlacesMesas, leerMenuDia, leerPuesto, leerPuestos, marcarAgotado, registrar,
   renombrarCategoria, salir, sugerirPlato,
 } from '../api.js'
 import { CARTA } from '../datosPrueba.js'
@@ -42,8 +42,10 @@ const PUESTOS = [
 beforeEach(() => {
   leerCuenta.mockResolvedValue(CUENTA)
   leerCartaDueno.mockResolvedValue(CARTA_DUENO)
+  leerEnlacesMesas.mockResolvedValue([1, 2, 3].map((mesa) => ({ mesa, ruta: `/r/k3m9x2qa/mesa/${mesa}` })))
   leerMenuDia.mockResolvedValue(MENU_VACIO)
   leerPuestos.mockResolvedValue(PUESTOS)
+  sugerirPlato.mockResolvedValue({ modo: 'recetario', plato_detectado: null, descripcion: '', ingredientes: [], trazas: [] })
 })
 
 const abrirEditor = (ver = 'carta') => render(<MemoryRouter initialEntries={[`/dueno/carta${ver ? `?ver=${ver}` : ''}`]}><EditorCarta /></MemoryRouter>)
@@ -160,9 +162,9 @@ test('Ajustes: puestos de trabajo con su icono, su enlace, si tienen código y s
   expect(seccion).toHaveTextContent('Cada puesto entra con su enlace y su propio código')
   expect(seccion).toHaveTextContent('Los códigos tienen que ser distintos')
   expect(seccion).toHaveTextContent('el TPV cobra las mesas, atiende las llamadas y lleva la barra, y cocina ve sus comandas')
+  const lista = await within(seccion).findByRole('list', { name: 'Puestos' })
   expect(within(seccion).queryByRole('button', { name: 'Añadir barra' })).not.toBeInTheDocument()
   expect(within(seccion).getByRole('button', { name: 'Añadir cocina' })).toBeVisible()
-  const lista = await within(seccion).findByRole('list', { name: 'Puestos' })
   expect(within(lista).getAllByRole('heading').map((h) => h.textContent)).toEqual(['TPV 1', 'Cocina', 'Cocina terraza'])
 
   const tpv = within(lista).getByRole('listitem', { name: 'TPV 1' })

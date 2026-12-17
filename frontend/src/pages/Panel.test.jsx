@@ -58,7 +58,7 @@ test('sin sesión lleva a /entrar y no se pide nada del panel', async () => {
 test('con sesión enseña el restaurante del dueño', async () => {
   await abrirYEsperar()
   expect(screen.getByRole('navigation', { name: 'Menú del dueño' })).toBeVisible()
-  expect(screen.getByText('La Comanda')).toBeVisible()
+  expect(screen.getAllByText('La Comanda')[0]).toBeVisible()
 })
 
 test('Hoy enseña la última venta y se actualiza solo a los 3 segundos', async () => {
@@ -71,6 +71,8 @@ test('Hoy enseña la última venta y se actualiza solo a los 3 segundos', async 
   leerPanel.mockResolvedValue(panel('Entrecot'))
   await act(() => vi.advanceTimersByTimeAsync(3000))
   expect(hoy()).toHaveTextContent(/Última venta, a las [\d:]+Mesa 4 · Pollo asado con limón · \+7,31 €/)
+  // El contador anima de 11 a 12 en 900 ms: se deja terminar la animación.
+  await act(() => vi.advanceTimersByTimeAsync(1000))
   expect(hoy()).toHaveTextContent('Pedidos12')
 })
 

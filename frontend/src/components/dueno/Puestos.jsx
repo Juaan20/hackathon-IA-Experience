@@ -176,32 +176,29 @@ function Puesto({ puesto, ultimo, alCambiar }) {
         <p aria-label={`Enlace de ${puesto.nombre}`} className="min-w-0 flex-1 basis-64 rounded-lg border border-linea bg-papel px-3 py-2.5 font-mono text-sm break-all">
           {enlace}
         </p>
-        <button type="button" onClick={copiar} className={botonConIcono}>
+        <button type="button" onClick={copiar} aria-label={copiado ? `Enlace copiado de ${puesto.nombre}` : `Copiar enlace de ${puesto.nombre}`} className={botonConIcono}>
           <Copy aria-hidden="true" className="size-5" />
           {copiado ? 'Enlace copiado' : 'Copiar enlace'}
-          <span className="sr-only"> de {puesto.nombre}</span>
         </button>
-        <a href={puesto.ruta} target="_blank" rel="noopener" className={botonConIcono}>
+        <a href={puesto.ruta} target="_blank" rel="noopener" aria-label={`${abrir} (${puesto.nombre}, se abre en otra pestaña)`} className={botonConIcono}>
           <ExternalLink aria-hidden="true" className="size-5" />
           {abrir}
-          <span className="sr-only"> ({puesto.nombre}, se abre en otra pestaña)</span>
         </a>
       </div>
 
       <div className="flex flex-wrap gap-1">
-        <button type="button" aria-expanded={modo === 'codigo'} onClick={() => cambiarModo('codigo')} className={`${botonTexto} inline-flex items-center gap-1.5`}>
+        <button type="button" aria-expanded={modo === 'codigo'} aria-label={`${puesto.con_codigo ? 'Cambiar código' : 'Poner código'} de ${puesto.nombre}`} onClick={() => cambiarModo('codigo')} className={`${botonTexto} inline-flex items-center gap-1.5`}>
           <KeyRound aria-hidden="true" className="size-4" />
           {puesto.con_codigo ? 'Cambiar código' : 'Poner código'}
-          <span className="sr-only"> de {puesto.nombre}</span>
         </button>
-        <button type="button" aria-expanded={modo === 'nombre'} onClick={() => cambiarModo('nombre')} className={`${botonTexto} inline-flex items-center gap-1.5`}>
+        <button type="button" aria-expanded={modo === 'nombre'} aria-label={`Cambiar nombre de ${puesto.nombre}`} onClick={() => cambiarModo('nombre')} className={`${botonTexto} inline-flex items-center gap-1.5`}>
           <Pencil aria-hidden="true" className="size-4" />
           Cambiar nombre
-          <span className="sr-only"> de {puesto.nombre}</span>
         </button>
         <button
           type="button"
           aria-expanded={modo === 'quitar'}
+          aria-label={`Quitar ${puesto.nombre}`}
           disabled={ultimo}
           aria-describedby={ultimo ? `ultimo-${puesto.id}` : undefined}
           onClick={() => cambiarModo('quitar')}
@@ -209,7 +206,6 @@ function Puesto({ puesto, ultimo, alCambiar }) {
         >
           <Trash2 aria-hidden="true" className="size-4" />
           Quitar
-          <span className="sr-only"> {puesto.nombre}</span>
         </button>
         {ultimo && (
           <p id={`ultimo-${puesto.id}`} className="self-center text-sm text-tinta-suave">

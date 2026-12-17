@@ -5,7 +5,7 @@ import { DUENO, enlaceDeMesa, SIN_SESION } from './ayuda.js';
 test.describe('dueño', () => {
   test.use({ storageState: SIN_SESION }); // estos tests hacen su propio login; el cierre de sesión no debe tumbar la sesión compartida
   test('con la contraseña mal se queda en el login y se le explica', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/entrar');
     await page.getByRole('textbox', { name: 'Email' }).fill(DUENO.email);
     await page.getByRole('textbox', { name: 'Contraseña' }).fill('contraseña-mala');
     await page.getByRole('button', { name: 'Entrar' }).click();
@@ -14,7 +14,7 @@ test.describe('dueño', () => {
   });
 
   test('con la cuenta de prueba llega al panel y puede cerrar sesión', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/entrar');
     await page.getByRole('textbox', { name: 'Email' }).fill(DUENO.email);
     await page.getByRole('textbox', { name: 'Contraseña' }).fill(DUENO.password);
     await page.getByRole('button', { name: 'Entrar' }).click();

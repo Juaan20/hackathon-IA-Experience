@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('el panel pinta sus gráficas y secciones con los datos de ejemplo', async ({ page }) => {
-  for (const titulo of ['Ventas y margen, últimos 28 días', 'Qué día vendes más', 'Ventas por categoría', 'Rentabilidad por plato', 'Previsión: cuánto preparar']) {
+  for (const titulo of ['Ventas y margen, últimos 28 días', 'Qué día vendes más', 'Ventas por categoría', 'Rentabilidad por plato', /^Preparar /]) {
     await expect(page.getByRole('heading', { name: titulo })).toBeVisible();
   }
   await expect(page.getByText(/NaN|undefined/)).toHaveCount(0);

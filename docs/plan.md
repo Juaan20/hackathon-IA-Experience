@@ -1167,7 +1167,7 @@ Las respuestas a las preguntas difíciles están en la sección 8 de `04-jurado.
 | [ ] N1 QR por mesa | `/api/mesas/:n/qr` y página `/` | Escanear dos mesas con datos móviles |
 | [ ] N2 Carta con alérgenos | ListaPlatos y HojaPlato | Los 20 platos |
 | [ ] N3 Ficha con los 14 | `ingredientes`, `trazas` y `ficha_revisada` | Los 14 aparecen en el seed |
-| [ ] N4 Asistente con IA sobre la ficha | `asistente.js` + `ia.js` | Con clave, una respuesta con `modo: "ia"` y su captura (M4b). **En riesgo hasta tener la clave** |
+| [x] N4 Asistente con IA sobre la ficha | `asistente.js` + `ia.js` | Verificado con Groq el 17/12/2026: `modo: "ia"` en dos preguntas y captura en `docs/evidencia/m4b-asistente-con-ia.png` (M4b) |
 | [ ] N5 "No consta, pregunta en cocina" | Tipo `no_consta` | Q5, Q11, Q12, Q13 y Q14 |
 | [ ] N6 Igual que la ficha | Texto generado desde la ficha | Q1-Q14 en verde |
 | [ ] N7 Pedir desde el QR | F6, en varias rondas | Dos rondas seguidas |
@@ -1175,7 +1175,7 @@ Las respuestas a las preguntas difíciles están en la sección 8 de `04-jurado.
 | [ ] N9 Llega bien y marcado | Choque en el servidor; roja y primera en cocina; se puede pedir otro plato | Tests 1, 7, 11 y 13 |
 | [ ] N10 Aviso visible y antes | Nadie confirma sin pasar por el borrador; 409 si no acepta; la alergia recordada avisa en la ronda siguiente | Tests 1, 7 y 14 |
 | [ ] N11 Estado en el mismo QR | EstadoPedido, también con `anulado`. Solo en el móvil que hizo el pedido, por privacidad | Dos pantallas a la vez |
-| [ ] N12 IA entiende, código decide, IA explica | Se cumple en el chatbot, con la plantilla de respaldo. En alérgenos explica una plantilla (decisión 7, pendiente). **Si se recorta el chatbot, o sin clave, la IA no explica nada** | Con clave, revisar `modo` y las respuestas |
+| [x] N12 IA entiende, código decide, IA explica | Se cumple en el chatbot, con la plantilla de respaldo. En alérgenos explica una plantilla (decisión 7, pendiente). **Si se recorta el chatbot, o sin clave, la IA no explica nada** | Verificado con Groq el 17/12/2026: chatbot `modo: "ia"` con las cifras de la plantilla y asistente `modo: "ia"`; respaldos sin clave en `modo: "diccionario"` |
 | [ ] N13 La IA nunca dice "seguro" | La IA no redacta nada de alérgenos | Q10 y Q13; buscar "seguro" y "apto" en los textos |
 | [ ] N14 Funciona sin IA | Diccionario, lista fija y `?ia=no` | Test 9 y demo sin clave |
 | [ ] N15 Empieza por el alérgeno | Guion 0:00-2:00 | Ensayo |

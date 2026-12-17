@@ -51,7 +51,9 @@ describe('rutas del panel', () => {
     const { status, body } = await conSesion(request(app).post('/api/panel/chat'))
       .send({ pregunta: '¿Qué producto me sale más rentable el martes?', sin_ia: true });
     expect(status).toBe(200);
-    expect(body.consulta).toEqual({ dia_semana: 2, orden: 'margen_total' });
+    expect(body.consulta).toEqual({ tipo: 'rentabilidad', dia_semana: 2, orden: 'margen_total' });
+    expect(body.contexto).toEqual(expect.any(Array));
+    expect(body.detalle).toHaveLength(3);
     expect(body.modo).toBe('diccionario');
     expect(body.platos).toHaveLength(3);
     expect(body.respuesta).toMatch(/^Los martes de los últimos 28 días, el plato con más margen total es/);

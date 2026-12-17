@@ -159,6 +159,24 @@ test('con ?ia=no se ve "Modo sin IA" y el pedido y el asistente piden sin_ia', a
   expect(crearPedido).toHaveBeenCalledWith(expect.objectContaining({ mesa: 5, sin_ia: true }))
 })
 
+test('el avatar del asistente pasa de reposo a pensando y luego a responde', async () => {
+  const pendiente = Promise.withResolvers()
+  preguntarAsistente.mockReturnValue(pendiente.promise)
+  const { container } = abrirMesa()
+  const avatar = () => container.querySelector('.avatar-cocinero')
+  expect(avatar()).toHaveAttribute('data-estado', 'reposo')
+
+  const asistente = within(await screen.findByRole('region', { name: 'Pregunta por un alérgeno' }))
+  await usuario.click(asistente.getByRole('button', { name: /tarta del día/ }))
+  expect(avatar()).toHaveAttribute('data-estado', 'pensando')
+
+  await act(async () => pendiente.resolve({
+    tipo: 'no_consta', respuesta: 'No consta, pregunta en cocina.', plato_id: 14, alergenos: [], modo: 'diccionario',
+  }))
+  expect(avatar()).toHaveAttribute('data-estado', 'responde')
+  expect(asistente.getByText('No consta, pregunta en cocina.')).toBeVisible()
+})
+
 test('F26: la primera vez pregunta por las alergias; «No, ninguna» se recuerda en este móvil', async () => {
   const { unmount } = abrirMesa()
   expect(await screen.findByRole('heading', { name: '¿Alguien de la mesa tiene alguna alergia?' })).toBeVisible()

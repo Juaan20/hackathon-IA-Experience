@@ -100,10 +100,11 @@ export async function responder({ pregunta, plato_id = null, sin_ia = false, res
     : (plato ? tokensSinNombre(tokens, plato) : tokens);
   let activos = new Set(buscarAlergenos(sinNombre).encontrados.map((e) => e.alergeno));
 
-  const pideLista = /\bque platos\b|\bcarta\b/.test(texto);
-  // Preguntas del tipo "sin lactosa", "no llevan gluten", "soy intolerante/celíaco/alérgico", "¿qué puedo comer?".
-  const pideSin = /\b(?:sin|no llevan?|no tienen?|no contienen?|no indican?|intoleran\w*|celiac\w*|alergi\w*|alergic\w*|puedo comer|puedo tomar|que como)\b/.test(texto);
-  const etiquetaDieta = /\bvegan[oa]s?\b/.test(texto) ? 'vegano' : /\bvegetarian[oa]s?\b/.test(texto) ? 'vegetariano' : null;
+  const pideLista = /\bque platos\b|\bcarta\b|\b(?:what|which)\s+(?:dishes|plates|options|food)\b/.test(texto);
+  // Preguntas del tipo "sin lactosa", "no llevan gluten", "soy intolerante/celíaco/alérgico", "¿qué puedo comer?",
+  // y sus equivalentes en inglés ("without milk", "intolerant", "allergic", "what can I eat").
+  const pideSin = /\b(?:sin|no llevan?|no tienen?|no contienen?|no indican?|intoleran\w*|celiac\w*|alergi\w*|alergic\w*|puedo comer|puedo tomar|que como|without|not contain\w*|don'?t contain|doesn'?t contain|intolerant\w*|allergic|allergy|coeliac|can i (?:eat|have))\b/.test(texto);
+  const etiquetaDieta = /\b(?:vegan[oa]s?|vegan)\b/.test(texto) ? 'vegano' : /\b(?:vegetarian[oa]s?|vegetarian)\b/.test(texto) ? 'vegetariano' : null;
   let modo = 'diccionario';
 
   // Si la ficha del plato ya se sabe sin revisar, la respuesta es no_consta pase lo que pase.

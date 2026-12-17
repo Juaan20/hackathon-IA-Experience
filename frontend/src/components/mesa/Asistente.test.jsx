@@ -83,6 +83,20 @@ test.each([
   expect(preguntar()).toBeEnabled()
 })
 
+test('una pregunta en inglés responde en inglés aunque la interfaz esté en español', async () => {
+  const PLATO = {
+    id: 7, nombre: 'Arroz meloso de setas', ficha_revisada: true, alergenos: ['crustaceos'],
+    ingredientes: [{ nombre: 'fumet de gamba', alergenos: ['crustaceos'] }], trazas: [],
+  }
+  preguntarAsistente.mockResolvedValue({
+    tipo: 'alergenos', respuesta: 'Arroz meloso de setas. La ficha indica crustáceos: fumet de gamba. Confírmalo con el personal.',
+    plato_id: 7, alergenos: ['crustaceos'], modo: 'ia',
+  })
+  render(<Asistente platos={[PLATO]} alergenos={[{ codigo: 'crustaceos', nombre: 'crustáceos' }]} />)
+  await userEvent.type(screen.getByLabelText('Tu pregunta'), 'Does the arroz meloso de setas contain crustaceans?{Enter}')
+  expect(await screen.findByText('Creamy mushroom rice. The recipe card lists crustaceans: prawn stock. Check with the staff.')).toBeVisible()
+})
+
 test('la pregunta no pasa de 300 caracteres', () => {
   render(<Asistente />)
   expect(screen.getByLabelText('Tu pregunta')).toHaveAttribute('maxlength', '300')

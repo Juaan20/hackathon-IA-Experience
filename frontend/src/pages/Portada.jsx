@@ -136,7 +136,6 @@ export default function Portada() {
           </h2>
           <figure>
             <MapaLocales className="w-full" />
-            <figcaption className="mt-3 text-right text-sm text-tinta-suave">Locales de ejemplo para la demo.</figcaption>
           </figure>
         </section>
 

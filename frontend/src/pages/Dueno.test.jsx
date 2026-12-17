@@ -495,28 +495,29 @@ test('el enlace de cocina solo pide el código de cocina, sin usuario ni la cuen
   expect(leerCuenta).not.toHaveBeenCalled()
 })
 
-test('Ajustes: «Reiniciar demo» solo aparece si la cuenta lo permite, pide confirmación y recarga', async () => {
+test('Ajustes: «Restablecer datos» solo aparece si la cuenta lo permite, pide confirmación y recarga', async () => {
   // Sin demo_reinicio no se enseña.
   const { unmount } = render(<MemoryRouter><Ajustes /></MemoryRouter>)
   await screen.findByRole('heading', { name: 'Ajustes' })
-  expect(screen.queryByRole('heading', { name: 'Datos de la demo' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Restablecer datos' })).not.toBeInTheDocument()
   unmount()
 
   // Con demo_reinicio, primero pide confirmación y se puede cancelar.
   leerCuenta.mockResolvedValue({ ...CUENTA, demo_reinicio: true })
   reiniciarDemo.mockResolvedValue({ ok: true })
   render(<MemoryRouter><Ajustes /></MemoryRouter>)
-  expect(await screen.findByRole('heading', { name: 'Datos de la demo' })).toBeVisible()
-  await userEvent.click(screen.getByRole('button', { name: 'Reiniciar demo' }))
-  expect(screen.getByText(/Se borran los pedidos, cobros y llamadas de la demo/)).toBeVisible()
+  expect(await screen.findByRole('heading', { name: 'Restablecer datos' })).toBeVisible()
+  expect(screen.queryByText(/demo/i)).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Restablecer datos' }))
+  expect(screen.getByText(/Se borran los pedidos, cobros y llamadas/)).toBeVisible()
   await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
-  expect(screen.queryByRole('button', { name: 'Sí, reiniciar la demo' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Sí, restablecer los datos' })).not.toBeInTheDocument()
   expect(reiniciarDemo).not.toHaveBeenCalled()
 
-  await userEvent.click(screen.getByRole('button', { name: 'Reiniciar demo' }))
-  await userEvent.click(screen.getByRole('button', { name: 'Sí, reiniciar la demo' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Restablecer datos' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Sí, restablecer los datos' }))
   expect(reiniciarDemo).toHaveBeenCalledExactlyOnceWith()
-  expect(await screen.findByRole('status')).toHaveTextContent('Demo reiniciada')
+  expect(await screen.findByRole('status')).toHaveTextContent('Datos restablecidos')
 })
 
 test('la cocina no tiene botón de reiniciar', async () => {

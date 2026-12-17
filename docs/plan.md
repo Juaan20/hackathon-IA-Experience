@@ -934,24 +934,35 @@ Las ventas van sin IVA. `dia_semana` es `null` sin filtro. `ultimas` trae 5, de 
 
 ```json
 {
-  "respuesta": "Los martes de los últimos 28 días, el plato con más margen total es Arroz meloso de setas: 415,36 € con 44 unidades.",
-  "consulta": { "dia_semana": 2, "orden": "margen_total" },
+  "respuesta": "Los martes de los últimos 28 días, el plato con más margen total es Arroz meloso de setas: 415,36 € con 44 unidades. Le siguen Entrecot con patatas (287,99 € con 31 unidades) y Croquetas de jamón (249,60 € con 40 unidades).",
+  "consulta": { "tipo": "rentabilidad", "dia_semana": 2, "orden": "margen_total" },
   "platos": [
     { "plato_id": 7, "nombre": "Arroz meloso de setas", "unidades": 44, "ventas_centimos": 60016, "margen_unidad_centimos": 944, "margen_total_centimos": 41536 }
+  ],
+  "contexto": ["Últimos 28 días (19/11–16/12)", "Martes", "Margen total"],
+  "detalle": [
+    { "nombre": "Arroz meloso de setas", "valor": "415,36 € · 44 unidades" }
   ],
   "modo": "diccionario"
 }
 ```
 
 - La IA, o el diccionario (días de la semana, "rentable", "margen", "vendido", "por unidad"), solo elige `dia_semana` y `orden`. **No escribe SQL.** El código ejecuta la misma consulta que `GET /api/panel` y devuelve los 3 primeros.
+- **Intenciones nuevas (sin IA, siempre por diccionario):** `consulta.tipo` puede ser `hoy` (`leerHoy`), `ayer` o `semana` (últimos 7 días, `leerTendencia`), `prevision` (mañana, `leerPrevision`), `categoria` (`orden: "margen"` o `"ventas"`, `leerTendencia`) o `rentabilidad`. `contexto` (lista de textos cortos: periodo, día, orden…) y `detalle` (filas `{nombre, valor}` con las cifras) sirven para enseñar «Cómo se ha calculado» en el panel; `platos` solo trae platos en `rentabilidad`.
+  - `hoy` / `ayer` / `semana`: `Hoy (dd/mm): {pedidos} pedidos, {ventas} € de ventas (sin IVA) y {margen} € de margen.` (con «no hubo ventas» si no hay pedidos; el equivalente para `Ayer (dd/mm)` y `En los últimos 7 días (dd/mm–dd/mm)`).
+  - `prevision`: `Para mañana, {día} dd/mm, la previsión es preparar: {nombre}: {preparar} unidades; …` (hasta 3 platos con `preparar > 0`; con uno: `preparar {unidades} de {nombre}.`).
+  - `categoria`: `En los últimos 28 días, la categoría con más margen es {nombre}: {margen} € de margen. Le siguen …` o `la categoría que más vende es {nombre}: {ventas} € (sin IVA). Le siguen …` (hasta 3).
+  - «La semana pasada» no se responde como últimos 7 días: cae en el aviso de no entendido. «Por la mañana» no se confunde con mañana.
 - Con IA, la redacción se usa solo si todos sus números aparecen en la plantilla, nombra el primer plato y no contiene "seguro", "segura", "apto" ni "apta"; si no, se usa la plantilla.
-- `modo` es `"ia"` si la IA interpretó la pregunta o si su redacción se aceptó; si no, `"diccionario"`. `platos` trae hasta 3 y la plantilla habla del primero.
+- `modo` es `"ia"` si la IA interpretó la pregunta o si su redacción se aceptó; si no, `"diccionario"`. `platos` trae hasta 3 y la plantilla habla del primero y añade el segundo y el tercero (`Le siguen …`).
 - **Plantillas exactas.** Euros con `Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })`; "unidad" en singular si es 1. `{día}` es "En los últimos 28 días" o "Los {martes, sábados…} de los últimos 28 días".
   - `margen_total`: `{día}, el plato con más margen total es {nombre}: {margen_total} € con {unidades} unidades.`
   - `margen_unidad`: `{día}, el plato con más margen por unidad es {nombre}: {margen_unidad} € por unidad y {unidades} unidades.`
   - `unidades`: `{día}, el plato más vendido es {nombre}: {unidades} unidades y {margen_total} € de margen total.`
+  - Si hay más platos, se añade: ` Le sigue {nombre} ({valor}).` o ` Le siguen {nombre} ({valor}) y {nombre} ({valor}).`, con `{valor}` según el orden (`{margen_total} € con {unidades} unidades`, `{margen_unidad} € por unidad` o `{unidades} unidades`).
   - Sin platos: `No hay ventas en los últimos 28 días con esos datos.`
-- Si no se entiende: `consulta: null`, `platos: []` y respuesta "Puedo decirte qué platos dejan más margen o se venden más, en general o un día de la semana."
+- **Caché:** en memoria, 60 s, por restaurante, `sin_ia` y pregunta normalizada. Repetir la misma pregunta no vuelve a llamar a la IA ni a la base.
+- Si no se entiende: `consulta: null`, `platos: []`, `contexto: []`, `detalle: []` y respuesta "Puedo decirte cómo va hoy, la previsión de mañana, qué categoría deja más o qué platos tienen más margen o se venden más, en general o un día de la semana."
 
 **GET `/api/panel/prevision?fecha=2026-12-17`**. De hoy a hoy + 6; por defecto, mañana. Fuera de rango, 400.
 

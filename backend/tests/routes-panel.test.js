@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../src/ia.js', () => ({ pedirJson: vi.fn(), iaConfigurada: vi.fn(() => false) }));
 
 const { app, sembrar, CLAVE, entrarDemo } = await import('./ayuda.js');
+const { limpiarCacheChat } = await import('../src/chat.js');
 const request = (await import('supertest')).default;
 
 // Etapa 5 (decisión 16): el panel se abre con la sesión del dueño, no con la clave de cocina.
@@ -19,7 +20,10 @@ beforeAll(async () => {
   sembrar();
   cookie = await entrarDemo();
 });
-beforeEach(() => sembrar());
+beforeEach(() => {
+  sembrar();
+  limpiarCacheChat();
+});
 
 describe('rutas del panel', () => {
   it('sin sesión da 401 en panel, chat y previsión, aunque lleve la clave de cocina (T23)', async () => {
@@ -51,7 +55,9 @@ describe('rutas del panel', () => {
     const { status, body } = await conSesion(request(app).post('/api/panel/chat'))
       .send({ pregunta: '¿Qué producto me sale más rentable el martes?', sin_ia: true });
     expect(status).toBe(200);
-    expect(body.consulta).toEqual({ dia_semana: 2, orden: 'margen_total' });
+    expect(body.consulta).toEqual({ tipo: 'rentabilidad', dia_semana: 2, orden: 'margen_total' });
+    expect(body.contexto).toEqual(expect.any(Array));
+    expect(body.detalle).toHaveLength(3);
     expect(body.modo).toBe('diccionario');
     expect(body.platos).toHaveLength(3);
     expect(body.respuesta).toMatch(/^Los martes de los últimos 28 días, el plato con más margen total es/);

@@ -40,12 +40,12 @@ export default function ListaPlatos({ carta, misAlergias, alElegir }) {
     const platos = carta.platos.filter((p) => p.categoria_id === id)
     if (!platos.length) return null
     return (
-      <section key={id} id={`categoria-${id}`} data-categoria={id} aria-labelledby={`titulo-${id}`} className="scroll-mt-36 px-3 pt-6">
+      <section key={id} id={`categoria-${id}`} data-categoria={id} aria-labelledby={`titulo-${id}`} className="scroll-mt-36 px-3 pt-6 md:px-0">
         <h2 id={`titulo-${id}`} className="titular flex items-center gap-3 px-1 text-titulo">
           {tr(nombre)}
           <span aria-hidden="true" className="h-0.5 flex-1 rounded-full bg-linear-to-r from-linea to-transparent" />
         </h2>
-        <ul className="mt-3 space-y-2.5">
+        <ul className="mt-3 space-y-2.5 md:space-y-0">
           {platos.map((plato) => (
             <FilaPlato key={plato.id} plato={plato} misAlergias={misAlergias} alergenos={carta.alergenos} alElegir={alElegir} />
           ))}

@@ -8,7 +8,7 @@ import AlergenoIcono, { PICTOGRAMAS } from '../AlergenoIcono.jsx'
 export function PreguntaAlergias({ alNinguna, alMarcar }) {
   const { t } = useIdioma()
   return (
-    <section aria-labelledby="pregunta-alergias" className="hoja entra mx-3 mt-4 rounded-t-2xl px-4 pt-5">
+    <section aria-labelledby="pregunta-alergias" className="hoja entra mx-3 mt-4 rounded-t-2xl px-4 pt-5 md:mx-0 md:mt-0 md:rounded-2xl">
       <div aria-hidden="true" className="flex -space-x-1.5">
         {Object.keys(PICTOGRAMAS).slice(0, 6).map((c) => (
           <AlergenoIcono key={c} codigo={c} decorativo tamano="md" className="ring-2 ring-papel" />
@@ -28,7 +28,7 @@ export function PreguntaAlergias({ alNinguna, alMarcar }) {
 export function CintaAlergias({ misAlergias, alergenos, ocupado, alCambiar }) {
   const { t, nombres, unir } = useIdioma()
   return (
-    <div className="flex items-center gap-2 border-b-2 border-alergia bg-alergia-claro px-3 py-1.5 text-alergia">
+    <div className="flex items-center gap-2 border-b-2 border-alergia bg-alergia-claro px-3 py-1.5 text-alergia md:rounded-xl md:border-2">
       <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
       <p className="min-w-0 flex-1 leading-tight font-bold">
         {t.cintaAlergias} <span className="font-semibold">{unir(nombres(misAlergias, alergenos))}</span>

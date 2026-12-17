@@ -446,6 +446,65 @@ body:has(.tema-personal) { background-color: #090b13; color-scheme: dark; }
 
 .pedido-boton { border-radius: 1rem; }
 
+/* Carta en escritorio: barra lateral con la marca y las categorías; la carta a la derecha.
+   En móvil (< 768px) se queda la columna única de siempre. */
+@media (min-width: 768px) {
+  .mesa-pagina {
+    display: grid;
+    grid-template-columns: 19rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 1.75rem;
+    max-width: 82rem;
+    padding: 1.5rem;
+    align-items: start;
+  }
+  .mesa-pagina > header {
+    grid-column: 1;
+    grid-row: 1;
+    border-radius: 1.25rem;
+  }
+  .mesa-pagina > header .titular {
+    font-size: 1.75rem;
+    line-height: 1.05;
+  }
+  .mesa-barra {
+    grid-column: 1;
+    grid-row: 2;
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+    z-index: 20;
+    border-bottom: 0;
+    background: transparent;
+    padding-top: 0.75rem;
+  }
+  .mesa-barra nav {
+    flex-direction: column;
+    gap: 0.25rem;
+    overflow: visible;
+    padding: 0;
+  }
+  .mesa-barra nav a {
+    width: 100%;
+    min-height: 2.75rem;
+    border-radius: 0.75rem;
+  }
+  .mesa-main {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-width: 0;
+    padding-top: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .mesa-main [data-categoria] ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    align-items: stretch;
+  }
+}
+
 /* Avatar del cocinero del asistente: respira, parpadea y se mueve un poco al pensar o responder. */
 .avatar-cocinero .avatar-cuerpo { transform-origin: 60px 120px; }
 .avatar-cocinero .avatar-ojo { transform-box: fill-box; transform-origin: center; }

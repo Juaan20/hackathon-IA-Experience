@@ -33,7 +33,7 @@ export default function Asistente({ sinIA = false, platos = [], alergenos = [] }
   }
 
   return (
-    <section id="asistente" aria-labelledby="titulo-asistente" className="mx-3 mt-8 scroll-mt-36 rounded-2xl bg-papel p-4">
+    <section id="asistente" aria-labelledby="titulo-asistente" className="mx-3 mt-8 scroll-mt-36 rounded-2xl bg-papel p-4 md:mx-0">
       <div className="flex items-center gap-3">
         <AvatarCocinero estado={cargando ? 'pensando' : respuesta ? 'responde' : 'reposo'} />
         <div className="min-w-0">

@@ -230,7 +230,7 @@ export default function Mesa() {
 
   return (
     <ContextoIdioma value={idioma}>
-      <div className="mx-auto max-w-xl">
+      <div className="mesa-pagina mx-auto max-w-xl">
         <title>{`${t.mesa(mesa)} - ${carta?.restaurante ?? 'La Comanda'}`}</title>
         <Cabecera
           restaurante={carta?.restaurante ?? 'La Comanda'}
@@ -245,7 +245,7 @@ export default function Mesa() {
         />
 
         {(misAlergias.length > 0 || (verCarta && categorias.length > 0)) && (
-          <div className="sticky top-0 z-20 border-b-2 border-linea bg-barra">
+          <div className="mesa-barra sticky top-0 z-20 border-b-2 border-linea bg-barra">
             {misAlergias.length > 0 && (
               <CintaAlergias misAlergias={misAlergias} alergenos={alergenos} ocupado={ocupado} alCambiar={abrirAlergias} />
             )}
@@ -253,13 +253,13 @@ export default function Mesa() {
           </div>
         )}
 
-        <main ref={principal} tabIndex={-1} className="pt-3 outline-none">
-          {(sinCarta || sinRondas) && <div className="px-3 pb-3"><AvisoApp rol="status">{t.sinConexion}</AvisoApp></div>}
+        <main ref={principal} tabIndex={-1} className="mesa-main pt-3 outline-none">
+          {(sinCarta || sinRondas) && <div className="px-3 pb-3 md:px-0"><AvisoApp rol="status">{t.sinConexion}</AvisoApp></div>}
           {sesion.estado === 'sin_qr' && (
-            <div ref={avisoSesion} tabIndex={-1} className="px-3 pb-3 outline-none"><AvisoApp rol="status">{t.escaneaQr}</AvisoApp></div>
+            <div ref={avisoSesion} tabIndex={-1} className="px-3 pb-3 outline-none md:px-0"><AvisoApp rol="status">{t.escaneaQr}</AvisoApp></div>
           )}
           {!puedePedir && sesion.estado !== 'sin_qr' && (
-            <div className="px-3 pb-3">
+            <div className="px-3 pb-3 md:px-0">
               <EstadoSesion
                 ref={avisoSesion}
                 estado={sesion.estado}
@@ -271,7 +271,7 @@ export default function Mesa() {
           )}
 
           {vista === 'revision' && (
-            <div className="px-3 pb-6">
+            <div className="px-3 pb-6 md:px-0">
               <Revision
                 borrador={borrador}
                 errorBorrador={errorBorrador}
@@ -298,7 +298,7 @@ export default function Mesa() {
           )}
 
           {vista !== 'revision' && rondas?.length > 0 && (
-            <section aria-label={t.tusRondas} className="space-y-3 px-3 pb-3">
+            <section aria-label={t.tusRondas} className="space-y-3 px-3 pb-3 md:px-0">
               {rondas.toReversed().map((ronda) => (
                 <EstadoPedido key={ronda.codigo} pedido={ronda} alergenos={alergenos} alVolver={() => irA('carta')} />
               ))}
@@ -314,7 +314,7 @@ export default function Mesa() {
                 <PreguntaAlergias alNinguna={contestado} alMarcar={abrirAlergias} />
               )}
               {cambiando !== null && (
-                <div className="mx-3 mb-2 rounded-xl border-2 border-boli bg-papel p-3">
+                <div className="mx-3 mb-2 rounded-xl border-2 border-boli bg-papel p-3 md:mx-0">
                   <p className="font-bold">
                     {t.eligeSustituto(tr(carta.platos.find((p) => p.id === pedido.lineas[cambiando].plato_id).nombre))}
                   </p>
@@ -335,11 +335,11 @@ export default function Mesa() {
                 </div>
               )}
               <Asistente sinIA={sinIA} platos={carta?.platos ?? []} alergenos={alergenos ?? []} />
-              <footer className="px-4 pt-6 pb-24 text-center text-tinta-suave">{t.pie}</footer>
+              <footer className="px-4 pt-6 pb-24 text-center text-tinta-suave md:px-0">{t.pie}</footer>
 
               {/* «Preguntar» flota sobre la carta, justo encima de la barra del pedido. */}
               <div className="pointer-events-none sticky bottom-0 z-20">
-                <div className="flex justify-end px-3 pb-3">
+                <div className="flex justify-end px-3 pb-3 md:px-0">
                   <a
                     href="#asistente"
                     className="pointer-events-auto inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-boli bg-papel px-4 text-lg font-bold text-boli transition-colors hover:bg-boli-claro"

@@ -14,7 +14,7 @@ export function TarjetaMenu({ menu, enPedido, alElegir }) {
   const { t, tr } = useIdioma()
   const lleno = enPedido >= MAX_MENUS
   return (
-    <section aria-labelledby="titulo-menu" className="mx-3 mt-5 overflow-hidden rounded-2xl border-2 border-boli bg-papel">
+    <section aria-labelledby="titulo-menu" className="mx-3 mt-5 overflow-hidden rounded-2xl border-2 border-boli bg-papel md:mx-0 md:mt-0">
       <div className="flex items-start gap-3 p-4">
         <span className="grid size-12 shrink-0 place-items-center rounded-full bg-boli text-white" aria-hidden="true">
           <UtensilsCrossed className="size-6" />

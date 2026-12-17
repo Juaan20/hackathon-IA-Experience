@@ -73,6 +73,30 @@ function respuestaAsistenteEn(respuesta, platos, alergenos) {
     if (sinRevisar.length) frases.push(`Not on record: ${enumerar(sinRevisar)}.`)
     return [...frases, CONFIRMA_EN].join(' ')
   }
+  if (respuesta.tipo === 'lista_sin') {
+    const revisados = platos.filter((p) => p.ficha_revisada && Array.isArray(p.ingredientes))
+    const enumerar = (lista) => lista.map((p) => trEn(p.nombre)).join(', ')
+    const frases = []
+    for (const a of respuesta.alergenos) {
+      const sin = revisados.filter((p) => !delPlato(p).includes(a) && !p.trazas.includes(a))
+      const trazas = revisados.filter((p) => !delPlato(p).includes(a) && p.trazas.includes(a))
+      frases.push(sin.length ? `The recipe card does not list ${nom(a)} in: ${enumerar(sin)}.` : `The recipe card lists ${nom(a)} in every reviewed dish.`)
+      if (trazas.length) frases.push(`Possible traces of ${nom(a)}: ${enumerar(trazas)}.`)
+    }
+    const sinRevisar = platos.filter((p) => !p.ficha_revisada)
+    if (sinRevisar.length) frases.push(`Not on record: ${enumerar(sinRevisar)}.`)
+    return [...frases, CONFIRMA_EN].join(' ')
+  }
+  if (respuesta.tipo === 'dieta') {
+    const vegano = respuesta.dieta === 'vegano'
+    const etiqueta = vegano ? 'vegan' : 'vegetarian'
+    const marcados = platos
+      .filter((p) => p.ficha_revisada && (vegano ? p.vegano : p.vegetariano))
+      .map((p) => trEn(p.nombre))
+    if (!marcados.length) return `No dishes are marked as ${etiqueta}. ${CONFIRMA_EN}`
+    return `Dishes marked as ${etiqueta}: ${marcados.join(', ')}. `
+      + `We only mark dishes the restaurant has labelled this way; if a dish does not say so, ask the staff. ${CONFIRMA_EN}`
+  }
   return respuesta.respuesta
 }
 

@@ -60,6 +60,33 @@ function textoLista(platos, alergenos) {
   return [...frases, CONFIRMA].join(' ');
 }
 
+// "Soy intolerante a la lactosa", "¿Qué platos no llevan gluten?": platos cuya ficha NO indica el alérgeno
+// (ni como ingrediente ni como trazas). Las trazas y los platos sin revisar van aparte.
+function textoEvitar(platos, alergenos) {
+  const revisados = platos.filter((p) => p.ficha_revisada);
+  const enumerar = (lista) => lista.map((p) => p.nombre).join(', ');
+  const frases = alergenos.flatMap((a) => {
+    const sin = revisados.filter((p) => !alergenosDe(p).includes(a) && !p.trazas.includes(a));
+    const trazas = revisados.filter((p) => !alergenosDe(p).includes(a) && p.trazas.includes(a));
+    return [
+      sin.length ? `La ficha no indica ${NOMBRE[a]} en: ${enumerar(sin)}.` : `La ficha indica ${NOMBRE[a]} en todos los platos revisados.`,
+      ...(trazas.length ? [`Posibles trazas de ${NOMBRE[a]}: ${enumerar(trazas)}.`] : []),
+    ];
+  });
+  const sinRevisar = platos.filter((p) => !p.ficha_revisada);
+  if (sinRevisar.length) frases.push(`No consta: ${enumerar(sinRevisar)}.`);
+  return [...frases, CONFIRMA].join(' ');
+}
+
+// Platos que el dueño ha marcado como veganos o vegetarianos.
+function textoDieta(platos, etiqueta) {
+  const marcados = platos.filter((p) => p.ficha_revisada && (etiqueta === 'vegano' ? p.vegano : p.vegetariano));
+  const plural = etiqueta === 'vegano' ? 'veganos' : 'vegetarianos';
+  if (!marcados.length) return `No hay platos marcados como ${plural}. ${CONFIRMA}`;
+  return `Platos marcados como ${plural}: ${marcados.map((p) => p.nombre).join(', ')}. `
+    + `Solo señalamos los que el restaurante ha marcado así; si un plato no lo indica, pregunta al personal. ${CONFIRMA}`;
+}
+
 export async function responder({ pregunta, plato_id = null, sin_ia = false, restauranteId }) {
   const platos = leerPlatos(restauranteId);
   const tokens = trocear(pregunta);
@@ -74,6 +101,9 @@ export async function responder({ pregunta, plato_id = null, sin_ia = false, res
   let activos = new Set(buscarAlergenos(sinNombre).encontrados.map((e) => e.alergeno));
 
   const pideLista = /\bque platos\b|\bcarta\b/.test(texto);
+  // Preguntas del tipo "sin lactosa", "no llevan gluten", "soy intolerante/celíaco/alérgico", "¿qué puedo comer?".
+  const pideSin = /\b(?:sin|no llevan?|no tienen?|no contienen?|no indican?|intoleran\w*|celiac\w*|alergi\w*|alergic\w*|puedo comer|puedo tomar|que como)\b/.test(texto);
+  const etiquetaDieta = /\bvegan[oa]s?\b/.test(texto) ? 'vegano' : /\bvegetarian[oa]s?\b/.test(texto) ? 'vegetariano' : null;
   let modo = 'diccionario';
 
   // Si la ficha del plato ya se sabe sin revisar, la respuesta es no_consta pase lo que pase.
@@ -98,7 +128,13 @@ export async function responder({ pregunta, plato_id = null, sin_ia = false, res
   if (plato && !plato.ficha_revisada) return contestar('no_consta', NO_CONSTA);
   if (plato && alergenos.length) return contestar('alergenos', textoAlergenos(plato, alergenos));
   if (plato && /alergen|ingrediente|\bque (lleva|contiene|tiene)/.test(texto)) return contestar('ficha', textoFicha(plato));
-  if (!plato && alergenos.length && pideLista) return contestar('lista', textoLista(platos, alergenos));
+  if (!plato && alergenos.length) {
+    if (pideSin) return contestar('lista_sin', textoEvitar(platos, alergenos));
+    if (pideLista) return contestar('lista', textoLista(platos, alergenos));
+  }
+  if (!plato && !alergenos.length && etiquetaDieta) {
+    return { ...contestar('dieta', textoDieta(platos, etiquetaDieta)), dieta: etiquetaDieta };
+  }
 
   // Pregunta general de la carta (precio, recomendación, dieta, menú…): la IA redacta con los datos del menú.
   // Solo si la IA está disponible y la pregunta no implica alérgenos (esos siempre los decide el código).

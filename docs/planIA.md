@@ -25,7 +25,13 @@ Integración con la base de `origin/back/etapa-1` y el front de `origin/main` (e
 - Límites reales del plan gratis (cabeceras de Groq): **100 peticiones al día** y **8.000 tokens por minuto**. Cada llamada gasta unos 1.000-1.500 tokens, así que más de unas 6 llamadas por minuto dan 429 y la app pasa sola al diccionario.
 - Frase `a mi hija los bichos con pinzas la mandan al hospital`: 14/16, no vale. Frase nueva `a mi hija los bichos con pinzas y antenas la mandan al hospital`: **20/20** (crustáceos y nada más, 300-850 ms). Es la de la demo.
 - Asistente y chatbot, tras ajustar los prompts (alérgenos indirectos; «conviene» = rentabilidad): marisco → crustáceos y moluscos, caseína → leche, inyección → vacío, «¿qué me conviene más los martes?» → martes y `margen_total`. La redacción del chatbot se acepta con las mismas cifras.
-- Pendiente de la tarea 9: los pasos por ruta con clave real (captura M4b, chatbot por HTTP y respaldos sin clave) y marcar N4/N12 en `docs/plan.md`.
+**Verificación real el 17/12/2026 (tarea 9, modelo `openai/gpt-oss-20b`, sobre la base temporal con El Somarda):**
+- `GET /api/salud` → `{ "ok": true, "ia": true }` con la clave de `backend/.env`.
+- Asistente (`sin_ia: false`): «¿Las croquetas caseras de jamón llevan leche?» → `modo: "ia"`, `tipo: "alergenos"`, respuesta exacta de la plantilla; «…llevan kiwi?» → `no_consta`, `modo: "ia"`. Captura: `docs/evidencia/m4b-asistente-con-ia.png`.
+- Chatbot por HTTP: «¿Qué producto me sale más rentable el martes?» → `modo: "ia"`, consulta `{ dia_semana: 2, orden: "margen_total" }`, 554,46 € y 102 unidades (las mismas cifras que la plantilla); «¿Qué plato me conviene más los martes?» → `modo: "ia"` (interpretación + redacción).
+- Frase de la demo por HTTP (mesa 5, plato 101 con trazas de crustáceos, 10 intentos con pausas de 12 s): **10/10** con `modo: "ia"`, una única detección `crustaceos` con `origen: "ia"`, `requiere_aviso: true`. Borradores de prueba en base temporal (#10124-#10133), no en `backend/data.db`.
+- Respaldos: sin clave (`ia: false`) y con clave inválida → asistente y chatbot responden 200, `modo: "diccionario"`, misma respuesta/plantilla, sin errores.
+- N4 y N12 marcados en `docs/plan.md`.
 
 ---
 
@@ -617,13 +623,13 @@ git commit -m "feat(web): interfaz de los dos agentes con etiqueta de modo"
 
 **Archivos:** ninguno de código. Solo ejecución y evidencia. Si no hay clave, esta tarea queda pendiente y **no se simula**.
 
-- [ ] **Paso 1: Comprobar la clave.** Con `IA_API_KEY` en `backend/.env` (nunca en git), arrancar el back y pedir `GET /api/salud` → `{ "ok": true, "ia": true }`.
+- [x] **Paso 1: Comprobar la clave.** Con `IA_API_KEY` en `backend/.env` (nunca en git), arrancar el back y pedir `GET /api/salud` → `{ "ok": true, "ia": true }`. Hecho el 17/12/2026.
 - [x] **Paso 1b: Comprobar que Groq acepta los esquemas.** Comprobado el 16/12: los 4 esquemas con `anyOf` devuelven HTTP 200; no hace falta `strict: false`.
-- [ ] **Paso 2: Evidencia N4 / M4b.** `POST /api/asistente` con Q1 y `sin_ia: false` → `modo: "ia"`, respuesta exacta de Q1. Repetir con Q14 → `no_consta` y `modo: "ia"`. Guardar una captura de la interfaz con la etiqueta “Con IA” y la respuesta.
-- [ ] **Paso 3: Probar la frase candidata 10 veces.** Subir `LIMITE_IA_POR_MINUTO` a 20 solo durante esta prueba (o esperar 60 s entre tandas); con el límite de 8/min la novena llamada se saltaría la IA y la prueba no valdría. `POST /api/pedidos`, mesa 5, plato 7, nota `a mi hija los bichos con pinzas y antenas la mandan al hospital`, `sin_ia: false`. Anotar cada resultado (fecha, modelo). Criterio para usar la frase en la demo: 10 de 10 con `modo: "ia"`, detección de `crustaceos` con `origen: "ia"` y **ningún otro alérgeno añadido por la IA**; `requiere_aviso: true`. Si falla una, buscar otra frase sin palabras del diccionario; no tocar el diccionario. Al terminar, `POST /api/demo/reiniciar` con la clave para limpiar los borradores y dejar `LIMITE_IA_POR_MINUTO=8` para la demo. Ojo: en la demo, el portátil y los móviles del jurado en la misma wifi comparten IP y, por tanto, cupo. Si en el ensayo aparece «Sin IA» cuando no toca, subir el límite.
-- [ ] **Paso 4: Probar el chatbot con clave.** `POST /api/panel/chat` con `{ "pregunta": "¿Qué producto me sale más rentable el martes?" }` → comprobar `modo: "ia"`, que las cifras son las mismas de la plantilla (44 unidades, 415,36 €) y que no aparece “seguro”. Probar también una paráfrasis sin palabra de orden (“¿Qué plato me conviene más los martes?”) para ejercitar la interpretación de la IA.
-- [ ] **Paso 5: Probar los respaldos con la clave real.** Quitar `IA_API_KEY` (o poner una inválida) → Q1 mantiene la respuesta y `modo: "diccionario"`; el chatbot da la plantilla y las mismas cifras; no se muestra error. Restaurar la clave.
-- [ ] **Paso 6: Cerrar.** Marcar N4 y N12 en el checklist de `docs/plan.md` solo si hay evidencia; anotar en el PR o en el registro del equipo: modelo usado, fecha y resultados de las 10 pruebas.
+- [x] **Paso 2: Evidencia N4 / M4b.** Hecho el 17/12/2026 sobre El Somarda: «¿Las croquetas caseras de jamón llevan leche?» → `modo: "ia"` y respuesta exacta; «…llevan kiwi?» → `no_consta` y `modo: "ia"`. Captura en `docs/evidencia/m4b-asistente-con-ia.png`.
+- [x] **Paso 3: Probar la frase candidata 10 veces.** Hecho el 17/12/2026 con `LIMITE_IA_POR_MINUTO=20` en un servidor temporal (no se tocó `.env` ni `data.db`): `POST /api/pedidos`, mesa 5, plato 101 (traza crustáceos), nota `a mi hija los bichos con pinzas y antenas la mandan al hospital`, `sin_ia: false` → **10/10** con `modo: "ia"`, una sola detección `crustaceos` con `origen: "ia"` y `requiere_aviso: true`.
+- [x] **Paso 4: Probar el chatbot con clave.** Hecho el 17/12/2026: «¿Qué producto me sale más rentable el martes?» → `modo: "ia"`, `{ dia_semana: 2, orden: "margen_total" }`, 554,46 € y 102 unidades (El Somarda); «¿Qué plato me conviene más los martes?» → `modo: "ia"`. Sin la palabra «seguro».
+- [x] **Paso 5: Probar los respaldos con la clave real.** Hecho el 17/12/2026: sin clave (`ia: false`) y con clave inválida → asistente y chatbot responden 200 con `modo: "diccionario"`, misma respuesta/plantilla y sin errores.
+- [x] **Paso 6: Cerrar.** N4 y N12 marcados en `docs/plan.md`; modelo `openai/gpt-oss-20b`, fecha 17/12/2026 y resultados en el estado de este documento.
 
 ---
 

@@ -17,27 +17,33 @@ function bloquear(segundos) {
   bloqueadoHasta = Date.now() + segundos * 1000;
 }
 
-export async function pedirJson({ sistema, usuario, esquema }) {
+// `imagen` (etapa 7, opcional): data URL de una foto. Entonces se usa el modelo de visión, con respuesta
+// `json_object` (el esquema va descrito en `sistema`) y hasta 15 s, porque una foto tarda más.
+export async function pedirJson({ sistema, usuario, esquema, imagen = null }) {
   if (!iaConfigurada() || Date.now() < bloqueadoHasta) return null;
 
-  const modelo = process.env.IA_MODELO || 'openai/gpt-oss-20b';
+  const modelo = imagen
+    ? process.env.IA_MODELO_VISION || 'meta-llama/llama-4-scout-17b-16e-instruct'
+    : process.env.IA_MODELO || 'openai/gpt-oss-20b';
   const cuerpo = {
     model: modelo,
     messages: [
       { role: 'system', content: sistema },
-      { role: 'user', content: usuario },
+      {
+        role: 'user',
+        content: imagen ? [{ type: 'text', text: usuario }, { type: 'image_url', image_url: { url: imagen } }] : usuario,
+      },
     ],
     temperature: 0,
-    response_format: {
-      type: 'json_schema',
-      json_schema: { name: 'respuesta', strict: true, schema: esquema },
-    },
+    response_format: imagen
+      ? { type: 'json_object' }
+      : { type: 'json_schema', json_schema: { name: 'respuesta', strict: true, schema: esquema } },
   };
   if (modelo.startsWith('openai/gpt-oss')) cuerpo.reasoning_effort = 'low';
 
   // AbortController + setTimeout (y no AbortSignal.timeout) para poder probarlo con temporizadores simulados.
   const control = new AbortController();
-  const temporizador = setTimeout(() => control.abort(), tiempoMaximo());
+  const temporizador = setTimeout(() => control.abort(), imagen ? Math.max(tiempoMaximo(), 15_000) : tiempoMaximo());
   try {
     const res = await fetch(URL_GROQ, {
       method: 'POST',

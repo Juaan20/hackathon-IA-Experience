@@ -1,8 +1,9 @@
 // Etapa 5: restaurante de la ruta, carta pública y editor de carta del dueño (plan 7.1 y 7.3).
 import { ALERGENOS, CODIGOS } from './alergenos.js';
 import { ErrorApi, cuerpoObjeto, datosNoValidos } from './app.js';
-import { hashear, validarMesas, validarNombreRestaurante } from './cuenta.js';
+import { COLORES, validarMesas, validarNombreRestaurante } from './cuenta.js';
 import { db, DEMO, enTransaccion, leerPlatos } from './db.js';
+import { menuPublico } from './menuDia.js';
 import { imagenDe } from './seed.js';
 
 export function leerRestaurante(id) {
@@ -36,19 +37,22 @@ export const platoPublico = (p) => ({
   ingredientes: p.ingredientes,
   alergenos: CODIGOS.filter((c) => p.ingredientes.some((i) => i.alergenos.includes(c))),
   trazas: p.trazas,
+  agotado: p.agotado,
 });
 const platoDelDueno = (p) => ({ ...platoPublico(p), coste_centimos: p.coste_centimos });
 
 const leerCategorias = (rid) =>
-  db.prepare('SELECT id, nombre, orden FROM categorias WHERE restaurante_id = ? ORDER BY orden, id').all(rid);
+  db.prepare('SELECT id, nombre, orden, destino FROM categorias WHERE restaurante_id = ? ORDER BY orden, id').all(rid);
 
-/** Carta pública: solo las categorías con algún plato. */
+/** Carta pública: solo las categorías con algún plato. Nunca lleva el plato oculto del menú. */
 export function leerCarta(restaurante) {
   const platos = leerPlatos(restaurante.id).map(platoPublico);
   return {
     restaurante_id: restaurante.id,
     restaurante: restaurante.nombre,
     mesas: restaurante.mesas,
+    marca: { color: restaurante.color, lema: restaurante.lema },
+    menu_dia: menuPublico(restaurante.id),
     alergenos: ALERGENOS,
     categorias: leerCategorias(restaurante.id).filter((c) => platos.some((p) => p.categoria_id === c.id)),
     platos,
@@ -60,24 +64,43 @@ export function leerCartaDueno(restaurante) {
   return { ...leerCarta(restaurante), categorias: leerCategorias(restaurante.id), platos: leerPlatos(restaurante.id).map(platoDelDueno) };
 }
 
-// ---- Restaurante y clave de cocina ----
+// ---- Restaurante y zonas (la contraseña de cocina está en puestos.js desde la etapa 9) ----
 
 export function actualizarRestaurante(rid, cuerpo) {
-  const { nombre, mesas } = cuerpoObjeto(cuerpo);
-  db.prepare('UPDATE restaurantes SET nombre = ?, mesas = ? WHERE id = ?').run(validarNombreRestaurante(nombre), validarMesas(mesas), rid);
+  const { nombre, mesas, color, lema, auto_abrir } = cuerpoObjeto(cuerpo);
+  const actual = leerRestaurante(rid);
+  if (color !== undefined && !COLORES.includes(color)) throw datosNoValidos(`El color debe ser uno de: ${COLORES.join(', ')}.`);
+  if (lema !== undefined && (typeof lema !== 'string' || lema.trim().length > 80)) throw datosNoValidos('El lema admite hasta 80 caracteres.');
+  // Etapa 10 (plan 18): «Abrir la mesa al escanear el QR».
+  if (auto_abrir !== undefined && typeof auto_abrir !== 'boolean') throw datosNoValidos('«auto_abrir» debe ser true o false.');
+  db.prepare('UPDATE restaurantes SET nombre = ?, mesas = ?, color = ?, lema = ?, auto_abrir = ? WHERE id = ?').run(
+    validarNombreRestaurante(nombre), validarMesas(mesas), color ?? actual.color, lema === undefined ? actual.lema : lema.trim(),
+    auto_abrir === undefined ? actual.auto_abrir : Number(auto_abrir), rid,
+  );
 }
 
-/** Cuenta de cocina del restaurante: usuario (3-40, se guarda en minúsculas) y contraseña (4-100). Sustituye a la anterior. */
-export function guardarClaveCocina(rid, cuerpo) {
-  const { usuario, clave } = cuerpoObjeto(cuerpo);
-  if (typeof usuario !== 'string' || usuario.trim().length < 3 || usuario.length > 40) {
-    throw datosNoValidos('El usuario de cocina debe tener de 3 a 40 caracteres.');
+/** F31: 1-10 zonas con nombre de 1 a 30 caracteres y rangos dentro de 1..mesas, sin solaparse. */
+export function guardarZonas(rid, cuerpo) {
+  const { zonas } = cuerpoObjeto(cuerpo);
+  const { mesas } = leerRestaurante(rid);
+  if (!Array.isArray(zonas) || zonas.length < 1 || zonas.length > 10) throw datosNoValidos('Indica de 1 a 10 zonas.');
+  const limpias = zonas.map((z) => {
+    const { nombre, desde, hasta } = cuerpoObjeto(z);
+    if (typeof nombre !== 'string' || !nombre.trim() || nombre.trim().length > 30) {
+      throw datosNoValidos('El nombre de cada zona admite de 1 a 30 caracteres.');
+    }
+    if (!Number.isInteger(desde) || !Number.isInteger(hasta) || desde < 1 || hasta < desde || hasta > mesas) {
+      throw datosNoValidos(`Las mesas de «${nombre.trim()}» deben ir de 1 a ${mesas}, con «desde» no mayor que «hasta».`);
+    }
+    return { nombre: nombre.trim(), desde, hasta };
+  });
+  const ordenadas = [...limpias].sort((a, b) => a.desde - b.desde);
+  for (let i = 1; i < ordenadas.length; i++) {
+    if (ordenadas[i].desde <= ordenadas[i - 1].hasta) {
+      throw datosNoValidos(`Las zonas «${ordenadas[i - 1].nombre}» y «${ordenadas[i].nombre}» comparten mesas.`);
+    }
   }
-  if (typeof clave !== 'string' || clave.length < 4 || clave.length > 100) {
-    throw datosNoValidos('La contraseña de cocina debe tener de 4 a 100 caracteres.');
-  }
-  db.prepare('UPDATE restaurantes SET cocina_usuario = ?, clave_cocina_hash = ? WHERE id = ?')
-    .run(usuario.trim().toLowerCase(), hashear(clave), rid);
+  db.prepare('UPDATE restaurantes SET zonas = ? WHERE id = ?').run(JSON.stringify(limpias), rid);
 }
 
 // ---- Categorías ----
@@ -96,19 +119,31 @@ function nombreCategoria(rid, cuerpo, excepto = null) {
 }
 
 const categoriaDe = (rid, id) =>
-  db.prepare('SELECT id, nombre, orden FROM categorias WHERE restaurante_id = ? AND id = ?').get(rid, id);
+  db.prepare('SELECT id, nombre, orden, destino FROM categorias WHERE restaurante_id = ? AND id = ?').get(rid, id);
+
+// F32: a dónde van las líneas de la categoría. Sin destino, el que ya tenga (o cocina si es nueva).
+const DESTINOS = ['cocina', 'barra'];
+function destinoCategoria(cuerpo, actual = 'cocina') {
+  const { destino } = cuerpo;
+  if (destino === undefined) return actual;
+  if (!DESTINOS.includes(destino)) throw datosNoValidos('El destino debe ser «cocina» o «barra».');
+  return destino;
+}
 
 export function crearCategoria(rid, cuerpo) {
   const nombre = nombreCategoria(rid, cuerpo);
+  const destino = destinoCategoria(cuerpo);
   const { orden } = db.prepare('SELECT COALESCE(MAX(orden), 0) + 1 AS orden FROM categorias WHERE restaurante_id = ?').get(rid);
   const { lastInsertRowid } = db
-    .prepare('INSERT INTO categorias (restaurante_id, nombre, orden) VALUES (?, ?, ?)').run(rid, nombre, orden);
+    .prepare('INSERT INTO categorias (restaurante_id, nombre, orden, destino) VALUES (?, ?, ?, ?)').run(rid, nombre, orden, destino);
   return categoriaDe(rid, Number(lastInsertRowid));
 }
 
 export function renombrarCategoria(rid, id, cuerpo) {
-  if (!categoriaDe(rid, id)) throw noExisteCategoria();
-  db.prepare('UPDATE categorias SET nombre = ? WHERE id = ?').run(nombreCategoria(rid, cuerpo, id), id);
+  const actual = categoriaDe(rid, id);
+  if (!actual) throw noExisteCategoria();
+  const nombre = nombreCategoria(rid, cuerpo, id);
+  db.prepare('UPDATE categorias SET nombre = ?, destino = ? WHERE id = ?').run(nombre, destinoCategoria(cuerpo, actual.destino), id);
   return categoriaDe(rid, id);
 }
 
@@ -151,7 +186,17 @@ function validarPlato(rid, cuerpo) {
   };
 }
 
+// El plato oculto del menú no existe para el editor.
 const platoDe = (rid, id) => leerPlatos(rid).find((p) => p.id === id);
+
+/** F29: marca o quita «Agotado». */
+export function marcarAgotado(rid, id, cuerpo) {
+  const { agotado } = cuerpoObjeto(cuerpo);
+  if (!platoDe(rid, id)) throw noExistePlato();
+  if (typeof agotado !== 'boolean') throw datosNoValidos('Indica si el plato está agotado.');
+  db.prepare('UPDATE platos SET agotado = ? WHERE id = ?').run(Number(agotado), id);
+  return platoDelDueno(platoDe(rid, id));
+}
 
 /** Crea (id null) o sustituye un plato con todos sus ingredientes. Los platos del editor solo tienen su nombre como alias. */
 export function guardarPlato(rid, cuerpo, id = null) {

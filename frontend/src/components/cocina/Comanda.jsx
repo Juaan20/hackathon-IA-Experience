@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Check, TriangleAlert } from 'lucide-react'
-import { cambiarEstado, marcarAvisoVisto } from '../../api.js'
+import { AlarmClock, Check, Clock, GlassWater, TriangleAlert } from 'lucide-react'
 import { hora, mensajeDe, nombresDe } from '../../formato.js'
+import AlergenoIcono from '../AlergenoIcono.jsx'
 import AvisoApp from '../AvisoApp.jsx'
 import LineaRevisar from '../LineaRevisar.jsx'
 import NotaResaltada from '../NotaResaltada.jsx'
+import { ESTACIONES } from './estaciones.js'
+import { minutosDesde, nivelEspera } from './tiempo.js'
 
 const base = 'min-h-14 w-full rounded-lg px-3 text-xl active:translate-y-px'
 const boton = `${base} bg-cocina-texto font-bold text-tinta hover:bg-white disabled:bg-cocina-ficha disabled:text-cocina-suave`
@@ -12,22 +14,22 @@ const botonRojo = `${base} bg-white font-bold text-alergia`
 const botonRojoSecundario = `${base} border-2 border-white font-bold text-white`
 const botonRojoDesactivado = `${base} border-2 border-dashed border-white font-semibold text-white`
 
-const SIGUIENTE = {
-  recibido: ['preparando', 'Empezar a preparar'],
-  preparando: ['listo', 'Listo'],
-  listo: ['servido', 'Servido'],
-}
-
-export default function Comanda({ pedido, alergenos, alCambiar }) {
+export default function Comanda({ pedido, alergenos, alCambiar, estacion = 'cocina', ahora }) {
+  const conf = ESTACIONES[estacion]
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState(null)
+  const estado = pedido[conf.campo]
   const roja = pedido.requiere_aviso
   const sinVer = roja && !pedido.aviso_visto_en
-  const [siguiente, textoSiguiente] = SIGUIENTE[pedido.estado]
+  const [siguiente, textoSiguiente] = conf.siguiente[estado] ?? [null, '']
+
+  // La API ya filtra las líneas de cada estación; las respuestas de los botones pueden traerlas todas.
+  const lineas = pedido.lineas.filter((l) => (l.destino ?? estacion) === estacion)
 
   // En una comanda roja, un alérgeno con aviso sí está en la ficha: aquí solo se listan los demás.
-  const avisados = pedido.lineas.flatMap((l) => l.avisos.map((a) => a.alergeno))
+  const avisados = [...new Set(lineas.flatMap((l) => l.avisos.map((a) => a.alergeno)))]
   const sinChoque = pedido.alergenos_activos.filter((c) => !avisados.includes(c))
+  const nombresAvisados = nombresDe(avisados, alergenos)
 
   async function hacer(llamada) {
     setOcupado(true)
@@ -41,33 +43,59 @@ export default function Comanda({ pedido, alergenos, alCambiar }) {
     }
   }
 
-  // `entra` solo en Recibido: al cambiar de columna la comanda se monta otra vez y no debe repetirlo.
-  const entra = pedido.estado === 'recibido' ? 'entra' : ''
-  const papel = roja ? 'bg-alergia text-white' : 'border-2 border-cocina-borde bg-cocina-ficha'
+  const minutos = minutosDesde(pedido.enviado_en, ahora)
+  const nivel = nivelEspera(minutos)
+
+  // `entra` solo en la primera columna: al cambiar de columna la comanda se monta otra vez y no debe repetirlo.
+  const entra = estado === 'recibido' ? 'entra' : ''
+  const papel = roja
+    ? `bg-alergia text-white ${nivel === 'rojo' ? 'ring-4 ring-white' : ''}`
+    : `bg-cocina-ficha ${nivel === 'rojo' ? 'border-4 border-alergia' : 'border-2 border-cocina-borde'}`
   return (
-    <article className={`rounded-lg p-4 ${papel} ${entra}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+    <article aria-label={`Mesa ${pedido.mesa}`} className={`rounded-lg p-4 ${papel} ${entra}`}>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h3 className="titular text-4xl">Mesa {pedido.mesa}</h3>
-        <time dateTime={pedido.enviado_en} className={`text-xl tabular-nums ${roja ? '' : 'text-cocina-suave'}`}>{hora(pedido.enviado_en)}</time>
+        <p className="flex items-center gap-2">
+          <time dateTime={pedido.enviado_en} className={`text-lg tabular-nums ${roja ? '' : 'text-cocina-suave'}`}>{hora(pedido.enviado_en)}</time>
+          <Cronometro minutos={minutos} nivel={nivel} roja={roja} />
+        </p>
       </div>
 
       {roja && (
         <div className="mt-2 flex gap-2 text-xl font-bold">
           <TriangleAlert className="size-7 shrink-0" aria-hidden="true" />
-          <div className="min-w-0 space-y-1">
+          <div className="min-w-0 space-y-2">
             <p>Aviso de alergia</p>
-            {pedido.lineas.flatMap((l) => l.avisos.map((a) => (
-              <p key={`${l.id}-${a.mensaje}`}>{pedido.lineas.length > 1 && `${l.nombre}. `}{a.mensaje}</p>
+            {avisados.length > 0 && (
+              <ul aria-label="Alérgenos del aviso" className="flex flex-wrap gap-2">
+                {avisados.map((codigo, i) => (
+                  <li key={codigo} className="flex items-center gap-2 rounded-lg bg-white/15 py-1 pr-3 pl-1">
+                    <AlergenoIcono codigo={codigo} nombre={nombresAvisados[i]} tamano="lg" decorativo className="ring-2 ring-white" />
+                    <span>{nombresAvisados[i]}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {lineas.flatMap((l) => l.avisos.map((a) => (
+              <p key={`${l.id}-${a.mensaje}`}>{lineas.length > 1 && `${l.nombre}. `}{a.mensaje}</p>
             )))}
+            {avisados.length === 0 && <p className="font-semibold">El aviso está en lo que se prepara en {conf.otra}.</p>}
           </div>
         </div>
       )}
 
       <ul className="mt-3 space-y-4">
-        {pedido.lineas.map((linea) => (
+        {lineas.map((linea) => (
           <li key={linea.id} className="space-y-2">
             <div>
-              <p className="text-2xl font-bold">{linea.cantidad} × {linea.nombre}</p>
+              <p className="text-2xl font-bold">
+                {linea.cantidad} × {linea.nombre}
+                {linea.menu_dia && (
+                  <span className={`ml-2 inline-block rounded-md border-2 px-1.5 align-middle text-base font-semibold ${roja ? 'border-white' : 'border-cocina-borde text-cocina-suave'}`}>
+                    Menú
+                  </span>
+                )}
+              </p>
               {linea.modificaciones.map((m) => <p key={m} className="text-xl wrap-anywhere">{m}</p>)}
             </div>
             {linea.nota && (
@@ -80,6 +108,12 @@ export default function Comanda({ pedido, alergenos, alCambiar }) {
         ))}
       </ul>
 
+      {estacion === 'cocina' && pedido.otras_lineas > 0 && (
+        <p className={`mt-3 inline-flex items-center gap-2 rounded-md border-2 border-dashed px-2 py-1 text-lg font-semibold ${roja ? 'border-white' : 'border-cocina-borde text-cocina-suave'}`}>
+          <GlassWater aria-hidden="true" className="size-5" />+ {pedido.otras_lineas} en barra
+        </p>
+      )}
+
       {sinChoque.length > 0 && (
         <p className="mt-3 text-xl">
           Alergias declaradas: {nombresDe(sinChoque, alergenos).join(', ')}. La ficha no las indica en estos platos
@@ -88,36 +122,57 @@ export default function Comanda({ pedido, alergenos, alCambiar }) {
 
       <div className="mt-4 space-y-3 text-lg">
         {sinVer && (
-          <button type="button" disabled={ocupado} onClick={() => hacer(() => marcarAvisoVisto(pedido.codigo))} className={botonRojo}>
+          <button type="button" disabled={ocupado} onClick={() => hacer(() => conf.verAviso(pedido.codigo))} className={botonRojo}>
             Aviso visto
           </button>
         )}
-        {/* Mismo alto que el botón al que sustituye: un doble toque no cae en "Empezar a preparar". */}
+        {/* Mismo alto que el botón al que sustituye: un doble toque no cae en el botón de debajo. */}
         {roja && !sinVer && (
           <p className="flex min-h-14 items-center gap-2 text-xl font-bold">
             <Check className="size-7 shrink-0" aria-hidden="true" />
             Aviso visto a las {hora(pedido.aviso_visto_en)}
           </p>
         )}
-        <div>
-          <button
-            type="button"
-            disabled={ocupado || sinVer}
-            aria-describedby={sinVer ? `motivo-${pedido.codigo}` : undefined}
-            onClick={() => hacer(() => cambiarEstado(pedido.codigo, siguiente))}
-            className={sinVer ? botonRojoDesactivado : roja ? botonRojo : boton}
-          >
-            {textoSiguiente}
-          </button>
-          {sinVer && <p id={`motivo-${pedido.codigo}`} className="mt-1">Marca antes el aviso como visto</p>}
-        </div>
-        {roja && !sinVer && pedido.estado !== 'listo' && (
-          <button type="button" disabled={ocupado} onClick={() => hacer(() => cambiarEstado(pedido.codigo, 'anulado'))} className={botonRojoSecundario}>
+        {siguiente && (
+          <div>
+            <button
+              type="button"
+              disabled={ocupado || sinVer}
+              aria-describedby={sinVer ? `motivo-${estacion}-${pedido.codigo}` : undefined}
+              onClick={() => hacer(() => conf.cambiar(pedido.codigo, siguiente))}
+              className={sinVer ? botonRojoDesactivado : roja ? botonRojo : boton}
+            >
+              {textoSiguiente}
+            </button>
+            {sinVer && <p id={`motivo-${estacion}-${pedido.codigo}`} className="mt-1">Marca antes el aviso como visto</p>}
+          </div>
+        )}
+        {conf.puedeAnular && roja && !sinVer && estado !== 'listo' && (
+          <button type="button" disabled={ocupado} onClick={() => hacer(() => conf.cambiar(pedido.codigo, 'anulado'))} className={botonRojoSecundario}>
             Pedir otro plato
           </button>
         )}
         {error && <AvisoApp>{error}</AvisoApp>}
       </div>
     </article>
+  )
+}
+
+// Minutos desde que llegó la comanda. El color nunca va solo: lleva icono y, desde 20, la palabra «tarde».
+function Cronometro({ minutos, nivel, roja }) {
+  const estilos = {
+    normal: roja ? 'text-white' : 'text-cocina-suave',
+    ambar: 'bg-revisar text-tinta',
+    rojo: roja ? 'bg-white text-alergia' : 'bg-alergia text-white',
+  }
+  const Icono = nivel === 'normal' ? Clock : AlarmClock
+  return (
+    <span
+      aria-label={`${minutos} min esperando${nivel === 'rojo' ? ', va tarde' : ''}`}
+      className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-xl font-bold tabular-nums ${estilos[nivel]}`}
+    >
+      <Icono aria-hidden="true" className="size-5" />
+      {minutos} min{nivel === 'rojo' && ' · tarde'}
+    </span>
   )
 }

@@ -121,9 +121,11 @@ Objetivo: desplegada el jueves 17 a las 10:00. **Control a las 21:00 del miérco
 |---|---|---|
 | F19 | **Cuenta de dueño:** registro y login con email y contraseña (hash `scrypt`), sesión con cookie. Cada cuenta tiene **un** restaurante | B: back · A: front |
 | F20 | **Editor de carta, mínimo:** crear y renombrar categorías; crear y editar platos con nombre, categoría, precio, coste opcional, descripción, ingredientes con sus alérgenos (los 14 fijos), trazas y "ficha revisada". Sin foto: imagen fija | B · A |
-| F21 | **Cuenta de cocina por restaurante:** el dueño crea un usuario y una contraseña de cocina y recibe el **enlace de cocina** (`/r/<id>/cocina`). Quien abre el enlace entra con ese usuario y esa contraseña, sin la cuenta del dueño. Sustituye a `CLAVE_PERSONAL`, que desaparece | B · A |
+| F21 | **Cuenta de cocina por restaurante:** el dueño pone una **contraseña de cocina** y comparte el **enlace de cocina** (`/r/<id>/cocina`), que es siempre el mismo. Quien abre el enlace solo escribe esa contraseña, sin la cuenta del dueño. El dueño la cambia cuando quiere y la anterior deja de valer al momento (las pantallas de cocina vuelven a pedirla). Sustituye a `CLAVE_PERSONAL`, que desaparece | B · A |
 | F22 | **QR por mesa automáticos**, con URL estable `/r/<idRestaurante>/mesa/<n>`. El dueño fija el número de mesas (1-100) | B · A |
 | F23 | **Agente de correos del dueño:** el dueño escribe qué quiere decir y a quién; la IA redacta asunto y cuerpo (sin IA, plantilla). El dueño lo edita y "Abrir en mi correo" abre un enlace `mailto:` en su propio programa. El servidor no envía nada nunca | B · A |
+| F25 | **Cuenta de la mesa (cobro ligero, no es un TPV):** en «Mesas y carta → Mesas» cada mesa enseña su cuenta abierta de hoy. Al abrirla se ven los platos, la base, el IVA (10 %) y el total, y se cobra en **efectivo** o con **tarjeta**. Después se imprime un **ticket resumen** (no es factura). El panel enseña lo cobrado hoy y lo pendiente. No hay facturas, cierres de caja ni datáfono | B · A |
+| F26-F36 | **Etapa 6 · Mejoras de sala:** alergias al entrar, pictogramas, cronómetro y sonido en cocina, agotado, marca, plano de sala, barra separada, menú del día, pedido de la mesa y llamadas, carta en inglés y panel «Ahora mismo». Detalle en la sección 13 | B · A |
 | F24 | **La portada `/` es el login.** Con sesión abierta lleva directo al panel. Hay una cuenta de prueba ya creada con el restaurante `lacomanda` y sus datos | B · A |
 
 Tareas y horas (estimadas):
@@ -304,9 +306,19 @@ CREATE TABLE IF NOT EXISTS pedidos (
   creado_en TEXT NOT NULL,           -- ISO UTC
   enviado_en TEXT,                   -- ISO UTC, al confirmar
   fecha TEXT,                        -- YYYY-MM-DD en Europe/Madrid, al confirmar
-  aviso_visto_en TEXT
+  aviso_visto_en TEXT,
+  cobro_id INTEGER REFERENCES cobros(id)  -- F25: NULL mientras la mesa no ha pagado
 );
 CREATE INDEX IF NOT EXISTS pedidos_fecha ON pedidos(fecha);
+CREATE TABLE IF NOT EXISTS cobros (  -- F25
+  id INTEGER PRIMARY KEY,
+  restaurante_id TEXT NOT NULL REFERENCES restaurantes(id),
+  mesa INTEGER NOT NULL,
+  metodo TEXT NOT NULL,              -- efectivo | tarjeta
+  total_centimos INTEGER NOT NULL,   -- con IVA
+  cobrado_en TEXT NOT NULL,          -- ISO UTC
+  fecha TEXT NOT NULL                -- YYYY-MM-DD en Europe/Madrid
+);
 CREATE TABLE IF NOT EXISTS lineas (
   id INTEGER PRIMARY KEY,
   pedido_numero INTEGER NOT NULL REFERENCES pedidos(numero) ON DELETE CASCADE,
@@ -559,7 +571,7 @@ Los alérgenos se enumeran en el orden del anexo II (el de `GET /api/carta`) y l
 
 - JSON en UTF-8. Cuerpo máximo: 20 KB. Fechas con hora en ISO UTC.
 - Error, siempre: `{ "error": "mensaje para mostrar", "codigo": "codigo_fijo" }`.
-- Rutas con **clave**: cabeceras `X-Usuario` y `X-Clave`. Si falta alguna o no coincide, `401 clave_incorrecta` (sin decir cuál falla). Desde la etapa 5 es la **cuenta de cocina del restaurante** de la ruta (para las rutas sin `:rid`, la del restaurante de prueba `lacomanda`). El usuario no distingue mayúsculas.
+- Rutas con **clave**: cabecera `X-Clave`. Si falta o no coincide, `401 clave_incorrecta`. Desde la etapa 5 es la **cuenta de cocina del restaurante** de la ruta (para las rutas sin `:rid`, la del restaurante de prueba `lacomanda`). No hay usuario de cocina: solo la contraseña.
 - Rutas con **sesión** (etapa 5): cookie `sesion` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` con `NODE_ENV=production`, 7 días). Si falta, ha caducado o no existe, `401 sesion_no_valida`. Las de escritura solo aceptan `Content-Type: application/json`.
 - En todas las rutas: `400 datos_no_validos`, `404 ruta_no_encontrada` y `500 error_interno` (sin detalles).
 
@@ -589,6 +601,7 @@ El `codigo` es aleatorio. En la parte pública solo lo recibe el móvil que pide
 |---|---|---|---|---|
 | GET `/api/r/:rid/carta` | Público | — | 200 Carta | 404 `restaurante_no_existe` |
 | GET `/api/r/:rid/mesas/:n/qr` | Público | — | 200 `image/svg+xml` con `PUBLIC_URL/r/:rid/mesa/:n` | 404 `restaurante_no_existe`, `mesa_no_existe` |
+| GET `/api/r/:rid/cocina/qr` | Público | — | 200 `image/svg+xml` con `PUBLIC_URL/r/:rid/cocina` (el enlace no es secreto: la cocina pide su contraseña) | 404 `restaurante_no_existe` |
 | POST `/api/r/:rid/asistente` | Público | Pregunta | 200 Respuesta (solo platos de `:rid`) | 404 `restaurante_no_existe`, `plato_no_existe` |
 | POST `/api/r/:rid/pedidos` | Público | Pedido nuevo | 201 Pedido en `borrador` | 404 `restaurante_no_existe`, `mesa_no_existe`, `plato_no_existe` (también si el plato es de otro restaurante) |
 | GET `/api/r/:rid/cocina/pedidos` | Clave de `:rid` | — | 200 `{pedidos}` (solo de `:rid`) | 404 `restaurante_no_existe` |
@@ -599,15 +612,20 @@ El `codigo` es aleatorio. En la parte pública solo lo recibe el móvil que pide
 | POST `/api/cuenta/salir` | Sesión | — | 200 `{ok: true}` y borra la cookie | — |
 | GET `/api/cuenta` | Sesión | — | 200 Cuenta | — |
 | PUT `/api/dueno/restaurante` | Sesión | `{nombre, mesas}` | 200 Cuenta | — |
-| PUT `/api/dueno/clave-cocina` | Sesión | `{usuario, clave}` (cuenta de cocina; sustituye a la anterior) | 200 `{ok: true}` | — |
+| PUT `/api/dueno/clave-cocina` | Sesión | `{clave}` (contraseña de cocina; sustituye a la anterior) | 200 `{ok: true}` | — |
 | GET `/api/dueno/carta` | Sesión | — | 200 Carta del dueño (con `coste_centimos`) | — |
 | POST `/api/dueno/categorias` | Sesión | `{nombre}` | 201 Categoría | 409 `categoria_repetida` |
 | PUT `/api/dueno/categorias/:id` | Sesión | `{nombre}` | 200 Categoría | 404 `categoria_no_existe`; 409 `categoria_repetida` |
 | POST `/api/dueno/platos` | Sesión | Plato editado | 201 Plato del dueño | 404 `categoria_no_existe` |
 | PUT `/api/dueno/platos/:id` | Sesión | Plato editado (sustituye todo, ingredientes incluidos) | 200 Plato del dueño | 404 `plato_no_existe`, `categoria_no_existe` |
 | POST `/api/dueno/correos/borrador` | Sesión | `{objetivo, destinatario?}` | 200 Borrador de correo | — |
+| GET `/api/dueno/cuentas` | Sesión | — | 200 `{cuentas: [{mesa, total_centimos, rondas, sin_servir}]}`: solo mesas con cuenta abierta, por número de mesa | — |
+| GET `/api/dueno/mesas/:n/cuenta` | Sesión | — | 200 Cuenta (puede estar vacía) | 404 `mesa_no_existe` |
+| POST `/api/dueno/mesas/:n/cobrar` | Sesión | `{metodo}` (`efectivo` \| `tarjeta`) | 201 Cobro (los datos del ticket) | 400 `datos_no_validos`; 404 `mesa_no_existe`; 409 `cuenta_vacia` |
 
-- **Validación:** `email` con `@`, de 3 a 120 caracteres, se guarda en minúsculas. `password` de 10 a 200 caracteres. `restaurante` de 1 a 60. `mesas` entero de 1 a 100. `usuario` de cocina de 3 a 40 (se guarda en minúsculas); `clave` de cocina de 4 a 100.
+**Cuenta de la mesa (F25).** Entran los pedidos de **hoy** (fecha de Madrid) de esa mesa en `recibido`, `preparando`, `listo` o `servido` y con `cobro_id` NULL; no entran borradores ni anulados, ni lo de días anteriores. Cuenta: `{mesa, rondas, sin_servir, lineas: [{plato_id, nombre, cantidad, precio_centimos, importe_centimos}], base_centimos, iva_centimos, total_centimos}`. Las líneas se agrupan por plato y precio, en el orden en que se pidieron. Los precios llevan IVA: `base = round(total / 1,10)` e `iva = total - base`. `sin_servir` cuenta las rondas que aún no están en `servido`; se puede cobrar igual, y el front lo avisa. Cobrar marca esos pedidos con el `cobro_id` en una transacción y devuelve el Cobro: la Cuenta cobrada más `{id, metodo, cobrado_en}`. Volver a cobrar una mesa ya cobrada da 409 `cuenta_vacia` (cubre el doble toque). En el seed, las mesas 1, 3, 5 y 6 de hoy ya están cobradas (1 y 5 en efectivo, 3 y 6 con tarjeta); las demás quedan abiertas para la demo.
+
+- **Validación:** `email` con `@`, de 3 a 120 caracteres, se guarda en minúsculas. `password` de 10 a 200 caracteres. `restaurante` de 1 a 60. `mesas` entero de 1 a 100. `clave` de cocina de 4 a 100.
 - **Límite de intentos:** registro y entrar comparten 5 intentos por minuto e IP (como `limite.js`). Con `credenciales_incorrectas` no se dice si falla el email o la contraseña.
 - Una categoría o un plato de otro restaurante da 404, nunca 403: no se revela que existe.
 - Bajar el número de mesas no rompe nada: el QR de una mesa que ya no existe abre la página de "Esta mesa no existe". Las URL de los QR no dependen del nombre ni del número de mesas.
@@ -876,6 +894,7 @@ Si el cambio no está permitido, por ejemplo anular algo ya `listo`, 409:
     "pedidos": 12,
     "ventas_centimos": 31240,
     "margen_centimos": 20110,
+    "cobros": { "cobrado_centimos": 9840, "pendiente_centimos": 12460, "mesas_abiertas": 7 },
     "ultimas": [
       { "numero": 1844, "mesa": 4, "enviado_en": "2026-12-16T12:43:10.000Z", "resumen": "Pollo asado con limón", "margen_centimos": 731 }
     ]
@@ -902,7 +921,7 @@ Si el cambio no está permitido, por ejemplo anular algo ya `listo`, 409:
 
 **`tendencia`** (panel visual, ampliación del 16/12): los mismos 28 días que `rentabilidad` (`desde`..`hasta`), sin filtros. `dias` trae los 28 días en orden, del más antiguo a hoy, con 0 en los días sin ventas. `categorias` suma las ventas y el margen de esos 28 días por categoría, de más a menos ventas, solo las que tienen ventas. Igual que en `hoy`, una línea sin coste cuenta en ventas pero no en margen.
 
-Las ventas van sin IVA. `dia_semana` es `null` sin filtro. `ultimas` trae 5, de la más nueva a la más antigua según `enviado_en`, sin anuladas. `resumen` une los platos con coma y añade "x2" si la cantidad es mayor que 1. `margen_unidad_centimos` es el margen total entre las unidades, redondeado. `hoy` no cambia con los filtros.
+Las ventas van sin IVA. `dia_semana` es `null` sin filtro. `ultimas` trae 5, de la más nueva a la más antigua según `enviado_en`, sin anuladas. `resumen` une los platos con coma y añade "x2" si la cantidad es mayor que 1. `margen_unidad_centimos` es el margen total entre las unidades, redondeado. `hoy` no cambia con los filtros. **`hoy.cobros` (F25)** va **con IVA**, porque es el dinero de la caja: `cobrado_centimos` suma los cobros de hoy, `pendiente_centimos` suma las cuentas abiertas y `mesas_abiertas` las cuenta.
 
 **POST `/api/panel/chat`**. `pregunta`: de 1 a 300 caracteres. `sin_ia`: booleano opcional, como en `/api/asistente` y `/api/pedidos`.
 
@@ -947,7 +966,7 @@ Las ventas van sin IVA. `dia_semana` es `null` sin filtro. `ultimas` trae 5, de 
 **Etapa 5 · POST `/api/cuenta/registro`** → 201 y cabecera `Set-Cookie: sesion=...`. `GET /api/cuenta`, `entrar` y `PUT /api/dueno/restaurante` devuelven el mismo objeto **Cuenta**:
 
 ```json
-{ "email": "ana@ejemplo.test", "restaurante": { "id": "k3m9x2qa", "nombre": "Casa Ana", "mesas": 12, "clave_cocina_creada": false, "cocina_usuario": null } }
+{ "email": "ana@ejemplo.test", "restaurante": { "id": "k3m9x2qa", "nombre": "Casa Ana", "mesas": 12, "clave_cocina_creada": false } }
 ```
 
 **Plato editado** (body de `POST` y `PUT /api/dueno/platos`). Los alérgenos de cada ingrediente y las trazas solo admiten los 14 códigos, sin repetir; de 0 a 30 ingredientes de 1 a 60 caracteres. `precio_centimos` entero de 0 a 100000; `coste_centimos` igual o `null`. `descripcion` de 0 a 200 caracteres.
@@ -1001,7 +1020,7 @@ backend/
     chat.js               chatbot del dueño (etapa 3)
     panel.js              consulta de rentabilidad compartida (etapa 2)
     pedidos.js            guardar, leer, transiciones y forma del objeto Pedido
-    clave.js              comprueba X-Usuario y X-Clave (etapa 5: contra la cuenta de cocina del restaurante)
+    clave.js              comprueba X-Clave (contra la contraseña de cocina del restaurante)
     cuenta.js             etapa 5: scrypt, sesiones, registro y login
     restaurantes.js       etapa 5: leer el restaurante de :rid y el editor de carta
     routes/  carta.js  asistente.js  pedidos.js  cocina.js  panel.js  demo.js
@@ -1029,11 +1048,11 @@ frontend/
 
 **`PUBLIC_URL`:** si falta, `http://localhost:5173`. Para probar el QR en la wifi, `http://<IP del portátil>:5173` y `vite --host`.
 
-**`CLAVE_PERSONAL`:** desaparece en la etapa 5. Cada restaurante tiene su cuenta de cocina, que crea el dueño en "Mesas y cocina". El restaurante de prueba nace con el usuario `cocina` y la contraseña `cocina1234`; su dueño puede cambiarlos y ni reiniciar ni arrancar el servidor los pisan.
+**`CLAVE_PERSONAL`:** desaparece en la etapa 5. Cada restaurante tiene su contraseña de cocina, que pone el dueño en "Ajustes". El restaurante de prueba nace con la contraseña `cocina1234`; su dueño puede cambiarla y ni reiniciar ni arrancar el servidor la pisan.
 
 **`CONTRASENA_DEMO`** (etapa 5, nueva): contraseña de la cuenta de prueba (`tecnara.grupo04@gmail.com`). Si falta, vale `1234`, también en producción (decisión del equipo: cualquiera que lea el repositorio puede entrar en esa cuenta).
 
-**Rutas del front (etapa 5):** `/r/:rid/mesa/:n` y `/r/:rid/cocina` (las de siempre, con restaurante); `/` (login; con sesión lleva a `/panel`), `/registro`, `/entrar` (igual que `/`), `/dueno/carta` y `/dueno/ajustes` (clave de cocina, mesas y QR para imprimir). `/mesa/:n` y `/cocina` siguen siendo las de `demo`. `/panel` pide la sesión: si no hay, lleva a `/entrar`. El front envía la cookie solo (misma web, sin CORS). `frontend/public/platos/generico.svg` es la imagen de los platos nuevos. `mock.js` no se amplía con la etapa 5.
+**Rutas del front (etapa 5):** `/r/:rid/mesa/:n` y `/r/:rid/cocina` (las de siempre, con restaurante); `/` (login; con sesión lleva a `/panel`), `/registro`, `/entrar` (igual que `/`), `/panel`, `/dueno/carta` y `/dueno/ajustes` comparten un **menú lateral** a la izquierda (arriba en el móvil) con tres apartados: **Panel** (el principal), **Mesas y carta** (`/dueno/carta`: pestañas «Carta», con el editor, y «Mesas», con el número de mesas y los QR para imprimir) y **Ajustes** (`/dueno/ajustes`: nombre del restaurante; cocina con su QR, el enlace para copiar y la contraseña; y cerrar sesión). `/mesa/:n` y `/cocina` siguen siendo las de `demo`. `/panel` pide la sesión: si no hay, lleva a `/entrar`. El front envía la cookie solo (misma web, sin CORS). `frontend/public/platos/generico.svg` es la imagen de los platos nuevos. `mock.js` no se amplía con la etapa 5.
 
 **Despliegue:** un solo servicio.
 - `build`: instala `frontend` con `npm ci --include=dev` (Vite es dependencia de desarrollo), lo compila e instala `backend`. `start`: arranca `backend`.
@@ -1062,7 +1081,7 @@ frontend/
 16. **Registro y login:** registro → 201, cookie `HttpOnly` y `GET /api/cuenta` responde; email repetido (también con mayúsculas) → 409; contraseña incorrecta y email inexistente dan el mismo 401; la contraseña no aparece en la base en claro; tras `salir`, la cookie ya no vale.
 17. **Límite de intentos:** el sexto intento en un minuto desde la misma IP → 429.
 18. **Aislamiento:** dos restaurantes A y B. A no ve, edita ni pide platos de B (404); la cocina de A no ve ni cambia pedidos de B (404); el panel de A no suma ventas de B.
-19. **Cuenta de cocina:** sin cuenta creada → 401; tras `PUT /api/dueno/clave-cocina` con `{usuario, clave}`, vale ese usuario (sin distinguir mayúsculas) con esa contraseña; otro usuario, sin usuario o la contraseña del restaurante de prueba → 401.
+19. **Cuenta de cocina:** sin cuenta creada → 401; tras `PUT /api/dueno/clave-cocina` con `{clave}`, vale esa contraseña; la anterior, otra o la del restaurante de prueba → 401.
 20. **Editor:** crear y editar un plato con ingredientes, alérgenos y trazas; un código que no está entre los 14 → 400; la carta pública lo muestra sin `coste_centimos`; un pedido con una nota "es alérgica al marisco" sobre ese plato avisa con el ingrediente que lleva `moluscos`.
 21. **QR estable:** `GET /api/r/:rid/mesas/3/qr` contiene `/r/:rid/mesa/3` y no cambia al editar el nombre o el número de mesas; mesa fuera de rango → 404.
 22. **Alias de `demo`:** `/api/carta` y `/api/r/lacomanda/carta` dan lo mismo; los tests 1-15 pasan sin cambios en sus rutas.
@@ -1217,3 +1236,253 @@ Una sola ronda, sobre `04-jurado.md` (6,35 / 10, "cambiar antes").
 - Sin clave cuentan las mejoras 1, 3, 4, 5 y 6 (+1,35). Con clave se suma la 2 (+0,33).
 - Sin clave, N4 no se puede demostrar. Un jurado real podría descontarlo más de lo que refleja esta tabla.
 - La mejora 7 (+0,08) no está contada.
+
+## 13. Etapa 6 · Mejoras de sala (16/12)
+
+Mejoras pedidas por el equipo tras revisar la app «como dueño y como clientes» de un bar-restaurante con barra, comedor y terraza. **No se hace:** dividir cuentas, propinas, cierres de caja ni datáfono (nos acercaría a «otro TPV»). Todo lo de etapas anteriores sigue igual salvo lo que se dice aquí.
+
+### 13.1 Funciones
+
+| # | Función | Quién |
+|---|---|---|
+| F26 | **Pregunta inicial de alergias.** La primera vez que un móvil abre una mesa sale la hoja «¿Alguien de la mesa tiene alguna alergia?» con «No, ninguna» y «Sí, marcarlas». Se recuerda por móvil y mesa (`mesaGuardada`). Con alergias marcadas, cada plato de la carta dice **«La ficha no indica tus alérgenos»** (neutro, con check) o **«Contiene X»** (rojo; por trazas, «Puede contener X»); sin ficha revisada, «No consta, pregunta en cocina». **Regla N13:** nunca «apto», «seguro» ni «sin alérgenos» (tampoco «safe» en inglés: «Not listed in the recipe card»). Sin alergias marcadas, cada plato solo enseña sus pictogramas. Una cinta fija arriba recuerda «Mesa con alergia a: …» | A |
+| F27 | **Pictogramas de los 14 alérgenos** (iconos propios, no los oficiales) en carta, ficha del plato, hoja de alergias y comandas de cocina y barra. Componente `frontend/src/components/AlergenoIcono.jsx` | A |
+| F28 | **Cocina con cronómetro y sonido.** Cada comanda enseña los minutos desde `enviado_en`: normal hasta 9, ámbar de 10 a 19 y roja (borde) desde 20. Un pitido (Web Audio, sin ficheros) cuando entra una comanda nueva, con botón «Sonido sí/no» recordado en el navegador. Las fichas con aviso de alergia llevan el pictograma grande | A |
+| F29 | **Agotado con un toque.** En el editor, botón «Agotado / Disponible» en cada plato. En la carta sale tachado con la etiqueta «Agotado» y no se puede añadir. El servidor rechaza pedirlo | B · A |
+| F30 | **Marca del restaurante.** Color (6 a elegir) y lema en Ajustes. La carta del cliente abre con una cabecera del color del restaurante: inicial en círculo, nombre grande, lema y mesa | B · A |
+| F31 | **Plano de sala.** En «Mesas y carta» la pestaña **Sala** (la primera) enseña las mesas por zonas (Comedor, Terraza, Barra…) con color según su estado: libre, esperando comida, para servir, comiendo (servido sin cobrar) y una campana si llaman al camarero o piden la cuenta. Tocar una mesa abre su cuenta (F25) y permite marcar la llamada como atendida. Las zonas se editan en Ajustes. La pestaña **Mesas** pasa a llamarse **QR** (número de mesas y QR) | B · A |
+| F32 | **Barra y cocina separadas.** Cada categoría tiene destino `cocina` o `barra` (Bebidas → barra). La pantalla de cocina solo enseña líneas de cocina; nueva pantalla **`/r/:rid/barra`** (misma contraseña que cocina) con las de barra: «Listo» → «Servido» | B · A |
+| F33 | **Menú del día.** El dueño lo configura en «Mesas y carta → Carta» (precio, texto de qué incluye, primeros, segundos y postres de entre sus platos, activo sí/no). El cliente lo ve arriba de la carta y elige primero, segundo y postre (opcional); va a la ronda como una línea «Menú del día» con su precio y los platos a 0 € | B · A |
+| F34 | **Pedido de la mesa y llamadas.** En el móvil, «La mesa» enseña todo lo pedido hoy por la mesa (de todos los móviles, sin notas) con el total, y dos botones: **«Llamar al camarero»** y **«Pedir la cuenta»**. Salen en el plano de sala | B · A |
+| F35 | **Carta en inglés.** Selector ES/EN en la cabecera del cliente: traduce la interfaz del cliente y los nombres de alérgenos. Los nombres y descripciones de platos siguen en español | A |
+| F36 | **Panel «Ahora mismo».** Arriba del panel, en grande: caja de hoy (cobrado y pendiente), mesas abiertas y llamadas sin atender, y la comanda más retrasada. Las cifras de ventas pasan debajo | B · A |
+
+### 13.2 Modelo de datos (añadidos)
+
+Migración con `pragma_table_info`, como `cobro_id`: `ALTER TABLE ... ADD COLUMN` con su valor por defecto.
+
+```sql
+-- restaurantes
+color TEXT NOT NULL DEFAULT 'azul',   -- azul | granate | verde | mostaza | teja | pizarra
+lema TEXT NOT NULL DEFAULT '',        -- 0-80 caracteres
+zonas TEXT,                           -- JSON [{nombre, desde, hasta}] o NULL (= una zona «Sala» con todas)
+menu_dia TEXT,                        -- JSON MenuDia o NULL
+-- categorias
+destino TEXT NOT NULL DEFAULT 'cocina', -- cocina | barra
+-- platos
+agotado INTEGER NOT NULL DEFAULT 0,
+oculto INTEGER NOT NULL DEFAULT 0,    -- 1 solo para el plato interno «Menú del día»
+-- pedidos
+estado_barra TEXT,                    -- NULL (sin bebidas) | recibido | listo | servido
+-- lineas
+menu_dia INTEGER NOT NULL DEFAULT 0,  -- 1 en la línea «Menú del día» y en sus platos
+CREATE TABLE IF NOT EXISTS llamadas (
+  id INTEGER PRIMARY KEY,
+  restaurante_id TEXT NOT NULL REFERENCES restaurantes(id),
+  mesa INTEGER NOT NULL,
+  tipo TEXT NOT NULL,                 -- camarero | cuenta
+  creada_en TEXT NOT NULL,            -- ISO UTC
+  atendida_en TEXT                    -- NULL = pendiente
+);
+```
+
+- **Plato oculto «Menú del día»:** uno por restaurante, `oculto = 1`, sin ingredientes, `ficha_revisada = 1`, `coste_centimos` NULL, en la primera categoría. Se crea al guardar el menú (y en el seed). Su precio se actualiza al guardar el menú. **Nunca** sale en la carta pública ni en la del dueño, ni en cocina ni en barra.
+- **Seed (`lacomanda`):** color `granate`, lema «Cocina de mercado y tapas»; zonas Comedor 1-8, Terraza 9-13, Barra 14-15; categoría Bebidas con destino `barra`; menú del día activo a 13,50 € («Pan, bebida y postre o café») con 2 entrantes como primeros, 3 principales como segundos y 2 postres; «Tarta del día» agotada; la mesa 9 ha pedido la cuenta hace 3 minutos (llamada pendiente). Pedidos del seed con bebidas: `estado_barra = 'servido'`, salvo la mesa 2 (solo cañas, `listo`), que queda `listo`.
+
+### 13.3 Contrato de la API (añadidos y cambios)
+
+**Carta** (pública y del dueño): añade `marca: {color, lema}` y `menu_dia` (`null`, o `{precio_centimos, descripcion, primeros, segundos, postres}` con listas de `plato_id`, solo si está activo y tiene primeros y segundos). Cada categoría añade `destino`. Cada plato añade `agotado` (booleano). Los platos ocultos no salen nunca.
+
+**Cuenta** (`GET /api/cuenta` y respuestas que la devuelven): `restaurante` añade `color`, `lema` y `zonas` (lista efectiva: si es NULL, `[{nombre: 'Sala', desde: 1, hasta: mesas}]`).
+
+**Pedido nuevo** (`POST /api/pedidos` y `/api/r/:rid/pedidos`): añade `menus` opcional, de 0 a 5: `[{primero: {plato_id, nota?}, segundo: {plato_id, nota?}, postre: {plato_id, nota?} | null}]`. `lineas` puede estar vacía si hay `menus`; entre las dos tiene que haber al menos una cosa. Cada menú se guarda como la línea del plato oculto (precio del menú, **coste = suma de los costes de sus platos**, o NULL si alguno no tiene coste; `menu_dia = 1`) seguida de sus platos (precio 0, **coste 0**, su nota, `menu_dia = 1`). Así la rentabilidad da el margen del menú y los platos del menú no restan. El total de líneas guardadas no pasa de 20. El análisis de alergias se hace igual en todas las líneas. Errores nuevos: **409 `plato_agotado`** (cualquier línea o plato de menú agotado), **409 `menu_no_disponible`** (no hay menú activo), **400 `datos_no_validos`** (un plato que no está en su lista del menú).
+
+**Pedido** (objeto): añade `estado_barra`. Cada línea añade `menu_dia` (booleano) y `destino` (`cocina`, `barra` o `ninguno` para la línea del plato oculto).
+
+**Confirmar:** pone `estado_barra = 'recibido'` si la ronda tiene líneas de barra; si no, NULL.
+
+| Método y ruta | Acceso | Body | Respuesta | Errores propios |
+|---|---|---|---|---|
+| GET `/api/r/:rid/cocina/pedidos` (cambio) | Clave | — | Solo pedidos con alguna línea de cocina; `lineas` solo las de cocina; añade `otras_lineas` (nº de líneas de barra) | — |
+| GET `/api/r/:rid/barra/pedidos` | Clave | — | 200 `{pedidos}`: `estado_barra` en `recibido` o `listo` y pedido no anulado; `lineas` solo las de barra; mismo orden que cocina | — |
+| PATCH `/api/r/:rid/barra/pedidos/:codigo` | Clave | `{estado}` (`listo` \| `servido`) | 200 Pedido (líneas de barra) | 409 `transicion_no_valida` (solo recibido→listo→servido; repetir el mismo estado da 200); 409 `aviso_sin_ver` (con aviso sin ver); 404 `pedido_no_existe` (también sin líneas de barra) |
+| POST `/api/r/:rid/barra/pedidos/:codigo/aviso-visto` | Clave | — | Igual que en cocina | Igual que en cocina |
+| PUT `/api/dueno/platos/:id/agotado` | Sesión | `{agotado}` (booleano) | 200 Plato del dueño | 404 `plato_no_existe` |
+| POST/PUT `/api/dueno/categorias[/:id]` (cambio) | Sesión | `{nombre, destino?}` | Categoría con `destino` | 400 si `destino` no es `cocina` ni `barra` |
+| PUT `/api/dueno/restaurante` (cambio) | Sesión | `{nombre, mesas, color?, lema?}` | 200 Cuenta | 400 color fuera de la lista o lema de más de 80 |
+| PUT `/api/dueno/zonas` | Sesión | `{zonas: [{nombre, desde, hasta}]}` (1-10 zonas, nombre 1-30, rangos dentro de 1..mesas y sin solaparse) | 200 Cuenta | 400 `datos_no_validos` |
+| GET `/api/dueno/menu-dia` | Sesión | — | 200 MenuDia (`{activo, precio_centimos, descripcion, primeros, segundos, postres}`; sin menú guardado: `activo: false`, 1350, '' y listas vacías) | — |
+| PUT `/api/dueno/menu-dia` | Sesión | MenuDia | 200 MenuDia | 400: precio de 100 a 10 000, descripción hasta 120, platos de este restaurante y no ocultos, activo exige primeros y segundos |
+| GET `/api/dueno/sala` | Sesión | — | 200 Sala | — |
+| PATCH `/api/dueno/llamadas/:id/atender` | Sesión | — | 200 `{ok: true}` (repetir da 200) | 404 `llamada_no_existe` (también si es de otro restaurante) |
+| GET `/api/r/:rid/mesas/:n/pedido` (y sin `:rid`) | Público | — | 200 Pedido de la mesa | 404 `mesa_no_existe` |
+| POST `/api/r/:rid/mesas/:n/llamadas` (y sin `:rid`) | Público | `{tipo}` (`camarero` \| `cuenta`) | 201 `{id, tipo, creada_en}`; si ya hay una pendiente del mismo tipo, 200 con esa | 400; 404 `mesa_no_existe` |
+
+- **Barra y estado del pedido:** si la ronda **no tiene líneas de cocina**, la barra mueve también `estado` (listo → `listo`, servido → `servido`), para que el móvil, la cuenta y el panel la vean igual. Con líneas de cocina, `estado` sigue siendo de cocina y `estado_barra` va aparte. «Pedir otro plato» (anulado) en cocina anula la ronda entera.
+- **Sala:** `{zonas: [{nombre, mesas: [MesaSala]}]}`, mesas 1..`mesas` en orden; una mesa que no cae en ninguna zona va a una zona final «Otras». MesaSala: `{mesa, estado, total_centimos, rondas, desde, espera_minutos, llamadas}`. `estado` mira las rondas de hoy **en curso, estén cobradas o no** (una mesa que paga por adelantado sigue esperando su comida): es `esperando` si alguna está en `recibido` o `preparando` (o con `estado_barra` en `recibido`); si no, `para_servir` si alguna está en `listo` (o barra `listo`); si no, `comiendo` si la cuenta tiene algo; si no, `libre`. `desde` es el `enviado_en` de la primera ronda abierta (o null). `espera_minutos` son los minutos de la ronda más antigua que sigue en `recibido`/`preparando` (o null). `llamadas`: las pendientes `[{id, tipo, creada_en}]`.
+- **Pedido de la mesa:** `{mesa, rondas, lineas: [{nombre, cantidad, importe_centimos, menu_dia}], total_centimos, llamadas: [{tipo, creada_en}]}` con la cuenta abierta de hoy. Sin notas ni alergias: lo ve cualquiera con el QR.
+- **Cobrar** (F25) marca como atendidas las llamadas pendientes de tipo `cuenta` de esa mesa. La cuenta y el ticket enseñan la línea «Menú del día» con su precio; los platos del menú, a 0 €.
+- **Panel:** `hoy.ahora = {llamadas_pendientes, retrasada}`; `retrasada` es `{mesa, minutos, estado}` de la ronda de hoy más antigua en `recibido` o `preparando`, o null.
+
+## 14. Etapa 7 · Fotos de los platos e ingredientes sugeridos (16/12)
+
+| # | Función | Quién |
+|---|---|---|
+| F37 | **Foto del plato.** En el formulario de plato, «Hacer o elegir foto» (en el móvil abre la cámara). El navegador la reduce a 1024 px como máximo y la envía en JPEG. Sale en la carta del cliente, en la ficha y en el editor; sin foto, se sigue viendo el dibujo. Se puede quitar | B · A |
+| F38 | **Ingredientes sugeridos.** Con la foto y/o el nombre, «Sugerir ingredientes» propone ingredientes con sus alérgenos, trazas y una descripción. Se lanza sola al poner foto si ya hay nombre y aún no hay ingredientes. Con clave de IA lo hace un modelo de visión (foto + nombre); sin clave o si falla, un **recetario** integrado de platos habituales lo propone por el nombre. **Siempre es una propuesta:** los ingredientes salen marcados «Sugerido», la ficha queda **sin revisar** y el dueño los cambia, quita o añade antes de marcarla como revisada | B · A |
+
+**Seguridad (como en 6.1):** la IA solo propone. Los alérgenos de cada ingrediente propuesto se completan además con el diccionario determinista (`buscarAlergenos`), que solo añade, nunca quita. Mientras el dueño no marque «Ficha revisada», el cliente ve «No consta, pregunta en cocina».
+
+**Datos:** `platos.foto_version INTEGER` (NULL = sin foto) y tabla `fotos_platos (plato_id INTEGER PRIMARY KEY REFERENCES platos(id) ON DELETE CASCADE, tipo TEXT NOT NULL, datos BLOB NOT NULL)`. Las fotos van en una tabla aparte para que leer la carta no cargue los bytes.
+
+**`imagen` del plato** (carta pública y del dueño): con foto, `/api/r/:rid/platos/:id/foto?v=<foto_version>`; sin foto, el dibujo de siempre.
+
+| Método y ruta | Acceso | Body | Respuesta | Errores propios |
+|---|---|---|---|---|
+| PUT `/api/dueno/platos/:id/foto` | Sesión | `{imagen}`: data URL `image/jpeg`, `image/png` o `image/webp`, hasta 1 MB | 200 Plato del dueño | 400 `foto_no_valida`; 404 `plato_no_existe` |
+| DELETE `/api/dueno/platos/:id/foto` | Sesión | — | 200 Plato del dueño | 404 `plato_no_existe` |
+| GET `/api/r/:rid/platos/:id/foto` (y sin `:rid`) | Público | — | 200 con los bytes y su tipo; caché de un año (la URL cambia con la versión) | 404 `foto_no_existe` |
+| POST `/api/dueno/platos/sugerir` | Sesión | `{nombre?, imagen?}` (al menos uno; `imagen` como en la foto) | 200 `{modo, plato_detectado, descripcion, ingredientes: [{nombre, alergenos}], trazas}`; `modo` es `ia`, `recetario` o `ninguno` | 400 `datos_no_validos` |
+
+- El cuerpo de las rutas `/api/dueno/platos...` admite hasta 1,5 MB; el resto de la API sigue en 20 kB.
+- `POST /sugerir` usa el límite de llamadas a la IA (`LIMITE_IA_POR_MINUTO`); pasado el límite responde con el recetario. Hasta 15 ingredientes de 1 a 60 caracteres; alérgenos y trazas solo de los 14 códigos.
+- Variables: `IA_MODELO_VISION` (por defecto `meta-llama/llama-4-scout-17b-16e-instruct`, de Groq). Para la visión el tiempo máximo es de 15 s.
+
+## 15. Etapa 8 · Seguridad (16/12)
+
+Tras la revisión «como jurado»: las URL de mesa se podían adivinar (cambiando el número, cualquiera pedía, veía «La mesa» o llamaba al camarero de otra mesa desde casa). Ninguna app es «totalmente segura»; esto cierra lo que se puede explotar.
+
+**Token de mesa.** Cada restaurante tiene un secreto (`restaurantes.secreto_mesas`, 32 bytes aleatorios, se crea solo). El token de la mesa *n* es `HMAC-SHA256(secreto, "mesa:<n>")` en base64url, 22 caracteres. **No cambia** salvo que el dueño regenere los QR (decisión 18 se mantiene: un QR impreso sigue valiendo).
+- La URL del QR pasa a ser `PUBLIC_URL/r/:rid/mesa/:n?k=<token>`. El móvil guarda el token con la mesa (`mesaGuardada`) y lo manda en la cabecera **`X-Mesa`**.
+- Exigen `X-Mesa` válido para esa mesa (si no: **403 `mesa_sin_permiso`**, «Escanea el QR de tu mesa»): `POST /pedidos` (la mesa del cuerpo), `GET /mesas/:n/pedido` y `POST /mesas/:n/llamadas`, con y sin `:rid`. El resto de rutas del pedido van por su código UUID, que no se puede adivinar.
+- Los QR de mesa dejan de ser públicos: **`GET /api/dueno/mesas/:n/qr`** (sesión). `GET /api/r/:rid/mesas/:n/qr` desaparece (404). El QR de cocina sigue público: no lleva secreto.
+- `GET /api/dueno/mesas/enlaces` (sesión) → `{mesas: [{mesa, ruta}]}` con la ruta completa de cada mesa, para los botones «Abrir la mesa».
+- `POST /api/dueno/mesas/regenerar-qr` (sesión) → 200 `{ok: true}`: secreto nuevo; los QR anteriores dejan de valer (para cuando se filtra una foto del QR).
+
+**Límites por IP** (ventana de 60 s; detrás de proxy cuenta `trust proxy`): registro y login 5 (ya estaba); crear pedidos 30; llamadas 10; **contraseña de cocina/barra: 10 fallos** y después 429 `demasiados_intentos` durante 1 minuto. Las ventanas viejas se purgan para no crecer en memoria.
+
+**Contraseña de cocina:** de 8 a 100 caracteres (antes 4).
+
+**Defensa CSRF:** las peticiones que cambian algo (`POST`, `PUT`, `PATCH`, `DELETE`) con cabecera `Origin` de otro sitio dan 403 `origen_no_permitido` (además de la cookie `SameSite=Lax`).
+
+**Cabeceras** en todas las respuestas: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` (el token de la mesa va en la URL), `Permissions-Policy` (sin micrófono ni geolocalización; cámara solo para la web), `Cross-Origin-Opener-Policy: same-origin` y, en las páginas que sirve el backend, una `Content-Security-Policy` de solo el propio origen. Con `NODE_ENV=production`, `Strict-Transport-Security`.
+
+**Fotos:** además del tipo del data URL, se comprueban los primeros bytes (JPEG, PNG o WebP de verdad). El cuerpo grande (1,5 MB) solo se lee si hay sesión de dueño válida.
+
+**Además, tras la auditoría independiente** (sin acceso cruzado entre restaurantes, sin SQL inyectable ni XSS; `npm audit` sin vulnerabilidades):
+- **Producción sin variables:** con `NODE_ENV=production`, si no se dan `CONTRASENA_DEMO` y `CLAVE_COCINA_DEMO`, la cuenta de prueba y su cocina quedan con contraseñas aleatorias que nadie conoce. `POST /api/demo/reiniciar` da 404 en producción salvo `PERMITIR_REINICIO_DEMO=1`.
+- **Contraseñas sin bloquear el servidor:** login y contraseña de cocina se comprueban con `scrypt` asíncrono, y la de cocina, después del límite de fallos.
+- **Login:** además de 5 por minuto e IP, 5 por minuto y email (`LIMITE_LOGIN_EMAIL_POR_MINUTO`). Registro y login, cubos separados. Dos registros a la vez con el mismo email dan 409, no 500.
+- **Cookie de sesión** `Secure` en producción y siempre que la petición llegue por HTTPS.
+- **Aviso visto por estación:** el «Aviso visto» de barra (`pedidos.aviso_visto_barra_en`) no desbloquea a cocina (`aviso_visto_en`) ni al revés: cada una confirma el aviso antes de preparar lo suyo.
+- **Borrador caducado:** confirmar un borrador de hace más de 30 min da **409 `borrador_caducado`** («revísalo otra vez»): la ficha de un plato pudo cambiar desde que se calcularon los avisos.
+- **Límites en la memoria:** las ventanas por IP se purgan cada minuto y como mucho guardan 50 000 claves.
+- **Riesgos que se aceptan:** el registro dice si un email ya existe (con límite de intentos); la contraseña de cocina va en `sessionStorage` de la tablet; las rutas por código UUID del pedido no piden token (el UUID no se puede adivinar). La IP real depende de que el proxy de la plataforma ponga `X-Forwarded-For` (`trust proxy` = 1).
+
+## 16. Revisión de la IA con clave real (16/12)
+
+Probando con Groq de verdad: la nota «mi hija no puede tomar nada que venga del mar, ni conchas» avisaba de crustáceos y moluscos pero **no de pescado**; las sugerencias de ingredientes **rellenaban hasta 15** con cosas improbables y ponían la salsa de soja sin gluten. Arreglos:
+- **Diccionario determinista** (funciona también sin IA; solo añade): «del mar» y «frutos del mar» = pescado, crustáceos y moluscos; «concha», «chirla», «zamburiña», «caracol» = moluscos; «salsa de soja», «seitán», «cuscús», «bulgur», «tempura», «rebozado», «empanado», «cerveza» = gluten; «kimchi» = pescado y crustáceos; «salsa de pescado», «surimi» y más pescados; «miso», «tempeh» = soja; «alioli» = huevos; «mozzarella», «requesón», «bechamel» = leche; «piñón», «pesto» = frutos de cáscara; «vinagre» = sulfitos. Se descartan palabras ambiguas («pasta», «bonito»).
+- **Frases de alergia** también en tercera persona y plural: «no puede / no pueden / no podemos comer o tomar», «no toleran».
+- **Prompt de notas:** si la nota nombra un grupo, todos los alérgenos del grupo; alérgenos ocultos habituales; ante la duda, avisar.
+- **Prompt de sugerencias:** solo los ingredientes que lleva de verdad (3-10, tope 12), sin rellenar; alérgenos ocultos de los ingredientes compuestos.
+- Tests: `tests/diccionario.test.js` (15) y un caso más en `tests/etapa7.test.js`. Comprobado con la IA real: la nota avisa de pescado, crustáceos y moluscos; el bao da 9 ingredientes reales y el tataki 5, con la salsa de soja con gluten.
+
+## 17. Etapa 9 · Puestos de trabajo y TPV, al estilo de Bloop (16/12)
+
+Idea tomada de **Bloop_v1** (el otro proyecto del equipo): cada parte del personal trabaja en **su** pantalla y solo ve lo suyo, con el diseño oscuro de Bloop. Aquí no hay cuentas por empleado: hay **puestos** (dispositivos del local). **No se añaden funciones nuevas**, salvo el TPV, que reúne lo que ya había de sala y cobro para separarlo de los datos del jefe.
+
+### 17.1 Quién ve qué
+
+| Puesto | Entra con | Ve |
+|---|---|---|
+| **Jefe** | Su cuenta (email y contraseña, como hasta ahora) | Panel, Carta, Mesas y QR, Ajustes (restaurante, zonas, puestos, cuenta). Enlaces para abrir TPV, cocina y barra |
+| **TPV** (1, 2…) | Enlace `/r/:rid/tpv` + **su código** | **Mesas**: plano por zonas con el estado de cada mesa, **alertas de los clientes** (llamadas al camarero y peticiones de cuenta) y, al tocar una mesa, su cuenta para **cobrar** (efectivo o tarjeta) e imprimir el ticket. Solo cobra: los pedidos siguen llegando desde el QR del cliente |
+| **Cocina** | Enlace `/r/:rid/cocina` + su código | Lo de siempre (comandas de cocina) |
+| **Barra** | Enlace `/r/:rid/barra` + su código | Lo de siempre (comandas de barra) |
+
+- La pestaña **Sala** sale de «Mesas y carta» del jefe: ahora está en el TPV. «Mesas y carta» queda con **Carta** y **QR**. El panel del jefe sigue mostrando «Ahora mismo» (caja, mesas abiertas, llamadas, comanda que más espera) con el enlace «Abrir TPV».
+- **Diseño de Bloop solo para el personal** (jefe, TPV, cocina y barra): fondo casi negro, tarjetas con borde sutil, acento violeta, verde para efectivo y azul para tarjeta, menú lateral agrupado con el usuario abajo. La carta del cliente no cambia.
+
+### 17.2 Datos
+
+```sql
+CREATE TABLE IF NOT EXISTS puestos (
+  id INTEGER PRIMARY KEY,
+  restaurante_id TEXT NOT NULL REFERENCES restaurantes(id),
+  tipo TEXT NOT NULL,          -- tpv | cocina | barra
+  nombre TEXT NOT NULL,        -- «TPV 1», «Cocina»… (1-30)
+  clave_hash TEXT,             -- scrypt; NULL = aún sin código (no se puede entrar)
+  creado_en TEXT NOT NULL
+);
+-- cobros: puesto_id INTEGER (NULL si cobró el jefe), para saber qué TPV cobró.
+```
+- **Migración:** cada restaurante sin puestos recibe «TPV 1», «Cocina» y «Barra». Cocina y barra heredan `clave_cocina_hash` (así nada deja de funcionar); el TPV nace sin código. `clave_cocina_hash` se deja de usar.
+- **Registro:** un restaurante nuevo nace con «TPV 1», «Cocina» y «Barra», sin códigos.
+- **Seed (`lacomanda`):** «TPV 1» `tpv1demo`, «TPV 2» `tpv2demo`, «Cocina» `cocina1234`, «Barra» `barra1234`. En producción, sin `CLAVE_COCINA_DEMO`, aleatorios (como en la etapa 8). Si en `data.db` ya hay puestos, no se tocan.
+
+### 17.3 API
+
+**Acceso de puesto:** cabecera `X-Clave` (como antes). El servidor busca entre los puestos **de ese tipo** del restaurante el que tenga ese código: cocina solo acepta códigos de cocina, barra de barra y TPV de TPV. Con límite de fallos de la etapa 8. `401 clave_incorrecta` si no coincide.
+
+| Método y ruta | Acceso | Body | Respuesta | Errores |
+|---|---|---|---|---|
+| GET `/api/r/:rid/puesto` | Código de cualquier tipo, más la cabecera `X-Puesto-Tipo` (`tpv` \| `cocina` \| `barra`) | — | 200 `{id, tipo, nombre}` | 401 |
+| GET `/api/r/:rid/tpv/sala` | Código de TPV | — | 200 Sala (igual que `/api/dueno/sala`) | — |
+| GET `/api/r/:rid/tpv/mesas/:n/cuenta` | Código de TPV | — | 200 Cuenta (F25) | 404 `mesa_no_existe` |
+| POST `/api/r/:rid/tpv/mesas/:n/cobrar` | Código de TPV | `{metodo}` | 201 Cobro, con `puesto: {id, nombre}` | Como el del jefe |
+| PATCH `/api/r/:rid/tpv/llamadas/:id/atender` | Código de TPV | — | 200 `{ok: true}` | 404 `llamada_no_existe` |
+| GET `/api/dueno/puestos` | Sesión | — | 200 `{puestos: [{id, tipo, nombre, con_codigo, ruta}]}` (`ruta` = `/r/:rid/tpv`, `/r/:rid/cocina` o `/r/:rid/barra`) | — |
+| POST `/api/dueno/puestos` | Sesión | `{tipo, nombre, clave?}` | 201 Puesto | 400; 409 `clave_repetida` |
+| PUT `/api/dueno/puestos/:id` | Sesión | `{nombre?, clave?}` | 200 Puesto | 400; 404 `puesto_no_existe`; 409 `clave_repetida` |
+| DELETE `/api/dueno/puestos/:id` | Sesión | — | 200 `{ok: true}` | 404; 409 `ultimo_puesto` (no se puede quedar sin cocina, barra o TPV) |
+
+- **Códigos:** de 8 a 100 caracteres, y **distintos de los de los demás puestos del restaurante** (409 `clave_repetida`). Cambiar el código echa a ese puesto: tendrá que escribir el nuevo.
+- Las rutas `/api/r/:rid/cocina/...` y `/barra/...` siguen igual, pero cada una exige el código de su tipo. Las rutas sin `:rid` son las del restaurante de prueba, como siempre.
+- `PUT /api/dueno/clave-cocina` se mantiene por compatibilidad: cambia el código de **todos los puestos de cocina**. La Cuenta conserva `clave_cocina_creada` (true si hay algún puesto de cocina con código).
+- Las rutas de sala y cobro del jefe (`/api/dueno/sala`, `/dueno/cuentas`, `/dueno/mesas/:n/...`, `/dueno/llamadas/...`) siguen existiendo: el jefe puede todo, como el administrador de Bloop. Lo que cambia es su pantalla.
+
+### 17.4 La barra se lleva desde el TPV (16/12)
+
+La barra y el TPV están en el mismo sitio, así que **el TPV lleva también la barra**: en su cabecera tiene dos pestañas, **Mesas** (plano, alertas y cobro) y **Barra** (las comandas de barra, con su aviso de alergia, «Listo» y «Servido»), con un contador de pedidos de barra pendientes y pitido al entrar uno aunque se esté en Mesas.
+- Las rutas `/barra/...` aceptan el código de un puesto de **barra o de TPV**. El «Aviso visto» hecho desde el TPV es el de barra: cocina sigue teniendo que confirmar el suyo.
+- **Ya no hay puesto de barra** (tipos de puesto: `tpv` y `cocina`). Las rutas `/barra/...` solo aceptan el código del TPV; los puestos de barra que hubiera se borran al arrancar. `/r/:rid/barra` redirige al TPV. Lo que sigue existiendo es el destino de cada categoría (cocina o barra), que decide qué sale en la pestaña Barra del TPV.
+
+## 18. Etapa 10 · Sesiones de mesa (16/12)
+
+Problema: el token del QR se quedaba en el móvil para siempre (quien cenó ayer en la mesa 5 podía pedir hoy desde casa) y, si se filtraba una foto del QR, había que regenerar todos. Solución: **el QR solo sirve mientras la mesa está abierta**.
+
+- El QR impreso **no cambia**: sigue llevando el token fijo de la mesa (`?k=`, etapa 8), que ahora solo sirve para **unirse** a la mesa abierta.
+- **Abrir:** el TPV abre la mesa al sentar a los clientes («Abrir mesa»). Opción del restaurante **`auto_abrir`** («Abrir la mesa al escanear el QR»): si está activa, el primer escaneo con la mesa cerrada la abre. Restaurantes nuevos: desactivada; `lacomanda`: activada (demo).
+- **Unirse:** cada móvil que escanea con la mesa abierta recibe un **token de sesión** (aleatorio, guardado con hash) que solo vale para esa apertura.
+- **Cerrar:** al **cobrar** la mesa, o con «Cerrar mesa» en el TPV, la sesión se cierra y **todos los tokens de sesión de esos móviles dejan de valer**. Para volver a pedir hay que volver a escanear con la mesa abierta.
+- **Caducidad:** una sesión sin actividad (unirse, pedir o llamar) durante 4 horas se cierra sola.
+- «Regenerar QR» (etapa 8) queda solo para emergencias.
+
+### 18.1 Datos
+```sql
+CREATE TABLE IF NOT EXISTS sesiones_mesa (
+  id INTEGER PRIMARY KEY, restaurante_id TEXT NOT NULL REFERENCES restaurantes(id), mesa INTEGER NOT NULL,
+  abierta_en TEXT NOT NULL, abierta_por TEXT NOT NULL,   -- tpv | qr | dueno
+  puesto_id INTEGER REFERENCES puestos(id) ON DELETE SET NULL,
+  ultima_actividad TEXT NOT NULL, cerrada_en TEXT       -- NULL = abierta (como mucho una abierta por mesa)
+);
+CREATE TABLE IF NOT EXISTS tokens_sesion (
+  token_hash TEXT PRIMARY KEY, sesion_id INTEGER NOT NULL REFERENCES sesiones_mesa(id) ON DELETE CASCADE, creado_en TEXT NOT NULL
+);
+-- restaurantes: auto_abrir INTEGER NOT NULL DEFAULT 0
+```
+
+### 18.2 API
+| Método y ruta (también sin `:rid`) | Acceso | Respuesta | Errores |
+|---|---|---|---|
+| POST `/api/r/:rid/mesas/:n/unirse` | Cabecera `X-Mesa` (token fijo del QR) | 201 `{sesion, abierta_en}`: `sesion` es el token de sesión del móvil | 403 `mesa_sin_permiso` (token del QR mal); **409 `mesa_cerrada`** (cerrada y sin `auto_abrir`); 404 `mesa_no_existe` |
+| POST `/pedidos`, GET `/mesas/:n/pedido`, POST `/mesas/:n/llamadas` (cambio) | Cabecera **`X-Sesion`** (en vez de `X-Mesa`) | Como antes | **403 `sesion_no_valida`** («La mesa se ha cerrado. Escanea el QR para volver a pedir.») si falta, no existe, es de otra mesa o su sesión está cerrada o caducada |
+| POST `/api/r/:rid/tpv/mesas/:n/abrir` | Código de TPV | 201 Sesión `{id, mesa, abierta_en, abierta_por, moviles}`; si ya estaba abierta, 200 con esa | 404 `mesa_no_existe` |
+| POST `/api/r/:rid/tpv/mesas/:n/cerrar` | Código de TPV | 200 `{ok: true}` (repetir da 200) | **409 `cuenta_pendiente`** si la mesa tiene algo sin cobrar |
+| Cobrar (TPV y jefe) (cambio) | Como antes | Además cierra la sesión abierta de la mesa | — |
+| Sala (cambio) | Como antes | Cada MesaSala añade `sesion: {abierta_en, abierta_por, moviles} \| null` | — |
+| PUT `/api/dueno/restaurante` (cambio) | Sesión | Acepta `auto_abrir` (booleano); la Cuenta lo devuelve | — |
+
+- `moviles`: número de tokens de sesión de esa apertura.
+- La cuenta de la mesa (F25) no cambia: sigue siendo lo de hoy sin cobrar.

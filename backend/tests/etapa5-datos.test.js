@@ -4,11 +4,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { coincide, hashear } from '../src/cuenta.js';
 import { db, leerPlatos } from '../src/db.js';
 import { EMAIL_DEMO, sembrar, sembrarSiVacio } from '../src/seed.js';
-import { app } from './ayuda.js';
+import { app, sesionDe } from './ayuda.js';
 
 // Un segundo restaurante con un plato y un pedido, para comprobar que el seed no lo toca.
 function crearOtroRestaurante() {
-  db.prepare("INSERT INTO restaurantes VALUES ('otro0001', 'Casa Ana', 5, NULL, '2026-12-16T10:00:00Z', NULL)").run();
+  db.prepare("INSERT INTO restaurantes (id, nombre, mesas, clave_cocina_hash, creado_en) VALUES ('otro0001', 'Casa Ana', 5, NULL, '2026-12-16T10:00:00Z')").run();
   db.prepare("INSERT INTO duenos (email, password_hash, restaurante_id, creado_en) VALUES ('ana@ejemplo.test', ?, 'otro0001', '2026-12-16T10:00:00Z')")
     .run(hashear('contrasena-de-ana'));
   const { lastInsertRowid: categoria } = db
@@ -28,19 +28,20 @@ function crearOtroRestaurante() {
 const contar = (sql, ...p) => db.prepare(sql).get(...p).n;
 
 beforeEach(() => {
-  for (const tabla of ['lineas', 'pedidos', 'ingredientes', 'platos', 'categorias', 'sesiones', 'duenos', 'restaurantes']) {
+  for (const tabla of ['lineas', 'pedidos', 'cobros', 'llamadas', 'sesiones_mesa', 'puestos', 'ingredientes', 'platos', 'categorias', 'sesiones', 'duenos', 'restaurantes']) {
     db.exec(`DELETE FROM ${tabla}`);
   }
   sembrar(new Date('2026-12-16T13:00:00Z'));
 });
 
 describe('B1: seed del restaurante demo', () => {
-  it('crea La Comanda con 15 mesas, 4 categorías y los 20 platos', () => {
+  it('crea La Comanda con 15 mesas, 4 categorías, los 20 platos y el oculto del menú del día', () => {
     expect(db.prepare("SELECT nombre, mesas FROM restaurantes WHERE id = 'lacomanda'").get()).toEqual({ nombre: 'La Comanda', mesas: 15 });
     expect(db.prepare("SELECT id, nombre FROM categorias WHERE restaurante_id = 'lacomanda' ORDER BY orden").all()).toEqual([
       { id: 1, nombre: 'Entrantes' }, { id: 2, nombre: 'Principales' }, { id: 3, nombre: 'Postres' }, { id: 4, nombre: 'Bebidas' },
     ]);
-    expect(contar("SELECT COUNT(*) AS n FROM platos WHERE restaurante_id = 'lacomanda'")).toBe(20);
+    expect(contar("SELECT COUNT(*) AS n FROM platos WHERE restaurante_id = 'lacomanda' AND oculto = 0")).toBe(20);
+    expect(contar("SELECT COUNT(*) AS n FROM platos WHERE restaurante_id = 'lacomanda' AND oculto = 1")).toBe(1);
     expect(contar("SELECT COUNT(*) AS n FROM pedidos WHERE restaurante_id <> 'lacomanda'")).toBe(0);
   });
 
@@ -49,16 +50,17 @@ describe('B1: seed del restaurante demo', () => {
     expect(dueno.restaurante_id).toBe('lacomanda');
     expect(dueno.password_hash).not.toContain('1234');
     expect(coincide('1234', dueno.password_hash)).toBe(true);
-    const { clave_cocina_hash } = db.prepare("SELECT clave_cocina_hash FROM restaurantes WHERE id = 'lacomanda'").get();
-    expect(coincide('cocina1234', clave_cocina_hash)).toBe(true);
+    // Etapa 9: la contraseña de cocina es el código del puesto «Cocina».
+    const { clave_hash } = db.prepare("SELECT clave_hash FROM puestos WHERE restaurante_id = 'lacomanda' AND tipo = 'cocina'").get();
+    expect(coincide('cocina1234', clave_hash)).toBe(true);
   });
 
   it('la clave de cocina que pone el dueño sobrevive a reiniciar y a arrancar de nuevo', () => {
-    db.prepare("UPDATE restaurantes SET clave_cocina_hash = ? WHERE id = 'lacomanda'").run(hashear('clave-del-dueno'));
+    const cocina = "SELECT clave_hash FROM puestos WHERE restaurante_id = 'lacomanda' AND tipo = 'cocina'";
+    db.prepare("UPDATE puestos SET clave_hash = ? WHERE restaurante_id = 'lacomanda' AND tipo = 'cocina'").run(hashear('clave-del-dueno'));
     sembrar(new Date('2026-12-16T13:00:00Z'));
     sembrarSiVacio();
-    const { clave_cocina_hash } = db.prepare("SELECT clave_cocina_hash FROM restaurantes WHERE id = 'lacomanda'").get();
-    expect(coincide('clave-del-dueno', clave_cocina_hash)).toBe(true);
+    expect(coincide('clave-del-dueno', db.prepare(cocina).get().clave_hash)).toBe(true);
   });
 
   it('reiniciar dos veces no duplica la cuenta ni las categorías', () => {
@@ -104,7 +106,7 @@ describe('B1: carta con categorías e imagen (plan 7.3)', () => {
 
   it('un pedido de demo con un plato de otro restaurante da 404 plato_no_existe', async () => {
     const plato = crearOtroRestaurante();
-    const res = await request(app).post('/api/pedidos').send({ mesa: 4, alergenos_marcados: [], lineas: [{ plato_id: plato, cantidad: 1, nota: '' }] });
+    const res = await request(app).post('/api/pedidos').set('X-Sesion', sesionDe(4)).send({ mesa: 4, alergenos_marcados: [], lineas: [{ plato_id: plato, cantidad: 1, nota: '' }] });
     expect(res.status).toBe(404);
     expect(res.body.codigo).toBe('plato_no_existe');
   });

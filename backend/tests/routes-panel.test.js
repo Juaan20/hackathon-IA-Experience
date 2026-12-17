@@ -24,7 +24,7 @@ beforeEach(() => sembrar());
 describe('rutas del panel', () => {
   it('sin sesión da 401 en panel, chat y previsión, aunque lleve la clave de cocina (T23)', async () => {
     for (const [metodo, ruta] of [['get', '/api/panel'], ['post', '/api/panel/chat'], ['get', '/api/panel/prevision']]) {
-      const r = await request(app)[metodo](ruta).set('X-Usuario', 'cocina').set('X-Clave', CLAVE).send(metodo === 'post' ? { pregunta: 'hola' } : undefined);
+      const r = await request(app)[metodo](ruta).set('X-Clave', CLAVE).send(metodo === 'post' ? { pregunta: 'hola' } : undefined);
       expect(r.status).toBe(401);
       expect(r.body.codigo).toBe('sesion_no_valida');
     }

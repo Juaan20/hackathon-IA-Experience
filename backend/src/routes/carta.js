@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import QRCode from 'qrcode';
-import { ErrorApi } from '../app.js';
+import { leerFoto } from '../fotos.js';
 import { iaConfigurada } from '../ia.js';
 import { leerCarta } from '../restaurantes.js';
 
@@ -11,14 +11,18 @@ router.get('/salud', (req, res) => res.json({ ok: true, ia: iaConfigurada() }));
 
 router.get('/carta', (req, res) => res.json(leerCarta(req.restaurante)));
 
-// La URL del QR solo depende del id del restaurante y del número de mesa: nunca cambia (decisión 18).
-router.get('/mesas/:n/qr', async (req, res) => {
-  const n = Number(req.params.n);
-  if (!Number.isInteger(n) || n < 1 || n > req.restaurante.mesas) {
-    throw new ErrorApi(404, 'mesa_no_existe', 'Esta mesa no existe. Pide ayuda al personal.');
-  }
-  const base = (process.env.PUBLIC_URL || 'http://localhost:5173').replace(/\/+$/, '');
-  res.type('image/svg+xml').send(await QRCode.toString(`${base}/r/${req.restaurante.id}/mesa/${n}`, { type: 'svg' }));
+// Etapa 7: foto del plato. La URL lleva la versión (?v=), así que puede guardarse en caché un año.
+router.get('/platos/:id/foto', (req, res) => {
+  const { tipo, datos } = leerFoto(req.restaurante.id, Number(req.params.id));
+  res.set('Cache-Control', 'public, max-age=31536000, immutable').type(tipo).send(Buffer.from(datos));
 });
+
+const base = () => (process.env.PUBLIC_URL || 'http://localhost:5173').replace(/\/+$/, '');
+const enviarQr = async (res, url) => res.type('image/svg+xml').send(await QRCode.toString(url, { type: 'svg' }));
+
+// Etapa 8: los QR de mesa llevan su token secreto, así que ya no son públicos (GET /api/dueno/mesas/:n/qr).
+
+// QR del enlace de cocina, que es siempre el mismo. No es secreto: la cocina pide su contraseña.
+router.get('/cocina/qr', (req, res) => enviarQr(res, `${base()}/r/${req.restaurante.id}/cocina`));
 
 export default router;

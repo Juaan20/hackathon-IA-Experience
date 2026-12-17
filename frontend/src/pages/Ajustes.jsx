@@ -395,19 +395,19 @@ function Demo({ recargar }) {
       await reiniciarDemo()
       setConfirmar(false)
       await recargar()
-    }, 'Demo reiniciada. Se han vuelto a cargar los datos de hoy.')
+    }, 'Datos restablecidos. Se han vuelto a cargar los datos de hoy.')
   }
 
   return (
     <section aria-labelledby="titulo-demo" className={tarjeta}>
-      <h2 id="titulo-demo" className="titular text-2xl">Datos de la demo</h2>
+      <h2 id="titulo-demo" className="titular text-2xl">Restablecer datos</h2>
       <p className="text-tinta-suave">
-        Solo disponible en desarrollo y en la demo. Vuelve a cargar la carta, los pedidos y el histórico de la demo con las horas de hoy.
+        Vuelve a cargar la carta, los pedidos y el histórico del restaurante con las horas de hoy.
       </p>
       {confirmar ? (
         <div className="space-y-3 rounded-lg border-2 border-revisar-borde bg-revisar p-3">
           <p className="font-semibold">
-            Se borran los pedidos, cobros y llamadas de la demo y se recarga su carta. No toca tu cuenta, los puestos ni los QR. Los móviles abiertos tendrán que volver a escanear su QR.
+            Se borran los pedidos, cobros y llamadas y se recarga la carta. No toca tu cuenta, los puestos ni los QR. Los móviles abiertos tendrán que volver a escanear su QR.
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -416,7 +416,7 @@ function Demo({ recargar }) {
               onClick={reiniciar}
               className={`${botonPrincipal} w-auto!`}
             >
-              {envio.ocupado ? 'Reiniciando…' : 'Sí, reiniciar la demo'}
+              {envio.ocupado ? 'Restableciendo…' : 'Sí, restablecer los datos'}
             </button>
             <button type="button" disabled={envio.ocupado} onClick={() => setConfirmar(false)} className={`${botonSecundario} w-auto!`}>
               Cancelar
@@ -426,7 +426,7 @@ function Demo({ recargar }) {
       ) : (
         <button type="button" onClick={() => setConfirmar(true)} className={`${botonSecundario} inline-flex w-auto! items-center gap-2`}>
           <RotateCcw aria-hidden="true" className="size-5" />
-          Reiniciar demo
+          Restablecer datos
         </button>
       )}
       {envio.error && <AvisoApp>{envio.error}</AvisoApp>}

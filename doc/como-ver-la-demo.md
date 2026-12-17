@@ -34,4 +34,4 @@ La demo es **El Somarda**, un bar-restaurante inventado de Zaragoza con 20 mesas
 - **Chatbot del panel:** prueba `¿Qué producto me sale más rentable el martes?`. Las cifras las calcula el código; la IA solo entiende la pregunta y redacta.
 - **TPV:** plano de mesas, abrir y cerrar mesa, cuenta con IVA y cobro. La mesa 11 tiene pendiente una llamada al camarero.
 - **Sin IA:** si no hay clave configurada, todo lo anterior funciona igual. Solo cambian frases muy raras, que quedan en ámbar para que cocina las revise.
-- **Reiniciar:** en «Ajustes» → «Datos de la demo» hay un botón para recargar El Somarda con las horas de hoy.
+- **Reiniciar:** en «Ajustes» → «Restablecer datos» hay un botón para recargar El Somarda con las horas de hoy.

@@ -18,7 +18,7 @@ test('la portada presenta La Comanda con su mapa de locales', () => {
   expect(screen.getByText(/alérgenos a la vista/)).toBeVisible()
   expect(screen.queryByText(/desde casa/i)).not.toBeInTheDocument()
   expect(screen.getByRole('img', { name: /mapa.*300 locales/i })).toBeInTheDocument()
-  expect(screen.getByText('Locales de ejemplo para la demo.')).toBeVisible()
+  expect(screen.queryByText(/demo/i)).not.toBeInTheDocument()
 })
 
 test('todos los botones de entrada apuntan a /entrar', () => {

@@ -83,7 +83,7 @@ test('arriba el nombre del puesto y el restaurante; el plano por zonas con estad
   expect(within(terraza).getByRole('button', { name: /^Mesa 3\. Esperando comida · 12 min\. 18,50\s€\. Pide la cuenta$/ })).toBeVisible()
   const comedor = screen.getByRole('region', { name: 'Comedor' })
   expect(within(comedor).getByRole('button', { name: 'Mesa 1. Libre' })).toBeVisible()
-  expect(screen.getByRole('list', { name: 'Leyenda de la sala' })).toHaveTextContent(/Libre.*Esperando comida.*Para servir.*Comiendo.*Te llama/)
+  expect(screen.getByRole('list', { name: 'Leyenda de la sala' })).toHaveTextContent(/Libre.*Esperando comida.*Para servir.*Comiendo.*Te llama\s*1/)
   // Mesas que necesitan atención: la llamada de la mesa 3.
   const atencion = screen.getByRole('region', { name: /Mesas que necesitan atención/ })
   expect(within(atencion).getByRole('button', { name: /Mesa 3.*Pide la cuenta/ })).toBeVisible()
@@ -91,6 +91,27 @@ test('arriba el nombre del puesto y el restaurante; el plano por zonas con estad
   expect(screen.getByRole('complementary', { name: 'Ticket' })).toHaveTextContent('Elige una mesa')
   // Solo cobra: no hay nada para pedir.
   expect(screen.queryByRole('button', { name: /Añadir|Pedir/ })).not.toBeInTheDocument()
+})
+
+test('la leyenda cuenta todas las llamadas pendientes, no solo las mesas que llaman', async () => {
+  leerSalaTpv.mockResolvedValue({
+    zonas: [{
+      nombre: 'Comedor',
+      mesas: [
+        {
+          ...libre(1),
+          llamadas: [
+            { id: 1, tipo: 'camarero', creada_en: '2026-12-16T12:40:00.000Z' },
+            { id: 2, tipo: 'cuenta', creada_en: '2026-12-16T12:41:00.000Z' },
+          ],
+        },
+        { ...libre(2), llamadas: [{ id: 3, tipo: 'camarero', creada_en: '2026-12-16T12:42:00.000Z' }] },
+      ],
+    }],
+  })
+  abrir()
+  const leyenda = await screen.findByRole('list', { name: 'Leyenda de la sala' })
+  expect(leyenda).toHaveTextContent(/Te llama\s*3/)
 })
 
 test('sin llamadas lo dice', async () => {

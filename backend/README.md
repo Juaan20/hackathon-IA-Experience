@@ -184,11 +184,11 @@ restaurantes ─┬─ duenos ── sesiones               (cuenta y cookie del
 | `tokens_sesion` | Tokens (hash) de los móviles unidos a una mesa abierta. | `sesion_id` (cascada). |
 | `fotos_platos`, `logos_restaurantes` | Bytes de las imágenes. | `plato_id` / `restaurante_id` (cascada). |
 
-El detalle de campos y tipos está en `db.js`. El modelo explicado por etapas está en [`docs/plan.md`](../docs/plan.md), secciones 5, 13.2, 14, 15, 17.2 y 18.1.
+El detalle de campos y tipos está en `db.js`. El modelo explicado por etapas está en [`doc/plan.md`](../doc/plan.md), secciones 5, 13.2, 14, 15, 17.2 y 18.1.
 
 ## 5. Contrato de la API
 
-Los ejemplos JSON completos de cada objeto (Carta, Pedido, Cuenta…) **no se repiten aquí**: están en [`docs/plan.md`](../docs/plan.md), sección 7.3 (más 13.3, 17.3 y 18.2 para las etapas 6, 9 y 10).
+Los ejemplos JSON completos de cada objeto (Carta, Pedido, Cuenta…) **no se repiten aquí**: están en [`doc/plan.md`](../doc/plan.md), sección 7.3 (más 13.3, 17.3 y 18.2 para las etapas 6, 9 y 10).
 
 Normas comunes (comprobadas en `app.js`):
 
@@ -300,7 +300,7 @@ npx vitest run tests/limite.test.js   # un archivo
 
 `vitest.config.js` pone `DB_FILE=:memory:` (cada archivo de test usa su propia base en memoria), vacía `IA_API_KEY` (los tests **nunca** llaman a Groq; `groq.test.js` simula `fetch`) y sube los límites de peticiones; los tests de límites los bajan ellos mismos.
 
-Estado al escribir esto: **29 archivos, 356 tests, todos en verde** (`npm test`, ~40 s).
+Estado a 17/12/2026: **34 archivos, 441 tests, todos en verde** (`npm test`, ~45 s). El frontend tiene 173 tests con `npm test` en `frontend/`.
 
 | Tipo | Archivos | Qué cubre |
 |---|---|---|
@@ -311,7 +311,7 @@ Estado al escribir esto: **29 archivos, 356 tests, todos en verde** (`npm test`,
 
 La clasificación de la tabla es por si el archivo usa `supertest`/`ayuda.js`; algunos «unitarios» tocan la base en memoria.
 
-**E2E con Playwright:** en `origin/main` **no existen** (no hay carpeta `e2e/` versionada ni dependencia de Playwright en `package.json`). Ver [Pendiente](#pendiente-de-documentar).
+**E2E con Playwright:** el recorrido completo en navegador está en `e2e/` (en la raíz) y se lanza con `npm run e2e` desde la raíz del repositorio.
 
 ## 7. Decisiones de seguridad
 
@@ -331,9 +331,7 @@ La clasificación de la tabla es por si el archivo usa `supertest`/`ayuda.js`; a
 ## Pendiente de documentar
 
 - **`backend/.env.example` no se ha leído** (bloqueado por una regla de permisos de la sesión). La tabla de variables sale del código; hay que comprobar que `.env.example` las lista todas con las mismas descripciones.
-- **E2E de Playwright:** no están en `origin/main`. En el árbol local hay carpetas `e2e/` y `test-results/` sin versionar (la carpeta `e2e/` está vacía). Cuando se fusionen, falta documentar cómo lanzarlos y qué cubren.
-- **`docs/plan.md` está desfasado en algunas rutas.** Por ejemplo, la sección 7.1 lista `GET /api/mesas/:n/qr` como pública, pero en el código ya no existe: el QR de mesa se sirve en `GET /api/dueno/mesas/:n/qr` con sesión. Esta tabla sigue el código; conviene actualizar el plan.
-- **Códigos de error por ruta incompletos.** Aquí solo va el más relevante. Los códigos propios de `pedidos`, `cobros`, `menuDia`, `fotos` y `restaurantes` no se han listado uno a uno (ver `docs/plan.md` 7.1–7.3).
+- **Códigos de error por ruta incompletos.** Aquí solo va el más relevante. Los códigos propios de `pedidos`, `cobros`, `menuDia`, `fotos` y `restaurantes` no se han listado uno a uno (ver `doc/plan.md` 7.1–7.3).
 - **Cuerpos de petición y respuesta** de las rutas de la etapa 6 en adelante: solo se enlaza al plan; no se ha contrastado campo a campo con el código.
 - **Despliegue:** no hay documentación de despliegue en `backend/`. Solo consta que el `package.json` raíz tiene `build` y `start`, y que el código contempla `NODE_ENV=production`, `PUBLIC_URL` y proxy.
 - **Tabla de tipos de test:** la separación unitario/integración es por uso de `supertest`, no una convención del proyecto.

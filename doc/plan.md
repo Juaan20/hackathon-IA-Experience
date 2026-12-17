@@ -1,9 +1,9 @@
 # Plan · La nota que no se pierde
 
-> Estado: **propuesta revisada tras el jurado, pendiente de que el equipo la apruebe**. Fecha: miércoles 16/12/2026.
-> Base: `01-requisitos.md` (códigos N, C, R y A), `02-investigacion.md`, `03-ideas.md` (enfoque A, diferenciadores D1-D5) y `04-jurado.md`. Lo que ha cambiado está en la sección 12.
+> Estado (17/12/2026): **plan de referencia; todo lo que describe está construido**. Se escribió durante el desarrollo y es largo: para entender el producto, empieza por [README.md](README.md) y [arquitectura.md](arquitectura.md). Su guion de demo (sección 2) es el original; el vigente, con los datos de El Somarda, está en [pitch.md](pitch.md). El contrato de la API sigue viviendo aquí.
+> Base: `trabajo/01-requisitos.md` (códigos N, C, R y A), `trabajo/02-investigacion.md`, `trabajo/03-ideas.md` (enfoque A, diferenciadores D1-D5) y `trabajo/04-jurado.md`. Lo que ha cambiado está en la sección 12.
 > No constan la hora de entrega, el formato ni los criterios del jurado.
-> **Ampliación «Multirestaurante» (16/12):** cuentas de dueño, editor de carta, clave de cocina por restaurante y QR estables. Decisiones 13-18, etapa 5 y cambios en las secciones 5, 7 y 8. **Pendiente de que la revise el equipo**; no se programa nada hasta entonces.
+> **Ampliación «Multirestaurante» (16/12):** cuentas de dueño, editor de carta, clave de cocina por restaurante y QR estables. Decisiones 13-18, etapa 5 y cambios en las secciones 5, 7 y 8.
 
 ## Decisiones pendientes del equipo
 
@@ -579,7 +579,7 @@ Los alérgenos se enumeran en el orden del anexo II (el de `GET /api/carta`) y l
 |---|---|---|---|---|
 | GET `/api/salud` | No | — | 200 | — |
 | GET `/api/carta` | No | — | 200 Carta | — |
-| GET `/api/mesas/:n/qr` | No | — | 200 `image/svg+xml` | 404 `mesa_no_existe` |
+| GET `/api/dueno/mesas/:n/qr` | Sesión de dueño | — | 200 `image/svg+xml` (el QR con token ya no es público) | 404 `mesa_no_existe` |
 | POST `/api/asistente` | No | Pregunta | 200 Respuesta | 404 `plato_no_existe` |
 | POST `/api/pedidos` | No | Pedido nuevo | 201 Pedido en `borrador` | 404 `mesa_no_existe`, `plato_no_existe` |
 | PUT `/api/pedidos/:codigo/correcciones` | No | Correcciones | 200 Pedido | 400 `correccion_no_valida`; 404 `pedido_no_existe`; 409 `alergeno_marcado`, `pedido_ya_enviado` |
@@ -601,7 +601,6 @@ El `codigo` es aleatorio. En la parte pública solo lo recibe el móvil que pide
 | Método y ruta | Acceso | Body | Respuesta | Errores propios |
 |---|---|---|---|---|
 | GET `/api/r/:rid/carta` | Público | — | 200 Carta | 404 `restaurante_no_existe` |
-| GET `/api/r/:rid/mesas/:n/qr` | Público | — | 200 `image/svg+xml` con `PUBLIC_URL/r/:rid/mesa/:n` | 404 `restaurante_no_existe`, `mesa_no_existe` |
 | GET `/api/r/:rid/cocina/qr` | Público | — | 200 `image/svg+xml` con `PUBLIC_URL/r/:rid/cocina` (el enlace no es secreto: la cocina pide su contraseña) | 404 `restaurante_no_existe` |
 | POST `/api/r/:rid/asistente` | Público | Pregunta | 200 Respuesta (solo platos de `:rid`) | 404 `restaurante_no_existe`, `plato_no_existe` |
 | POST `/api/r/:rid/pedidos` | Público | Pedido nuevo | 201 Pedido en `borrador` | 404 `restaurante_no_existe`, `mesa_no_existe`, `plato_no_existe` (también si el plato es de otro restaurante) |
@@ -1036,9 +1035,9 @@ backend/
     notas.js              6.1
     decidir.js            6.2
     ia.js                 6.3
-    limite.js             límite de llamadas de IA por IP (docs/planIA.md)
+    limite.js             límite de llamadas de IA por IP (doc/trabajo/planIA.md)
     asistente.js          6.4
-    asistenteIA.js        extracción con IA del asistente (docs/planIA.md)
+    asistenteIA.js        extracción con IA del asistente (doc/trabajo/planIA.md)
     notasIA.js            une la IA al análisis de las notas
     chat.js               chatbot del dueño (etapa 3)
     panel.js              consulta de rentabilidad compartida (etapa 2)
@@ -1050,9 +1049,9 @@ backend/
              cuenta.js  dueno.js   (etapa 5)
   tests/
 frontend/
-  package.json            react-router; lucide-react si lo pide docs/diseno.md
+  package.json            react-router; lucide-react si lo pide doc/diseno.md
   vite.config.js          tailwindcss(), proxy /api → http://localhost:3001
-  public/platos/          {id}.svg, copiados de docs/platos/ (ver docs/diseno.md)
+  public/platos/          {id}.svg, copiados de doc/platos/ (ver doc/diseno.md)
   src/
     main.jsx  App.jsx  index.css
     api.js                todas las llamadas; USAR_MOCK = false al terminar
@@ -1131,7 +1130,7 @@ El código lo escriben los agentes con `/construir`. Las personas revisan, prueb
 
 | Hito | Está hecho cuando | Quién |
 |---|---|---|
-| **M0** | Plan aprobado, decisiones pendientes respondidas y `docs/diseno.md` listo | Todos |
+| **M0** | Plan aprobado, decisiones pendientes respondidas y `doc/diseno.md` listo | Todos |
 | **M1** | Cuenta verificada, clave de IA conseguida (o descartada) y una versión mínima abierta desde un móvil con datos. No espera a M2 | C |
 | **M2** | Etapa 1 construida: front, y back con sus tests | A lanza; A y B revisan |
 | **M3** | Guion 0:00-2:00 completo en local, con las dos ventanas y sin mock. **Objetivo: hoy** | A y B |
@@ -1143,8 +1142,8 @@ El código lo escriben los agentes con `/construir`. Las personas revisan, prueb
 | **M8** | Congelado: reinicio, ensayos con la preparación de la sección 2, vídeo de respaldo y QR impresos | Todos |
 
 **Comandos.** Hay que limitar cada etapa, o los agentes intentarán hacer el plan entero. **Los lanza una sola persona (A):** el comando ya trabaja en front y back en paralelo, y por separado cada uno intentaría integrar sin la otra mitad.
-- Primero: `/construir únicamente la etapa 1 de docs/plan.md`
-- Después de M4: `/construir únicamente la etapa 2 de docs/plan.md`, y así con las siguientes.
+- Primero: `/construir únicamente la etapa 1 de doc/plan.md`
+- Después de M4: `/construir únicamente la etapa 2 de doc/plan.md`, y así con las siguientes.
 
 **Puntos de corte:**
 1. **Jueves a las 10:00 sin M4:** se cae P4 en ese momento y nadie empieza el chatbot. Todos al núcleo.
@@ -1181,16 +1180,16 @@ Antes de recortar P4, preguntad a la organización si puntúa resolver los cinco
 | **"Esto es otro TPV"** | Empezar por la nota | Frase del cierre, sin decir "únicos" |
 | **Navidad altera la previsión** | Decirlo como límite | P4 es lo primero que se recorta |
 
-Las respuestas a las preguntas difíciles están en la sección 8 de `04-jurado.md`.
+Las respuestas a las preguntas difíciles están en la sección 8 de `trabajo/04-jurado.md`.
 
 ## 11. Checklist final de requisitos
 
 | Requisito | Cómo lo cumplimos | Cómo se comprueba |
 |---|---|---|
-| [ ] N1 QR por mesa | `/api/mesas/:n/qr` y página `/` | Escanear dos mesas con datos móviles |
+| [ ] N1 QR por mesa | `/api/dueno/mesas/:n/qr` y la pantalla de ajustes del dueño | Escanear dos mesas con datos móviles |
 | [ ] N2 Carta con alérgenos | ListaPlatos y HojaPlato | Los 20 platos |
 | [ ] N3 Ficha con los 14 | `ingredientes`, `trazas` y `ficha_revisada` | Los 14 aparecen en el seed |
-| [x] N4 Asistente con IA sobre la ficha | `asistente.js` + `ia.js` | Verificado con Groq el 17/12/2026: `modo: "ia"` en dos preguntas y captura en `docs/evidencia/m4b-asistente-con-ia.png` (M4b) |
+| [x] N4 Asistente con IA sobre la ficha | `asistente.js` + `ia.js` | Verificado con Groq el 17/12/2026: `modo: "ia"` en dos preguntas y captura en `doc/evidencia/m4b-asistente-con-ia.png` (M4b) |
 | [ ] N5 "No consta, pregunta en cocina" | Tipo `no_consta` | Q5, Q11, Q12, Q13 y Q14 |
 | [ ] N6 Igual que la ficha | Texto generado desde la ficha | Q1-Q14 en verde |
 | [ ] N7 Pedir desde el QR | F6, en varias rondas | Dos rondas seguidas |
@@ -1210,7 +1209,7 @@ Las respuestas a las preguntas difíciles están en la sección 8 de `04-jurado.
 
 ## 12. Cambios tras el jurado
 
-Una sola ronda, sobre `04-jurado.md` (6,35 / 10, "cambiar antes").
+Una sola ronda, sobre `trabajo/04-jurado.md` (6,35 / 10, "cambiar antes").
 
 ### Aplicado
 

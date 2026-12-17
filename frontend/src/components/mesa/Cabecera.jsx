@@ -39,13 +39,21 @@ export default function Cabecera({ restaurante, marca, mesa, sinIA, misAlergias,
           <SelectorIdioma />
         </div>
         <div className="mt-4 flex items-center gap-4">
-          <span
-            aria-hidden="true"
-            className="marca-inicial titular grid size-16 shrink-0 place-items-center rounded-full bg-white text-4xl shadow-[0_10px_24px_-8px_rgb(0_0_0/0.55)] ring-4 ring-white/25"
-            style={{ color: fondo }}
-          >
-            {restaurante.trim().charAt(0).toUpperCase()}
-          </span>
+          {marca?.logo ? (
+            <img
+              src={marca.logo}
+              alt=""
+              className="marca-inicial size-16 shrink-0 rounded-full bg-white object-cover shadow-[0_10px_24px_-8px_rgb(0_0_0/0.55)] ring-4 ring-white/25"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="marca-inicial titular grid size-16 shrink-0 place-items-center rounded-full bg-white text-4xl shadow-[0_10px_24px_-8px_rgb(0_0_0/0.55)] ring-4 ring-white/25"
+              style={{ color: fondo }}
+            >
+              {restaurante.trim().charAt(0).toUpperCase()}
+            </span>
+          )}
           <div className="min-w-0">
             <p className="titular text-4xl leading-none wrap-break-word drop-shadow-[0_2px_8px_rgb(0_0_0/0.25)] sm:text-5xl">{restaurante}</p>
             {marca?.lema && <p className="mt-1.5 leading-snug text-white">{tr(marca.lema)}</p>}

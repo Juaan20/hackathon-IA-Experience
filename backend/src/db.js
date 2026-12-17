@@ -134,6 +134,11 @@ CREATE TABLE IF NOT EXISTS fotos_platos (
   tipo TEXT NOT NULL,
   datos BLOB NOT NULL
 );
+CREATE TABLE IF NOT EXISTS logos_restaurantes (
+  restaurante_id TEXT PRIMARY KEY REFERENCES restaurantes(id) ON DELETE CASCADE,
+  tipo TEXT NOT NULL,
+  datos BLOB NOT NULL
+);
 CREATE TABLE IF NOT EXISTS sesiones_mesa (
   id INTEGER PRIMARY KEY,
   restaurante_id TEXT NOT NULL REFERENCES restaurantes(id),
@@ -201,6 +206,8 @@ anadirColumna('pedidos', 'estado_barra', 'TEXT');
 anadirColumna('lineas', 'menu_dia', 'INTEGER NOT NULL DEFAULT 0');
 // Etapa 7 (plan 14): versión de la foto del plato (NULL = sin foto). Los bytes van en fotos_platos.
 anadirColumna('platos', 'foto_version', 'INTEGER');
+// Logo del restaurante: versión para la URL (NULL = sin logo). Los bytes van en logos_restaurantes.
+anadirColumna('restaurantes', 'logo_version', 'INTEGER');
 // Etapa 8 (plan 15): secreto con el que se firman los tokens de los QR de mesa. Se crea solo (mesaSegura.js).
 anadirColumna('restaurantes', 'secreto_mesas', 'TEXT');
 // Etapa 8: «aviso visto» propio de barra (aviso_visto_en queda para cocina).

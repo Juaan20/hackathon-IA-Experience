@@ -53,7 +53,11 @@ export function leerCarta(restaurante) {
     restaurante_id: restaurante.id,
     restaurante: restaurante.nombre,
     mesas: restaurante.mesas,
-    marca: { color: restaurante.color, lema: restaurante.lema },
+    marca: {
+      color: restaurante.color,
+      lema: restaurante.lema,
+      logo: restaurante.logo_version ? `/api/r/${restaurante.id}/logo?v=${restaurante.logo_version}` : null,
+    },
     menu_dia: menuPublico(restaurante.id),
     alergenos: ALERGENOS,
     categorias: leerCategorias(restaurante.id).filter((c) => platos.some((p) => p.categoria_id === c.id)),

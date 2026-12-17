@@ -8,7 +8,7 @@ import { redactarCorreo } from '../correos.js';
 import { duenoDeSesion, leerCuenta } from '../cuenta.js';
 import { iaConfigurada } from '../ia.js';
 import { permitirIA } from '../limite.js';
-import { borrarFoto, guardarFoto } from '../fotos.js';
+import { borrarFoto, borrarLogo, guardarFoto, guardarLogo } from '../fotos.js';
 import { guardarMenuDia, leerMenuDia } from '../menuDia.js';
 import { sugerirPlato } from '../sugerir.js';
 import {
@@ -34,6 +34,16 @@ const idDe = (req) => {
 
 router.put('/dueno/restaurante', (req, res) => {
   actualizarRestaurante(req.dueno.restaurante_id, req.body);
+  res.json(leerCuenta(req.dueno.id));
+});
+
+router.put('/dueno/restaurante/logo', (req, res) => {
+  guardarLogo(req.dueno.restaurante_id, req.body);
+  res.json(leerCuenta(req.dueno.id));
+});
+
+router.delete('/dueno/restaurante/logo', (req, res) => {
+  borrarLogo(req.dueno.restaurante_id);
   res.json(leerCuenta(req.dueno.id));
 });
 

@@ -159,6 +159,13 @@ test('con ?ia=no se ve "Modo sin IA" y el pedido y el asistente piden sin_ia', a
   expect(crearPedido).toHaveBeenCalledWith(expect.objectContaining({ mesa: 5, sin_ia: true }))
 })
 
+test('la cabecera usa el logo del restaurante en lugar de la inicial si existe', async () => {
+  leerCarta.mockResolvedValue({ ...CARTA, marca: { ...CARTA.marca, logo: '/api/r/lacomanda/logo?v=1' } })
+  const { container } = abrirMesa()
+  await screen.findByText('Cocina de mercado y tapas')
+  expect(container.querySelector('header img[src="/api/r/lacomanda/logo?v=1"]')).not.toBeNull()
+})
+
 test('la dieta se elige entre Mis alergias y La mesa, se guarda y se puede quitar', async () => {
   const { unmount } = abrirMesa()
   const cabecera = await screen.findByRole('banner')

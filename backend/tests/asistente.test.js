@@ -29,3 +29,52 @@ describe('T10: preguntas Q1-Q14 sin IA', () => {
     expect(res.body.respuesta).not.toMatch(/\b(segur[oa]|apt[oa])\b/i);
   });
 });
+
+describe('preguntas generales sin plato (sin IA)', () => {
+  it.each([
+    ['Soy intolerante a la lactosa'],
+    ['¿Qué platos no llevan lactosa?'],
+    ['¿Qué puedo comer si tengo intolerancia a la lactosa?'],
+  ])('"%s" lista los platos cuya ficha no indica leche, trazas aparte y no consta', async (pregunta) => {
+    const { body } = await request(app).post('/api/asistente').send({ pregunta, sin_ia: true });
+    expect(body.tipo).toBe('lista_sin');
+    expect(body.alergenos).toEqual(['leche']);
+    expect(body.respuesta).toMatch(/^La ficha no indica leche en: .*Pollo asado con limón.*\./);
+    expect(body.respuesta).not.toContain('La ficha indica leche:');
+    expect(body.respuesta).toContain('No consta: Tarta del día.');
+    expect(body.respuesta.endsWith(C.trim())).toBe(true);
+    expect(body.respuesta).not.toMatch(/\b(segur[oa]|apt[oa])\b/i);
+  });
+
+  it('"¿Qué platos llevan leche?" sigue listando los que sí la indican', async () => {
+    const { body } = await request(app).post('/api/asistente').send({ pregunta: '¿Qué platos llevan leche?', sin_ia: true });
+    expect(body.tipo).toBe('lista');
+    expect(body.respuesta).toMatch(/^La ficha indica leche: .*Croquetas de jamón.*\./);
+  });
+
+  it('"¿Qué puedo comer si soy celíaco?" separa sin gluten de trazas', async () => {
+    const { body } = await request(app).post('/api/asistente').send({ pregunta: '¿Qué puedo comer si soy celíaco?', sin_ia: true });
+    expect(body.tipo).toBe('lista_sin');
+    expect(body.alergenos).toEqual(['gluten']);
+    expect(body.respuesta).toMatch(/^La ficha no indica gluten en: /);
+    expect(body.respuesta).toContain('Posibles trazas de gluten:');
+    expect(body.respuesta).toContain('No consta: Tarta del día.');
+  });
+
+  it('una pregunta de vegano o vegetariano lista los platos marcados', async () => {
+    const { db } = await import('../src/db.js');
+    db.prepare('UPDATE platos SET vegano = 1, vegetariano = 1 WHERE id = 3').run();
+    try {
+      const vegano = await request(app).post('/api/asistente').send({ pregunta: '¿Qué platos son veganos?', sin_ia: true });
+      expect(vegano.body).toMatchObject({ tipo: 'dieta', dieta: 'vegano', modo: 'diccionario' });
+      expect(vegano.body.respuesta).toContain('Platos marcados como veganos: Hummus con crudités.');
+      expect(vegano.body.respuesta).not.toMatch(/\b(segur[oa]|apt[oa])\b/i);
+
+      db.prepare('UPDATE platos SET vegano = 0, vegetariano = 1 WHERE id = 3').run();
+      const vegetariano = await request(app).post('/api/asistente').send({ pregunta: '¿Tenéis platos vegetarianos?', sin_ia: true });
+      expect(vegetariano.body.respuesta).toContain('Platos marcados como vegetarianos: Hummus con crudités.');
+    } finally {
+      db.prepare('UPDATE platos SET vegano = 0, vegetariano = 0 WHERE id = 3').run();
+    }
+  });
+});

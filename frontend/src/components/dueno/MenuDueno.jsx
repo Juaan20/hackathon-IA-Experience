@@ -1,6 +1,7 @@
 import { CookingPot, ExternalLink, LayoutDashboard, LogOut, MonitorSmartphone, QrCode, Settings, Store, UtensilsCrossed } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { salir } from '../../api.js'
+import BotonTema from '../BotonTema.jsx'
 
 // Etapa 9: menú del jefe, agrupado. Operaciones abre las pantallas de los puestos en otra pestaña.
 const grupos = (rid) => [
@@ -51,6 +52,7 @@ export default function MenuDueno({ cuenta, children }) {
             <p className="truncate font-bold">{nombre}</p>
             <p className="truncate text-sm text-tinta-suave">Restaurante</p>
           </div>
+          <BotonTema className="-my-1 ml-auto text-boli hover:bg-boli-claro" />
         </div>
 
         <nav aria-label="Menú del dueño" className="flex gap-1 overflow-x-auto px-3 py-2 md:flex-1 md:flex-col md:gap-5 md:overflow-y-auto md:py-3">

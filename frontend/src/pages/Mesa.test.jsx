@@ -170,7 +170,7 @@ test('la dieta se elige entre Mis alergias y La mesa, se guarda y se puede quita
   const { unmount } = abrirMesa()
   const cabecera = await screen.findByRole('banner')
   const botones = within(cabecera).getAllByRole('button').map((b) => b.textContent.trim())
-  expect(botones.slice(2, 5)).toEqual(['Mis alergias: 0', 'Dieta', 'La mesa'])
+  expect(botones.slice(3, 6)).toEqual(['Mis alergias: 0', 'Dieta', 'La mesa'])
 
   await usuario.click(within(cabecera).getByRole('button', { name: 'Dieta' }))
   const hoja = within(screen.getByRole('dialog', { name: 'Mi dieta' }))

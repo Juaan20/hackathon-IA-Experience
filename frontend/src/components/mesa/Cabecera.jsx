@@ -1,6 +1,7 @@
 import { Salad, TriangleAlert, Users } from 'lucide-react'
 import { colorDeMarca, etiquetaCambio } from '../../estilos.js'
 import { IDIOMAS, useIdioma } from '../../idioma.js'
+import BotonTema from '../BotonTema.jsx'
 
 const botonBanda = 'inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 font-bold text-tinta transition-[background-color,translate] hover:bg-boli-claro motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-px disabled:opacity-70 motion-safe:disabled:hover:translate-y-0'
 
@@ -38,7 +39,10 @@ export default function Cabecera({ restaurante, marca, foto, mesa, sinIA, misAle
       <div className="relative px-4 pt-4 pb-7">
         <div className="flex items-center justify-between gap-3">
           <p className="inline-flex min-h-8 items-center rounded-full bg-black/35 px-3 font-bold tabular-nums">{t.mesa(mesa)}</p>
-          <SelectorIdioma />
+          <div className="flex items-center gap-2">
+            <BotonTema oscuroTexto={t.modoOscuro} claroTexto={t.modoClaro} className="bg-black/35 text-white hover:bg-black/55" />
+            <SelectorIdioma />
+          </div>
         </div>
         <div className="mt-14 flex items-center gap-4 md:mt-8">
           {marca?.logo ? (

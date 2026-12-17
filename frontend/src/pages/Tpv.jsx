@@ -6,6 +6,7 @@ import {
 } from '../api.js'
 import AvisoApp from '../components/AvisoApp.jsx'
 import Tablero from '../components/cocina/Tablero.jsx'
+import BotonTema from '../components/BotonTema.jsx'
 import { guardarSonido, leerSonido, pitar, prepararSonido } from '../components/cocina/pitido.js'
 import { useAhora } from '../components/cocina/tiempo.js'
 import CuentaMesa from '../components/dueno/CuentaMesa.jsx'
@@ -167,6 +168,7 @@ function PantallaTpv() {
               Sin conexión, reintentando
             </p>
           )}
+          <BotonTema className="border border-linea bg-papel hover:border-control" />
           <button
             type="button"
             onClick={cambiarSonido}

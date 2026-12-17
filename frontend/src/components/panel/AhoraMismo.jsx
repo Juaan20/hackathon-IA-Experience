@@ -37,7 +37,7 @@ export default function AhoraMismo({ hoy, rid }) {
             <Receipt aria-hidden="true" className="size-5" />
             Caja de hoy <span className="text-sm font-normal">(con IVA)</span>
           </p>
-          <p className="titular text-4xl leading-tight tabular-nums xl:text-5xl">
+          <p className="titular text-3xl leading-tight tabular-nums">
             {euros(cobros.cobrado_centimos)} <span className="text-xl font-semibold text-tinta-suave">cobrado</span>
           </p>
           <p className="mt-auto text-lg">
@@ -51,7 +51,7 @@ export default function AhoraMismo({ hoy, rid }) {
             <Users aria-hidden="true" className="size-5" />
             Sala
           </p>
-          <p className="titular text-4xl leading-tight tabular-nums xl:text-5xl">
+          <p className="titular text-3xl leading-tight tabular-nums">
             {mesas} <span className="text-xl font-semibold text-tinta-suave">{mesas === 1 ? 'mesa abierta' : 'mesas abiertas'}</span>
           </p>
           {llamadas > 0 ? (
@@ -75,7 +75,7 @@ export default function AhoraMismo({ hoy, rid }) {
           </p>
           {retrasada ? (
             <>
-              <p className={`titular text-3xl leading-tight xl:text-4xl ${nivel === 'rojo' ? 'text-alergia' : ''}`}>
+              <p className={`titular text-3xl leading-tight ${nivel === 'rojo' ? 'text-alergia' : ''}`}>
                 Mesa {retrasada.mesa} · <span className="tabular-nums">{retrasada.minutos} min</span> esperando
               </p>
               <p className="mt-auto font-semibold">

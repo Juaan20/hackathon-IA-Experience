@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useIdioma } from '../../idioma.js'
 
-const chip = 'inline-flex min-h-11 shrink-0 items-center rounded-full px-4 font-semibold transition-[background-color,color,box-shadow] duration-200'
+const chip = 'inline-flex min-h-11 shrink-0 items-center rounded-full px-4 font-semibold transition-colors duration-200'
 
 // F30: categorías fijas arriba; la que se está viendo queda resaltada mientras se baja.
 export default function BarraCategorias({ categorias }) {
@@ -42,7 +42,7 @@ export default function BarraCategorias({ categorias }) {
           data-chip={id}
           aria-current={id === activa ? 'true' : undefined}
           onClick={() => setActiva(id)}
-          className={`${chip} ${id === activa ? 'bg-boli text-white shadow-[0_6px_16px_-6px_rgb(31_63_191/0.7)]' : 'bg-papel text-tinta shadow-[0_1px_2px_rgb(22_33_61/0.08)] ring-1 ring-linea/60 hover:bg-boli-claro'}`}
+          className={`${chip} ${id === activa ? 'bg-boli text-white' : 'text-tinta hover:bg-boli-claro'}`}
         >
           {tr(nombre)}
         </a>

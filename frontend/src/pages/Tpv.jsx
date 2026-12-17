@@ -137,7 +137,7 @@ function PantallaTpv() {
             {restaurante && <span className="ml-1 text-base font-semibold text-tinta-suave">{restaurante}</span>}
           </h1>
         </div>
-        <div role="tablist" aria-label="Partes del TPV" className="flex gap-1 rounded-lg border border-linea bg-papel p-1">
+        <div role="tablist" aria-label="Partes del TPV" className="flex gap-1 rounded-full border border-linea bg-papel p-1">
           {[['mesas', 'Mesas', LayoutGrid, 0], ['barra', 'Barra', GlassWater, pendientesBarra]].map(([clave, texto, Icono, cuenta]) => (
             <button
               key={clave}
@@ -145,7 +145,7 @@ function PantallaTpv() {
               role="tab"
               aria-selected={vista === clave}
               onClick={() => setVista(clave)}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors ${
+              className={`inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors ${
                 vista === clave ? 'bg-boli text-white' : 'text-tinta-suave hover:text-tinta'
               }`}
             >
@@ -170,7 +170,7 @@ function PantallaTpv() {
           <button
             type="button"
             onClick={cambiarSonido}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-linea bg-papel px-3 text-sm font-semibold hover:border-control"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-linea bg-papel px-4 text-sm font-semibold hover:border-control"
           >
             {sonido ? <Volume2 aria-hidden="true" className="size-5" /> : <VolumeX aria-hidden="true" className="size-5" />}
             {sonido ? 'Sonido sí' : 'Sonido no'}
@@ -194,7 +194,7 @@ function PantallaTpv() {
         <aside
           ref={ticket}
           aria-labelledby="titulo-ticket"
-          className="flex min-h-[28rem] flex-col border-t border-linea bg-[#0d1019] lg:min-h-0 lg:border-t-0 lg:border-l"
+          className="flex min-h-[28rem] flex-col border-t border-linea bg-papel lg:min-h-0 lg:border-t-0 lg:border-l"
         >
           <div className="flex items-center justify-between gap-3 border-b border-linea px-4 py-3">
             <h2 id="titulo-ticket" className="text-lg font-bold">

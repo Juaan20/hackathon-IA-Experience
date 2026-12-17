@@ -36,7 +36,7 @@ function Contenido({ sinIA, rid }) {
   return (
     <main className="mx-auto max-w-6xl space-y-4 px-3 py-4 sm:px-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="titular text-titulo">Panel</h1>
+        <h1 className="titular text-4xl">Panel</h1>
         {sinIA && <p className={etiquetaCambio}>Modo sin IA</p>}
       </div>
       <AhoraMismo hoy={datos?.hoy} rid={rid} />

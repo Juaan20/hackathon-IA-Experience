@@ -12,11 +12,13 @@ const abrir = () => render(
   </MemoryRouter>,
 )
 
-test('la portada presenta La Comanda y no hay mapa de locales', () => {
+test('la portada presenta La Comanda con su mapa de locales', () => {
   abrir()
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('alérgenos a la vista')
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('A la mesa')
+  expect(screen.getByText(/alérgenos a la vista/)).toBeVisible()
   expect(screen.queryByText(/desde casa/i)).not.toBeInTheDocument()
-  expect(screen.queryByRole('img', { name: /mapa/i })).not.toBeInTheDocument()
+  expect(screen.getByRole('img', { name: /mapa.*300 locales/i })).toBeInTheDocument()
+  expect(screen.getByText('Locales de ejemplo para la demo.')).toBeVisible()
 })
 
 test('todos los botones de entrada apuntan a /entrar', () => {

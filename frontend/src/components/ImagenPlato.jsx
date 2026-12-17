@@ -10,13 +10,13 @@ export default function ImagenPlato({ imagen, className = 'size-16', agotado = f
         src={imagen}
         alt=""
         loading={perezosa ? 'lazy' : undefined}
-        className={`shrink-0 rounded-xl bg-boli-claro/45 object-cover ${className} ${apagada}`}
+        className={`shrink-0 rounded-xl bg-linea object-cover ${className} ${apagada}`}
       />
     )
   }
   return (
-    <span className={`grid shrink-0 place-items-center rounded-xl bg-boli-claro/45 ${className} ${apagada}`}>
-      <img src={imagen} alt="" loading={perezosa ? 'lazy' : undefined} className="size-[85%]" />
+    <span className={`grid shrink-0 place-items-center rounded-xl bg-boli-claro ${className} ${apagada}`}>
+      <img src={imagen} alt="" loading={perezosa ? 'lazy' : undefined} className="size-[72%]" />
     </span>
   )
 }

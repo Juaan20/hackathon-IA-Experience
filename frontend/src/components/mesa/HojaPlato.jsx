@@ -110,7 +110,7 @@ export default function HojaPlato({ plato, linea, alergenos, misAlergias = [], a
             value={nota}
             onChange={(e) => setNota(e.target.value)}
             placeholder={t.notaEjemplo}
-            className="mt-2 min-h-24 w-full rounded-lg border-2 border-control bg-papel p-3 font-boli text-nota text-boli placeholder:text-tinta-suave"
+            className="mt-2 min-h-24 w-full rounded-lg border-2 border-control bg-papel p-3 font-boli text-nota text-boligrafo placeholder:text-tinta-suave"
           />
           <div className="sticky bottom-0 flex items-center gap-3 bg-papel py-3">
             <div role="group" aria-label={t.cantidad} className="flex shrink-0 items-center">

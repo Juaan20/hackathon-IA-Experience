@@ -17,7 +17,7 @@ function Etapas({ estado }) {
           <span
             className={
               i === actual
-                ? `rounded-md px-2.5 py-1 text-lg font-bold text-white ${id === 'listo' ? 'bg-exito' : 'bg-boli'}`
+                ? `rounded-full px-4 py-1 text-lg font-bold ${id === 'listo' ? 'bg-exito text-white' : 'bg-sol text-tinta'}`
                 : i < actual ? 'font-semibold' : 'text-tinta-suave'
             }
           >

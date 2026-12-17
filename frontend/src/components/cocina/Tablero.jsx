@@ -64,14 +64,14 @@ export default function Tablero({ estacion = 'cocina', incrustado = false }) {
       {!incrustado && <title>{`${pantalla.titulo} - ${carta?.restaurante ?? 'La Comanda'}`}</title>}
       <Contenedor
         aria-label={incrustado ? pantalla.titulo : undefined}
-        className={incrustado ? 'cocina p-4 text-lg text-cocina-texto' : 'cocina min-h-dvh bg-cocina p-5 text-xl text-cocina-texto'}
+        className={incrustado ? 'cocina min-h-full bg-cocina p-4 text-lg text-cocina-texto' : 'cocina min-h-dvh bg-cocina p-5 text-xl text-cocina-texto'}
       >
         <div className={`flex flex-wrap items-center justify-between gap-3 ${incrustado ? 'hidden' : ''}`}>
           <h1 className="titular text-4xl">{pantalla.titulo}{carta ? ` · ${carta.restaurante}` : ''}</h1>
           <button
             type="button"
             onClick={cambiarSonido}
-            className="inline-flex min-h-12 items-center gap-2 rounded-lg border-2 border-cocina-borde px-4 font-semibold hover:bg-cocina-ficha"
+            className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-cocina-borde px-5 font-semibold hover:bg-cocina-ficha"
           >
             {sonido ? <Volume2 aria-hidden="true" className="size-6" /> : <VolumeX aria-hidden="true" className="size-6" />}
             {sonido ? 'Sonido sí' : 'Sonido no'}
@@ -87,9 +87,9 @@ export default function Tablero({ estacion = 'cocina', incrustado = false }) {
               const deLaColumna = pedidos?.filter((p) => p[campo] === estado) ?? []
               return (
                 <section key={estado} aria-label={titulo} className="min-w-0">
-                  <h2 className="mb-3 font-bold">
+                  <h2 className="border-b-[6px] border-sol pb-2 text-xl font-bold">
                     {titulo}
-                    {pedidos && <span className="ml-2 font-semibold text-cocina-suave tabular-nums">{deLaColumna.length}</span>}
+                    {pedidos && <span className="ml-2 font-semibold text-sol tabular-nums">{deLaColumna.length}</span>}
                   </h2>
                   <div className="space-y-4">
                     {deLaColumna.map((pedido) => (

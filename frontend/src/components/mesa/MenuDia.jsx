@@ -14,7 +14,7 @@ export function TarjetaMenu({ menu, enPedido, alElegir }) {
   const { t, tr } = useIdioma()
   const lleno = enPedido >= MAX_MENUS
   return (
-    <section aria-labelledby="titulo-menu" className="mx-3 mt-5 overflow-hidden rounded-2xl border-2 border-boli bg-papel md:mx-0 md:mt-0">
+    <section aria-labelledby="titulo-menu" className="mx-3 mt-5 overflow-hidden rounded-2xl bg-sol md:mx-0 md:mt-0">
       <div className="flex items-start gap-3 p-4">
         <span className="grid size-12 shrink-0 place-items-center rounded-full bg-boli text-white" aria-hidden="true">
           <UtensilsCrossed className="size-6" />
@@ -22,12 +22,12 @@ export function TarjetaMenu({ menu, enPedido, alElegir }) {
         <div className="min-w-0 flex-1">
           <h2 id="titulo-menu" className="titular text-titulo">{t.menuDia}</h2>
           <p className="mt-1 text-2xl font-bold tabular-nums text-boli">{euros(menu.precio_centimos)}</p>
-          {menu.descripcion && <p className="mt-1 leading-snug text-tinta-suave">{tr(menu.descripcion)}</p>}
+          {menu.descripcion && <p className="mt-1 leading-snug">{tr(menu.descripcion)}</p>}
         </div>
       </div>
-      <div className="border-t-2 border-dashed border-linea p-3">
-        <button type="button" disabled={lleno} onClick={alElegir} className={botonPrincipal}>{t.elegirMenu}</button>
-        {lleno && <p className="mt-2 text-center text-tinta-suave">{t.maxMenus}</p>}
+      <div className="border-t-2 border-dashed border-boli/40 p-3">
+        <button type="button" disabled={lleno} onClick={alElegir} className={`${botonPrincipal} bg-cocina! text-cocina-texto! hover:bg-black! disabled:opacity-60`}>{t.elegirMenu}</button>
+        {lleno && <p className="mt-2 text-center">{t.maxMenus}</p>}
       </div>
     </section>
   )
@@ -80,7 +80,7 @@ function Curso({ nombre, campo, ids, platos, eleccion, opcional, misAlergias, al
             value={eleccion.nota}
             onChange={(e) => alCambiar({ ...eleccion, nota: e.target.value })}
             placeholder={t.notaEjemplo}
-            className="mt-1 min-h-16 w-full rounded-lg border-2 border-control bg-papel p-2 font-boli text-nota text-boli placeholder:text-tinta-suave"
+            className="mt-1 min-h-16 w-full rounded-lg border-2 border-control bg-papel p-2 font-boli text-nota text-boligrafo placeholder:text-tinta-suave"
           />
         </div>
       )}

@@ -2,7 +2,7 @@
 export default function AvatarJefe({ className = 'size-14' }) {
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true" className={`shrink-0 rounded-full ring-2 ring-control ${className}`}>
-      <rect width="64" height="64" fill="#a99fff" />
+      <rect width="64" height="64" fill="#ffe664" />
       <rect x="28" y="38" width="8" height="10" fill="#d9a077" />
       {/* traje, camisa y corbata */}
       <path d="M6 64C6 52 16 46 26 45L32 52L38 45C48 46 58 52 58 64Z" fill="#1b1f33" />

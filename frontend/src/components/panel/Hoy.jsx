@@ -23,7 +23,7 @@ export default function Hoy({ hoy, tendencia, sinConexion }) {
             {ultima ? (
               <div>
                 <p className="text-lg text-tinta-suave">Última venta, a las <span className="tabular-nums">{hora(ultima.enviado_en)}</span></p>
-                <p aria-live="polite" aria-atomic="true" className="titular text-3xl leading-tight wrap-break-word">
+                <p aria-live="polite" aria-atomic="true" className="mt-1 text-2xl leading-snug font-semibold wrap-break-word">
                   <Venta venta={ultima} />
                 </p>
               </div>

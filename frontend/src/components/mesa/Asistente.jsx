@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { MessageCircleQuestion } from 'lucide-react'
 import { preguntarAsistente } from '../../api.js'
 import { botonPrincipal, campo, etiquetaCambio } from '../../estilos.js'
 import { mensajeDe } from '../../formato.js'
 import { useIdioma } from '../../idioma.js'
 import AvisoApp from '../AvisoApp.jsx'
+import AvatarCocinero from './AvatarCocinero.jsx'
 
 // Los ejemplos van en español en los dos idiomas: el asistente lee las fichas en español.
 const EJEMPLOS = ['¿El arroz meloso de setas lleva marisco?', '¿La tarta del día lleva frutos secos?', '¿Qué platos llevan sésamo?']
@@ -34,11 +34,13 @@ export default function Asistente({ sinIA = false }) {
 
   return (
     <section id="asistente" aria-labelledby="titulo-asistente" className="mx-3 mt-8 scroll-mt-36 rounded-2xl bg-papel p-4">
-      <h2 id="titulo-asistente" className="titular flex items-center gap-2 text-titulo">
-        <MessageCircleQuestion className="size-7 shrink-0" aria-hidden="true" />
-        {t.asistenteTitulo}
-      </h2>
-      {t.respuestasEnEspanol && <p className="mt-1 text-tinta-suave">{t.respuestasEnEspanol}</p>}
+      <div className="flex items-center gap-3">
+        <AvatarCocinero estado={cargando ? 'pensando' : respuesta ? 'responde' : 'reposo'} />
+        <div className="min-w-0">
+          <h2 id="titulo-asistente" className="titular text-titulo">{t.asistenteTitulo}</h2>
+          {t.respuestasEnEspanol && <p className="mt-1 text-tinta-suave">{t.respuestasEnEspanol}</p>}
+        </div>
+      </div>
       <form
         className="mt-3 space-y-3"
         onSubmit={(e) => {

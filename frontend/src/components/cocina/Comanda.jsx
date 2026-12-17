@@ -8,8 +8,8 @@ import NotaResaltada from '../NotaResaltada.jsx'
 import { ESTACIONES } from './estaciones.js'
 import { minutosDesde, nivelEspera } from './tiempo.js'
 
-const base = 'min-h-14 w-full rounded-lg px-3 text-xl active:translate-y-px'
-const boton = `${base} bg-cocina-texto font-bold text-tinta hover:bg-white disabled:bg-cocina-ficha disabled:text-cocina-suave`
+const base = 'min-h-14 w-full rounded-full px-3 text-xl transition-[background-color,scale] motion-safe:active:scale-[0.97]'
+const boton = `${base} bg-sol font-bold text-tinta hover:bg-sol-fuerte disabled:bg-cocina-ficha disabled:text-cocina-suave`
 const botonRojo = `${base} bg-white font-bold text-alergia`
 const botonRojoSecundario = `${base} border-2 border-white font-bold text-white`
 const botonRojoDesactivado = `${base} border-2 border-dashed border-white font-semibold text-white`
@@ -52,9 +52,9 @@ export default function Comanda({ pedido, alergenos, alCambiar, estacion = 'coci
     ? `bg-alergia text-white ${nivel === 'rojo' ? 'ring-4 ring-white' : ''}`
     : `bg-cocina-ficha ${nivel === 'rojo' ? 'border-4 border-alergia' : 'border-2 border-cocina-borde'}`
   return (
-    <article aria-label={`Mesa ${pedido.mesa}`} className={`rounded-lg p-4 ${papel} ${entra}`}>
+    <article aria-label={`Mesa ${pedido.mesa}`} className={`rounded-b-2xl p-4 ${papel} ${entra}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h3 className="titular text-4xl">Mesa {pedido.mesa}</h3>
+        <h3 className="titular text-3xl">Mesa {pedido.mesa}</h3>
         <p className="flex items-center gap-2">
           <time dateTime={pedido.enviado_en} className={`text-lg tabular-nums ${roja ? '' : 'text-cocina-suave'}`}>{hora(pedido.enviado_en)}</time>
           <Cronometro minutos={minutos} nivel={nivel} roja={roja} />
@@ -99,7 +99,7 @@ export default function Comanda({ pedido, alergenos, alCambiar, estacion = 'coci
               {linea.modificaciones.map((m) => <p key={m} className="text-xl wrap-anywhere">{m}</p>)}
             </div>
             {linea.nota && (
-              <p className="rounded-md bg-papel p-3 font-boli text-nota whitespace-pre-wrap text-boli wrap-anywhere">
+              <p className="rounded-md bg-papel p-3 font-boli text-nota whitespace-pre-wrap text-boligrafo wrap-anywhere">
                 <NotaResaltada nota={linea.nota} detecciones={linea.detecciones} />
               </p>
             )}

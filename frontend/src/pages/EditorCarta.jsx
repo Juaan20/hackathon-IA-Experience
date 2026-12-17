@@ -31,8 +31,8 @@ export default function EditorCarta() {
         <MenuDueno cuenta={cuenta}>
           <main className="mx-auto max-w-6xl px-3 py-4 sm:px-4">
             <title>{`Mesas y carta - ${cuenta.restaurante.nombre}`}</title>
-            <h1 className="titular text-titulo print:hidden">Mesas y carta</h1>
-            <div role="tablist" aria-label="Mesas y carta" className="mt-3 mb-4 flex gap-1 overflow-x-auto border-b-2 border-linea print:hidden">
+            <h1 className="titular text-4xl print:hidden">Mesas y carta</h1>
+            <div role="tablist" aria-label="Mesas y carta" className="mt-3 mb-4 flex gap-1 overflow-x-auto print:hidden">
               {PESTANAS.map(([clave, texto]) => (
                 <button
                   key={clave}
@@ -40,8 +40,8 @@ export default function EditorCarta() {
                   role="tab"
                   aria-selected={pestana === clave}
                   onClick={() => setParametros(clave === 'carta' ? {} : { ver: clave }, { replace: true })}
-                  className={`-mb-0.5 min-h-11 border-b-4 px-4 font-semibold ${
-                    pestana === clave ? 'border-boli text-boli' : 'border-transparent text-tinta-suave hover:text-boli'
+                  className={`min-h-11 shrink-0 rounded-full px-5 font-semibold transition-colors ${
+                    pestana === clave ? 'bg-boli text-white' : 'text-tinta-suave hover:bg-boli-claro hover:text-tinta'
                   }`}
                 >
                   {texto}
@@ -265,7 +265,7 @@ function FilaPlato({ plato, alergenos, alEditar, alCambiar }) {
           aria-label={`Agotado: ${plato.nombre}`}
           disabled={ocupado}
           onClick={cambiarAgotado}
-          className={`min-h-11 w-28 shrink-0 rounded-lg border-2 px-2 font-bold active:translate-y-px ${
+          className={`min-h-11 w-28 shrink-0 rounded-full border-2 px-2 font-bold active:translate-y-px ${
             plato.agotado ? 'border-tinta bg-tinta text-white hover:bg-tinta-suave' : 'border-control bg-papel text-tinta hover:bg-boli-claro'
           }`}
         >

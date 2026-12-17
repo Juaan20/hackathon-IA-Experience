@@ -53,10 +53,10 @@ export default function PuertaClave({ estacion = 'cocina', children }) {
   if (abierta) return children
   const { Icono } = puesto
   return (
-    <div className="tema-personal grid min-h-dvh place-items-center bg-barra px-4 py-12 text-tinta">
+    <div className="tema-personal grid min-h-dvh place-items-center bg-sol px-4 py-12 text-tinta">
       <title>{`${puesto.titulo} - La Comanda`}</title>
-      <main className="w-full max-w-sm rounded-lg bg-papel p-6 shadow-[0_0_0_1px_var(--color-linea),0_16px_40px_-12px_rgb(0_0_0/0.7)]">
-        <span aria-hidden="true" className="grid size-12 place-items-center rounded-lg bg-boli-claro text-boli">
+      <main className="w-full max-w-sm rounded-2xl bg-papel p-7">
+        <span aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-sol text-tinta">
           <Icono className="size-6" />
         </span>
         <h1 className="titular mt-4 text-titulo">{puesto.acceso}</h1>

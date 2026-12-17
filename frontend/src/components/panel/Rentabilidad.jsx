@@ -73,7 +73,7 @@ function Platos({ dia, orden, alVerTodos }) {
               <span className="shrink-0 font-bold tabular-nums">{texto(plato)}</span>
             </div>
             <div className="mt-1 h-3 rounded-r bg-boli-claro">
-              <div className="h-full rounded-r bg-boli" style={{ width: `${(Math.max(0, valor(plato)) / mayor) * 100}%` }} />
+              <div className="barra-crece h-full rounded-full bg-boli" style={{ width: `${(Math.max(0, valor(plato)) / mayor) * 100}%` }} />
             </div>
             <p className="mt-1 text-sm text-tinta-suave tabular-nums">{otras.map((m) => m.texto(plato)).join(', ')}</p>
           </li>

@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { MessageCircleQuestion } from 'lucide-react'
 import { useLocation, useParams } from 'react-router'
 import { crearPedido, fijarRestaurante, fijarSesionMesa, fijarTokenMesa, leerCarta, leerPedido, unirseMesa } from '../api.js'
+import { esFoto } from '../components/ImagenPlato.jsx'
 import AvisoApp from '../components/AvisoApp.jsx'
 import Asistente from '../components/mesa/Asistente.jsx'
 import BarraCategorias from '../components/mesa/BarraCategorias.jsx'
@@ -233,6 +234,8 @@ export default function Mesa() {
   const categorias = carta?.categorias.filter((c) => carta.platos.some((p) => p.categoria_id === c.id)) ?? []
   const menuDia = carta?.menu_dia ?? null
   const hayPedido = pedido.lineas.length > 0 || pedido.menus.length > 0
+  // De fondo en la cabecera, la foto del plato más caro.
+  const fotoCabecera = carta?.platos.filter((p) => esFoto(p.imagen)).toSorted((a, b) => b.precio_centimos - a.precio_centimos)[0]?.imagen
   const verCarta = vista === 'carta'
 
   return (
@@ -242,6 +245,7 @@ export default function Mesa() {
         <Cabecera
           restaurante={carta?.restaurante ?? 'La Comanda'}
           marca={carta?.marca}
+          foto={fotoCabecera}
           mesa={mesa}
           sinIA={sinIA}
           misAlergias={misAlergias}
@@ -254,7 +258,7 @@ export default function Mesa() {
         />
 
         {(misAlergias.length > 0 || (verCarta && categorias.length > 0)) && (
-          <div className="mesa-barra sticky top-0 z-20 border-b-2 border-linea bg-barra">
+          <div className="mesa-barra sticky top-0 z-20 border-b border-linea bg-barra">
             {misAlergias.length > 0 && (
               <CintaAlergias misAlergias={misAlergias} alergenos={alergenos} ocupado={ocupado} alCambiar={abrirAlergias} />
             )}
@@ -351,7 +355,7 @@ export default function Mesa() {
                 <div className="flex justify-end px-3 pb-3 md:px-0">
                   <a
                     href="#asistente"
-                    className="pointer-events-auto inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-boli bg-papel px-4 text-lg font-bold text-boli transition-colors hover:bg-boli-claro"
+                    className="pointer-events-auto inline-flex min-h-12 items-center gap-2 rounded-full bg-boli px-5 text-lg font-bold text-white transition-colors hover:bg-boli-fuerte"
                   >
                     <MessageCircleQuestion className="size-6 shrink-0" aria-hidden="true" />
                     {t.preguntar}

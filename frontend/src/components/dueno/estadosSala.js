@@ -1,14 +1,14 @@
 import { BellRing, CircleDashed, DoorOpen, HandPlatter, Hourglass, Receipt, Utensils } from 'lucide-react'
 
 // F31: estados de una mesa. El color va siempre con icono y texto (y la libre, además, con borde discontinuo).
-// Etapa 9: se pinta con los tokens del tema oscuro del personal (TPV).
+// Para servir va en amarillo: es lo que hay que llevar a la mesa.
 export const ESTADOS_MESA = {
   libre: { texto: 'Libre', Icono: CircleDashed, ficha: 'border-2 border-dashed border-control bg-papel', muestra: 'border-2 border-dashed border-control bg-papel' },
   // Etapa 10: libre de pedidos pero con la mesa abierta (clientes sentados que aún no han pedido).
   abierta: { texto: 'Abierta', Icono: DoorOpen, ficha: 'border-2 border-boli bg-papel', muestra: 'border-2 border-boli bg-papel' },
   esperando: { texto: 'Esperando comida', Icono: Hourglass, ficha: 'border-2 border-revisar-borde bg-revisar', muestra: 'border-2 border-revisar-borde bg-revisar' },
-  para_servir: { texto: 'Para servir', Icono: HandPlatter, ficha: 'border-2 border-boli bg-boli text-white', muestra: 'border-2 border-boli bg-boli text-white' },
-  comiendo: { texto: 'Comiendo', Icono: Utensils, ficha: 'border-2 border-boli/50 bg-boli-claro', muestra: 'border-2 border-boli/50 bg-boli-claro' },
+  para_servir: { texto: 'Para servir', Icono: HandPlatter, ficha: 'border-2 border-boli bg-sol', muestra: 'border-2 border-boli bg-sol' },
+  comiendo: { texto: 'Comiendo', Icono: Utensils, ficha: 'border-2 border-boli/30 bg-linea', muestra: 'border-2 border-boli/30 bg-linea' },
 }
 export const TEXTO_LLAMADA = { camarero: 'Llama al camarero', cuenta: 'Pide la cuenta' }
 export const ICONO_LLAMADA = { camarero: BellRing, cuenta: Receipt }

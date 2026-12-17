@@ -37,8 +37,8 @@ function Cocinero({ pose }) {
     <svg viewBox="0 0 120 120" className="size-full" focusable="false" aria-hidden="true">
       <defs>
         <linearGradient id={`${id}-fondo`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#eef3ff" />
-          <stop offset="1" stopColor="#c9d8ff" />
+          <stop offset="0" stopColor="#fff3b8" />
+          <stop offset="1" stopColor="#ffe664" />
         </linearGradient>
         <radialGradient id={`${id}-piel`} cx="0.35" cy="0.3" r="0.85">
           <stop offset="0" stopColor="#fad7b8" />
@@ -46,15 +46,15 @@ function Cocinero({ pose }) {
         </radialGradient>
         <linearGradient id={`${id}-chaqueta`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#dce4f2" />
+          <stop offset="1" stopColor="#efe4d8" />
         </linearGradient>
         <linearGradient id={`${id}-delantal`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3156de" />
-          <stop offset="1" stopColor="#17309a" />
+          <stop offset="0" stopColor="#75483f" />
+          <stop offset="1" stopColor="#462c29" />
         </linearGradient>
         <radialGradient id={`${id}-gorro`} cx="0.4" cy="0.3" r="0.8">
           <stop offset="0" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#d5ddeb" />
+          <stop offset="1" stopColor="#efe4d8" />
         </radialGradient>
       </defs>
 
@@ -62,10 +62,10 @@ function Cocinero({ pose }) {
 
       <g className="avatar-cuerpo">
         {/* chaqueta y delantal */}
-        <path d="M18 124 C18 101 34 87 60 87 C86 87 102 101 102 124 Z" fill={`url(#${id}-chaqueta)`} stroke="#b9c3d0" strokeWidth="1.5" />
+        <path d="M18 124 C18 101 34 87 60 87 C86 87 102 101 102 124 Z" fill={`url(#${id}-chaqueta)`} stroke="#d9c8b8" strokeWidth="1.5" />
         <path d="M41 124 C41 108 45 99 51 96 L69 96 C75 99 79 108 79 124 Z" fill={`url(#${id}-delantal)`} />
-        <path d="M51 96 C52 91 55 88 60 88 C65 88 68 91 69 96" fill="none" stroke="#17309a" strokeWidth="2.6" strokeLinecap="round" />
-        <path d="M60 104 L60 124" stroke="#17309a" strokeOpacity="0.35" strokeWidth="1.5" />
+        <path d="M51 96 C52 91 55 88 60 88 C65 88 68 91 69 96" fill="none" stroke="#462c29" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M60 104 L60 124" stroke="#462c29" strokeOpacity="0.35" strokeWidth="1.5" />
 
         {/* cuello */}
         <rect x="53" y="78" width="14" height="12" rx="6" fill="#e3a97d" />
@@ -82,7 +82,7 @@ function Cocinero({ pose }) {
           <circle cx="60" cy="23" r="13" fill={`url(#${id}-gorro)`} />
           <circle cx="46" cy="27" r="10" fill={`url(#${id}-gorro)`} />
           <circle cx="74" cy="27" r="10" fill={`url(#${id}-gorro)`} />
-          <rect x="42" y="31" width="36" height="9" rx="4" fill="#ffffff" stroke="#c3cee0" strokeWidth="1.5" />
+          <rect x="42" y="31" width="36" height="9" rx="4" fill="#ffffff" stroke="#d9c8b8" strokeWidth="1.5" />
           <path d="M48 34 H72" stroke="#e4eaf5" strokeWidth="2" strokeLinecap="round" />
 
           {/* cejas */}
@@ -142,7 +142,7 @@ function Cocinero({ pose }) {
         {pensando ? (
           <>
             <path d="M34 112 C28 100 32 88 44 81" fill="none" stroke="#ffffff" strokeWidth="10" strokeLinecap="round" />
-            <path d="M34 112 C28 100 32 88 44 81" fill="none" stroke="#c3cee0" strokeWidth="1.2" strokeLinecap="round" />
+            <path d="M34 112 C28 100 32 88 44 81" fill="none" stroke="#d9c8b8" strokeWidth="1.2" strokeLinecap="round" />
             <circle cx="47" cy="79" r="5.2" fill={`url(#${id}-piel)`} />
             <g className="avatar-puntos">
               <circle cx="88" cy="31" r="2.6" fill="#ffffff" stroke="#1f3fbf" strokeWidth="1.2" />
@@ -153,7 +153,7 @@ function Cocinero({ pose }) {
         ) : responde ? (
           <>
             <path d="M84 104 C96 100 102 94 106 85" fill="none" stroke="#ffffff" strokeWidth="10" strokeLinecap="round" />
-            <path d="M84 104 C96 100 102 94 106 85" fill="none" stroke="#c3cee0" strokeWidth="1.2" strokeLinecap="round" />
+            <path d="M84 104 C96 100 102 94 106 85" fill="none" stroke="#d9c8b8" strokeWidth="1.2" strokeLinecap="round" />
             <circle cx="106" cy="83" r="5.2" fill={`url(#${id}-piel)`} />
             <path d="M105 84 L110 71" stroke="#a9713f" strokeWidth="3" strokeLinecap="round" />
             <ellipse cx="111" cy="68" rx="4" ry="5.2" transform="rotate(22 111 68)" fill="#c58b55" stroke="#a9713f" strokeWidth="1.2" />
@@ -166,7 +166,7 @@ function Cocinero({ pose }) {
         ) : (
           <>
             <path d="M88 105 C95 103 99 99 101 93" fill="none" stroke="#ffffff" strokeWidth="10" strokeLinecap="round" />
-            <path d="M88 105 C95 103 99 99 101 93" fill="none" stroke="#c3cee0" strokeWidth="1.2" strokeLinecap="round" />
+            <path d="M88 105 C95 103 99 99 101 93" fill="none" stroke="#d9c8b8" strokeWidth="1.2" strokeLinecap="round" />
             <circle cx="101" cy="91" r="5.2" fill={`url(#${id}-piel)`} />
             <path d="M101 92 L102 72" stroke="#a9713f" strokeWidth="3" strokeLinecap="round" />
             <ellipse cx="102" cy="68" rx="4" ry="5.5" fill="#c58b55" stroke="#a9713f" strokeWidth="1.2" />

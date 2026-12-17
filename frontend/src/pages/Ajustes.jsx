@@ -27,7 +27,7 @@ export default function Ajustes() {
         <MenuDueno cuenta={cuenta}>
           <main className="mx-auto max-w-4xl space-y-4 px-3 py-4 sm:px-4">
             <title>{`Ajustes - ${cuenta.restaurante.nombre}`}</title>
-            <h1 className="titular text-titulo">Ajustes</h1>
+            <h1 className="titular text-4xl">Ajustes</h1>
             <Datos cuenta={cuenta} recargar={recargar} />
             <Zonas cuenta={cuenta} recargar={recargar} />
             <AperturaMesas cuenta={cuenta} recargar={recargar} />

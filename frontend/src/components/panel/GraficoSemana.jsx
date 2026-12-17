@@ -52,7 +52,7 @@ export default function GraficoSemana({ dias }) {
                 className="outline-none"
               >
                 <rect x={xc - banda / 2} y={ARRIBA} width={banda} height={plotAlto} fill="transparent" />
-                <path d={columna(xc, m.media)} fill={esMejor ? SERIES[0] : 'var(--color-control)'} opacity={elegido === null || elegido === i ? 1 : 0.6} />
+                <path className="columna-crece" style={{ '--retraso': `${i * 60}ms` }} d={columna(xc, m.media)} fill={esMejor ? SERIES[0] : 'var(--color-control)'} opacity={elegido === null || elegido === i ? 1 : 0.6} />
                 {esMejor && <text x={xc} y={y(m.media) - 6} textAnchor="middle" className="fill-tinta text-xs font-bold">{eurosCortos(m.media)}</text>}
                 <text x={xc} y={ALTO - 8} textAnchor="middle" className={`text-xs ${esMejor ? 'fill-tinta font-bold' : 'fill-tinta-suave'}`}>{NOMBRE_CORTO[m.n]}</text>
               </g>

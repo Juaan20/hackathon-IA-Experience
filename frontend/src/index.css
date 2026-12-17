@@ -1,49 +1,57 @@
 @import "tailwindcss";
 
 @theme {
-  --color-boli: #1f3fbf;
-  --color-boli-fuerte: #17309a;
-  --color-boli-claro: #dde5ff;
-  --color-barra: #e4e9ee;
+  /* Estilo Trattoria (docs/diseno.md, sección 0): crema, marrón y amarillo. El rojo es solo para las alergias.
+     «boli» es ahora el marrón de la marca (enlaces, bordes y elementos activos); «sol», los botones que hay que pulsar. */
+  --color-sol: #ffe664;
+  --color-sol-fuerte: #ffd93b;
+  --color-boligrafo: #1f3fbf; /* lo que escribe el cliente a mano */
+  --color-boli: #462c29;
+  --color-boli-fuerte: #2e1b19;
+  --color-boli-claro: #fff3b8;
+  --color-barra: #fffbf4;
   --color-papel: #ffffff;
-  --color-linea: #b9c3d0;
-  --color-control: #6b7a93;
-  --color-tinta: #16213d;
-  --color-tinta-suave: #4d5a78;
+  --color-linea: #e6d9cb;
+  --color-control: #8f766d;
+  --color-tinta: #462c29;
+  --color-tinta-suave: #75584f;
   --color-exito: #0f6b50;
-  --color-revisar: #ffe08a;
-  --color-revisar-borde: #8a5a00;
+  --color-revisar: #ffd9a8;
+  --color-revisar-borde: #8a4b00;
   --color-alergia: #d01b22;
   --color-alergia-claro: #fdebeb;
-  /* Etapa 9: cocina y barra con la paleta oscura de Bloop (zinc azul-negro y foco violeta). */
-  --color-cocina: #090b13;
-  --color-cocina-ficha: #171b2c;
-  --color-cocina-borde: #5a6179;
-  --color-cocina-texto: #e9ebf2;
-  --color-cocina-suave: #9aa1b6;
-  --color-foco-cocina: #a99fff;
+  /* Cocina y barra: carbón, para leerse de lejos. */
+  --color-cocina: #1c1c1c;
+  --color-cocina-ficha: #2b2523;
+  --color-cocina-borde: #85736a;
+  --color-cocina-texto: #fffbf4;
+  --color-cocina-suave: #cbbdb1;
+  --color-foco-cocina: #ffe664;
 
-  /* Etapa 9 (TPV): cobro en efectivo (verde) y con tarjeta (azul), como en Bloop. Texto oscuro encima (AA). */
-  --color-efectivo: #34d399;
-  --color-efectivo-fuerte: #10b981;
-  --color-tarjeta: #5cb6ff;
-  --color-tarjeta-fuerte: #359af2;
-  --color-boli-fondo: #1f3fbf;
+  /* Cobro: efectivo en amarillo (texto marrón) y tarjeta en marrón (texto crema). */
+  --color-efectivo: #ffe664;
+  --color-efectivo-fuerte: #ffd93b;
+  --color-tarjeta: #462c29;
+  --color-tarjeta-fuerte: #2e1b19;
 
   /* Gráficas del panel: orden fijo, validado para daltonismo (dataviz). Las claras llevan etiqueta o tabla al lado. */
-  --color-serie-1: #1f3fbf;
-  --color-serie-2: #f47230;
-  --color-serie-3: #00b894;
-  --color-serie-4: #f2a600;
-  --color-rejilla: #e4e9ee;
+  --color-serie-1: #8f4a24;
+  --color-serie-2: #d99a00;
+  --color-serie-3: #0f9488;
+  --color-serie-4: #7461c8;
+  --color-rejilla: #efe4d8;
 
   --font-sans: "Archivo", "Arial", sans-serif;
   --font-boli: "Gochi Hand", "Segoe Print", cursive;
 
   --text-nota: 1.5rem;
   --text-nota--line-height: 1.3;
-  --text-titulo: 1.75rem;
+  --text-titulo: 1.5rem;
   --text-titulo--line-height: 1.1;
+
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
 
   --ease-papel: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -64,10 +72,12 @@
 }
 
 @utility titular {
-  font-stretch: 75%;
-  font-weight: 750;
+  font-stretch: 122%;
+  font-weight: 350;
   letter-spacing: -0.01em;
+  text-transform: uppercase;
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 /* Círculo rojo a boli alrededor de la alergia. El <svg> va dentro, con pathLength="1" */
@@ -100,10 +110,10 @@
 /* Comanda que entra en cocina */
 @utility entra {
   @media (prefers-reduced-motion: no-preference) {
-    animation: entrar 320ms var(--ease-papel) backwards;
+    animation: entrar 620ms cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
   }
 }
-@keyframes entrar { from { translate: 0 -24px; opacity: 0; } }
+@keyframes entrar { from { translate: 0 -72px; rotate: -3deg; opacity: 0; } }
 
 /* Hojas: que el gesto de desplazar no mueva la página de detrás */
 dialog:modal { overscroll-behavior: contain; }
@@ -119,332 +129,117 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 /* Carta del cliente (F30): sobre la banda del color del restaurante, el foco va en blanco. */
 @layer base {
   .marca :focus-visible { outline-color: #fff; }
+  .fondo-oscuro :focus-visible { outline-color: var(--color-sol); }
 }
 
-/* ---------------------------------------------------------------------------------------------
-   Etapa 9: tema oscuro de Bloop para el personal (jefe, TPV y puertas de cocina y barra).
-   Redefine los mismos tokens con la paleta de Bloop: todo lo que está dentro de .tema-personal se ve
-   oscuro sin tocar cada componente. La carta del cliente no lo usa.
-   «boli» se parte en dos: el texto, los bordes y el foco van en violeta claro (AA sobre el fondo) y los
-   fondos de botón en violeta intenso (AA con texto blanco): por eso .bg-boli se cambia aquí abajo.
-   --------------------------------------------------------------------------------------------- */
-.tema-personal {
-  color-scheme: dark;
-  --color-boli: #a99fff;
-  --color-boli-fondo: #6753e8;
-  --color-boli-fuerte: #5642c7;
-  --color-boli-claro: #231f45;
-  --color-barra: #090b13;
-  --color-papel: #131624;
-  --color-linea: #2a2f45;
-  --color-control: #6b7289;
-  --color-tinta: #e9ebf2;
-  --color-tinta-suave: #9aa1b6;
-  --color-exito: #4ade80;
-  --color-revisar: #3a2c06;
-  --color-revisar-borde: #e0a82e;
-  --color-alergia: #ff6b70;
-  --color-alergia-claro: #3d1016;
-  --color-rejilla: #262b40;
-  --color-serie-1: #a99fff;
-  --color-serie-2: #ff8a4c;
-  --color-serie-3: #2dd4bf;
-  --color-serie-4: #f2c14b;
-  --radius-lg: 0.875rem;
-}
-body:has(.tema-personal) { background-color: #090b13; color-scheme: dark; }
-.tema-personal ::selection { background-color: rgb(124 108 248 / 0.4); color: #fff; }
+/* ---------- Portada (/) y acceso (/entrar, /registro) ---------- */
+/* Titular que sube línea a línea desde detrás de un borde */
+.linea-sube { display: block; overflow: hidden; padding-block: 0.1em 0.04em; margin-top: -0.1em; }
+.linea-sube > span { display: block; }
 
-/* Botón principal y elementos activos: violeta de Bloop con texto blanco (5,3:1). */
-.tema-personal .bg-boli { background-color: var(--color-boli-fondo); }
-.tema-personal .bg-boli:hover:not(:disabled) { background-color: var(--color-boli-fuerte); }
-.tema-personal .bg-boli:disabled { background-color: var(--color-linea); }
-/* Lo que era un recuadro en tinta (avisos de la app, llamadas) pasa a una superficie elevada. */
-.tema-personal .bg-tinta { background-color: #2b3150; }
-/* La alergia sigue siendo un rojo intenso como fondo; el texto rojo es más claro para leerse sobre negro. */
-.tema-personal .bg-alergia { background-color: #d01b22; }
-/* Tarjetas con borde sutil y sombra, como las de Bloop. */
-.tema-personal :is(section, form, div, article, li, aside).bg-papel {
-  box-shadow: 0 0 0 1px var(--color-linea), 0 1px 2px 0 rgb(0 0 0 / 0.4);
+/* Letras gigantes de la portada: estrechas y muy gruesas, limitadas también por el alto de la pantalla */
+.letras-cartel, .letras-numero {
+  font-family: 'Bricolage Grotesque', 'Archivo', sans-serif;
+  font-stretch: 75%;
+  font-weight: 800;
+  line-height: 0.78;
+  letter-spacing: -0.045em;
 }
-/* Los dibujos de los platos son a boli oscuro: van sobre una tarjeta clara. */
-.tema-personal .bg-boli-claro\/45 { background-color: #e9ebf2; }
-/* Hojas modales (<dialog>): fondo de Bloop y velo negro detrás. */
-.tema-personal dialog {
-  border: 1px solid var(--color-linea);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -12px rgb(0 0 0 / 0.7);
-}
-.tema-personal dialog::backdrop { background-color: rgb(0 0 0 / 0.7); }
-.tema-personal * { scrollbar-width: thin; scrollbar-color: #30354a transparent; }
-
-/* =============================================================================================
-   Etapa 10: diseño
-   Portada con escena animada, pulido del personal y carta del cliente más apetecible.
-   Toda animación va dentro de (prefers-reduced-motion: no-preference): sin ella, todo se ve quieto.
-   ============================================================================================= */
-
-/* ---------- Portada (/, /entrar y /registro) ---------- */
-.entrada-fondo {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  background:
-    radial-gradient(55rem 38rem at 8% -8%, rgb(103 83 232 / 0.5), transparent 62%),
-    radial-gradient(38rem 30rem at 95% 10%, rgb(52 120 246 / 0.22), transparent 65%),
-    radial-gradient(44rem 30rem at 80% 108%, rgb(208 27 34 / 0.2), transparent 62%),
-    #090b13;
-}
-/* Rejilla fina, como en Bloop, que se desvanece hacia los bordes */
-.entrada-fondo::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 75% 65% at 35% 25%, #000 15%, transparent 75%);
-}
-/* Brillo violeta que respira */
-.entrada-fondo::after {
-  content: '';
-  position: absolute;
-  left: -12rem;
-  top: -16rem;
-  width: 44rem;
-  height: 44rem;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(169 159 255 / 0.26), transparent 65%);
-  filter: blur(24px);
+.letras-cartel { font-size: min(42vw, 30svh); }
+.letras-numero { font-size: clamp(8rem, 17vw, 15rem); }
+.linea-cartel, .linea-cartel > span { display: block; }
+@media (min-width: 768px) {
+  /* 17rem: cabecera, frase, botones y márgenes. Así la portada cabe entera en cualquier alto */
+  .letras-cartel { font-size: clamp(9rem, (100svh - 17rem) / 1.6, 26vw); }
 }
 
-.entrada-marca {
-  background-image: linear-gradient(105deg, #fff 18%, #dcd6ff 52%, #a8bcff 88%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  padding-bottom: 0.08em;
-  font-stretch: 72%;
-  letter-spacing: -0.02em;
-}
-@media (forced-colors: active) {
-  .entrada-marca { background: none; color: CanvasText; }
-}
+/* Fotos a pantalla completa que se relevan. Sin movimiento se ve solo la primera. */
+.fotos { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #1c120e; }
+.fotos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.fotos img:first-child { opacity: 1; }
+.fotos::after { content: ''; position: absolute; inset: 0; background: rgb(28 14 8 / 0.56); }
 
-.entrada-tarjeta {
-  background: linear-gradient(180deg, rgb(25 28 48 / 0.86), rgb(14 16 28 / 0.92));
-  backdrop-filter: blur(18px);
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.08),
-    0 30px 80px -30px rgb(0 0 0 / 0.85),
-    0 0 70px -24px rgb(103 83 232 / 0.55);
-}
-/* Filo de luz arriba de la tarjeta */
-.entrada-tarjeta::before {
-  content: '';
-  position: absolute;
-  inset-inline: 14%;
-  top: -1px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(190 182 255 / 0.95), transparent);
-}
+/* Plato visto desde arriba: se recorta el borde de la foto para que solo quede el plato */
+.plato-redondo { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 50%; }
+.plato-redondo img { position: absolute; top: -15%; left: -38.4%; width: 169.6%; max-width: none; height: auto; }
 
-.entrada-boton {
-  background-image: linear-gradient(135deg, #6f5cf0, #4f46e5 55%, #3d63d9);
-  box-shadow: 0 12px 30px -12px rgb(103 83 232 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.22);
-}
-.entrada-boton:hover:not(:disabled) {
-  filter: brightness(1.1);
-  box-shadow: 0 16px 40px -12px rgb(124 108 248 / 1), inset 0 1px 0 rgb(255 255 255 / 0.3);
-}
-.entrada-boton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
-  translate: -120% 0;
-  pointer-events: none;
-}
+/* Cintas de texto que cruzan por detrás del plato */
+.cinta { position: absolute; left: -5%; width: 110%; overflow: hidden; white-space: nowrap; }
+.cinta > span { display: inline-block; }
+.cinta-hueca { color: transparent; -webkit-text-stroke: 1.2px var(--color-boli); }
 
-/* Escena: el móvil del cliente, la chispa de la IA y la comanda roja */
-.entrada-halo {
-  position: absolute;
-  inset: 12% 6%;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(103 83 232 / 0.45), rgb(208 27 34 / 0.12) 55%, transparent 72%);
-  filter: blur(30px);
-}
-/* Dentro del móvil vuelve la carta clara del cliente (los colores de docs/diseno.md) */
-.tema-personal .entrada-movil {
-  color-scheme: light;
-  --color-boli: #1f3fbf;
-  --color-boli-claro: #dde5ff;
-  --color-barra: #e4e9ee;
-  --color-papel: #ffffff;
-  --color-linea: #b9c3d0;
-  --color-tinta: #16213d;
-  --color-tinta-suave: #4d5a78;
-  --color-alergia: #d01b22;
-  --color-alergia-claro: #fdebeb;
-  color: var(--color-tinta);
-  padding: 0.45rem;
-  border-radius: 2.1rem;
-  background: linear-gradient(145deg, #343a58, #12142a 60%);
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.14),
-    0 0 0 7px rgb(255 255 255 / 0.03),
-    0 50px 90px -24px rgb(0 0 0 / 0.9);
-  rotate: -5deg;
-}
-.tema-personal .entrada-movil .bg-boli { background-color: #1f3fbf; }
-.tema-personal .entrada-movil .bg-alergia { background-color: #d01b22; }
-.entrada-chispa { rotate: -2deg; }
-.entrada-ticket {
-  rotate: 6deg;
-  filter: drop-shadow(0 26px 30px rgb(0 0 0 / 0.6)) drop-shadow(0 0 26px rgb(208 27 34 / 0.4));
-}
-/* Borde inferior en picos, como la hoja del bloc */
-.entrada-ticket-papel {
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
-}
+/* Tique de papel con el borde cortado en picos */
+.tique { mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .entrada-fondo::after { animation: entrada-respira 10s ease-in-out infinite alternate; }
-
-  .entrada-aparece { animation: entrada-sube 0.85s var(--ease-papel) var(--retraso, 0ms) backwards; }
-  .entrada-movil { animation: entrada-movil 1.05s cubic-bezier(0.2, 0.9, 0.25, 1) var(--retraso, 0ms) backwards; }
-  .entrada-pieza { animation: entrada-sube 0.6s var(--ease-papel) var(--retraso, 0ms) backwards; }
-  /* La nota se escribe de izquierda a derecha y luego el boli rodea «nada del mar» */
-  .entrada-nota { animation: entrada-escribe 1s steps(22, end) 850ms backwards; }
-  .entrada-nota .rodeado > svg path { animation-delay: 1.9s; animation-duration: 650ms; }
-  .entrada-alerta, .entrada-chispa { animation: entrada-salta 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) var(--retraso, 0ms) backwards; }
-  .entrada-ticket {
-    animation:
-      entrada-ticket 0.9s cubic-bezier(0.2, 1.25, 0.4, 1) var(--retraso, 0ms) backwards,
-      entrada-flotar 6s ease-in-out calc(var(--retraso, 0ms) + 900ms) infinite alternate;
-  }
-  .entrada-flota {
-    animation:
-      entrada-sube 0.6s var(--ease-papel) var(--retraso, 0ms) backwards,
-      entrada-flotar 5.5s ease-in-out var(--retraso, 0ms) infinite alternate;
-  }
-  .entrada-flota:nth-of-type(even) { animation-duration: 0.6s, 7s; }
-
-  .entrada-boton::after { transition: translate 0.75s var(--ease-papel); }
-  .entrada-boton:hover:not(:disabled)::after { translate: 120% 0; }
+  .linea-sube > span { animation: sube-linea 1s var(--ease-papel) var(--retraso, 0ms) backwards; }
+  .linea-cartel > span { animation: cartel-sube 0.9s var(--ease-papel) var(--retraso, 0ms) backwards; }
+  .punto-mapa { transform-box: fill-box; transform-origin: center; animation: punto-late 3.6s ease-in-out var(--retraso, 0ms) infinite; }
+  .aparece { animation: aparece 0.8s var(--ease-papel) var(--retraso, 0ms) backwards; }
+  .fotos img { animation: relevo 18s -1.1s infinite; }
+  .fotos img:nth-child(2) { animation-delay: 4.9s; }
+  .fotos img:nth-child(3) { animation-delay: 10.9s; }
+  .plato-gira { animation: gira 48s linear infinite; }
+  .plato-bota { animation: plato-bota 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) var(--retraso, 0ms) backwards; }
+  .cinta > span { animation: corre 40s linear infinite; }
+  .cinta:nth-child(even) > span { animation-direction: reverse; }
+  .tique-cae { animation: tique-cae 0.8s cubic-bezier(0.2, 1.3, 0.4, 1) var(--retraso, 0ms) backwards; }
+  .nota-escrita { animation: escribe 1.4s steps(26, end) 1.4s backwards; }
+  .nota-escrita .rodeado > svg path { animation-delay: 2.7s; animation-duration: 650ms; }
 }
-@keyframes entrada-respira { to { translate: 14rem 7rem; scale: 1.15; } }
-@keyframes entrada-sube { from { opacity: 0; translate: 0 18px; filter: blur(6px); } }
-@keyframes entrada-movil { from { opacity: 0; translate: 0 70px; rotate: -14deg; scale: 0.92; } }
-@keyframes entrada-escribe {
+@keyframes sube-linea { from { translate: 0 110%; } }
+@keyframes cartel-sube { from { translate: 0 35%; opacity: 0; } }
+@keyframes punto-late { 50% { scale: 1.45; } }
+@keyframes aparece { from { opacity: 0; translate: 0 22px; } }
+@keyframes relevo { 0% { opacity: 0; scale: 1.02; } 6%, 33% { opacity: 1; } 40%, 100% { opacity: 0; scale: 1.14; } }
+@keyframes gira { to { rotate: 360deg; } }
+@keyframes plato-bota { from { scale: 0.4; rotate: -70deg; opacity: 0; } }
+@keyframes corre { to { translate: -50% 0; } }
+@keyframes tique-cae { from { translate: 0 -70px; rotate: 8deg; opacity: 0; } }
+@keyframes escribe {
   from { clip-path: inset(-1em 100% -1em -1em); }
   to { clip-path: inset(-1em -1em -1em -1em); }
 }
-@keyframes entrada-salta { from { opacity: 0; scale: 0.6; } }
-@keyframes entrada-ticket { from { opacity: 0; translate: 50px -90px; rotate: 22deg; } }
-@keyframes entrada-flotar { to { translate: 0 -10px; } }
 
 /* ---------- Personal (panel, carta del jefe, Ajustes, TPV, puertas) ---------- */
-/* Tarjetas con un brillo muy suave arriba y el borde que se enciende al pasar */
-.tema-personal :is(section, article, aside).bg-papel {
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.028), transparent 45%);
-  transition: box-shadow 0.25s ease, background-color 0.25s ease;
-}
-.tema-personal :is(section, article).bg-papel:hover {
-  box-shadow: 0 0 0 1px rgb(169 159 255 / 0.32), 0 14px 34px -18px rgb(103 83 232 / 0.55);
-}
-
-/* Cifras del panel: la de ventas con degradado violeta y todas con más presencia */
-.tema-personal .cifra {
-  position: relative;
-  overflow: hidden;
-  border-width: 1px;
-  border-color: var(--color-linea);
-  background-image: linear-gradient(160deg, rgb(255 255 255 / 0.035), transparent 55%);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
-}
-.tema-personal .cifra:hover {
-  border-color: rgb(169 159 255 / 0.45);
-  box-shadow: 0 16px 36px -20px rgb(103 83 232 / 0.6);
-}
-.tema-personal .cifra dd.titular { color: #fff; letter-spacing: -0.02em; }
-.tema-personal .cifra-principal {
-  border-color: rgb(169 159 255 / 0.35);
-  background-image:
-    radial-gradient(22rem 12rem at 100% 0%, rgb(124 108 248 / 0.42), transparent 70%),
-    linear-gradient(150deg, rgb(103 83 232 / 0.3), rgb(31 127 214 / 0.1));
-  box-shadow: 0 18px 40px -24px rgb(103 83 232 / 0.8);
-}
-
-/* Pestañas: la activa con un brillo violeta */
-.tema-personal [role='tab'] { transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
-.tema-personal [role='tab'][aria-selected='true'].bg-boli { box-shadow: 0 6px 18px -6px rgb(103 83 232 / 0.9); }
-
-/* Botón principal violeta con un leve degradado */
-.tema-personal .bg-boli:not(:disabled) {
-  background-image: linear-gradient(135deg, rgb(255 255 255 / 0.1), transparent 60%);
-}
-
-/* Puertas de cocina y TPV: halo violeta detrás de la tarjeta de acceso */
-.tema-personal.grid.place-items-center {
-  background-image: radial-gradient(40rem 28rem at 50% 0%, rgb(103 83 232 / 0.28), transparent 70%);
-}
-
-/* Cocina: la comanda con aviso brilla en rojo para que se vea desde lejos */
-.cocina article.bg-alergia {
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 16px 44px -14px rgb(208 27 34 / 0.75);
-}
+/* Mismos colores que la carta; las tarjetas blancas se separan del crema con un filo. */
+.tema-personal :is(section, form, div, article, li, aside).bg-papel { box-shadow: 0 0 0 1px var(--color-linea); }
+.tema-personal * { scrollbar-width: thin; scrollbar-color: var(--color-control) transparent; }
+.tema-personal .cifra { border-width: 1px; border-color: var(--color-linea); background-color: var(--color-papel); }
+.tema-personal .cifra-principal { border-color: var(--color-sol); background-color: var(--color-sol); }
+.tema-personal .cifra-principal .text-tinta-suave { color: var(--color-tinta); }
 
 @media (prefers-reduced-motion: no-preference) {
   /* Aparición escalonada de los bloques de cada pantalla (también al cambiar de pestaña) */
-  .tema-personal main:not(.entrada) > *,
-  .tema-personal .cifra {
-    animation: personal-sube 0.5s var(--ease-papel) backwards;
-  }
-  .tema-personal main:not(.entrada) > :nth-child(2) { animation-delay: 50ms; }
-  .tema-personal main:not(.entrada) > :nth-child(3) { animation-delay: 100ms; }
-  .tema-personal main:not(.entrada) > :nth-child(4) { animation-delay: 150ms; }
-  .tema-personal main:not(.entrada) > :nth-child(5) { animation-delay: 200ms; }
-  .tema-personal main:not(.entrada) > :nth-child(n + 6) { animation-delay: 250ms; }
+  .tema-personal main > *,
+  .tema-personal .cifra { animation: personal-sube 0.5s var(--ease-papel) backwards; }
+  .tema-personal main > :nth-child(2) { animation-delay: 50ms; }
+  .tema-personal main > :nth-child(3) { animation-delay: 100ms; }
+  .tema-personal main > :nth-child(4) { animation-delay: 150ms; }
+  .tema-personal main > :nth-child(5) { animation-delay: 200ms; }
+  .tema-personal main > :nth-child(n + 6) { animation-delay: 250ms; }
   .tema-personal .cifra:nth-child(1) { animation-delay: 120ms; }
   .tema-personal .cifra:nth-child(2) { animation-delay: 190ms; }
   .tema-personal .cifra:nth-child(3) { animation-delay: 260ms; }
   .tema-personal .cifra:nth-child(4) { animation-delay: 330ms; }
   .tema-personal [role='tabpanel'] { animation: personal-sube 0.35s var(--ease-papel) backwards; }
+  /* Barras de las gráficas: crecen desde su base */
+  .barra-crece { transform-origin: left; animation: barra-crece 0.9s var(--ease-papel) var(--retraso, 0ms) backwards; }
+  .columna-crece { transform-box: fill-box; transform-origin: bottom; animation: columna-crece 0.9s var(--ease-papel) var(--retraso, 0ms) backwards; }
 }
 @keyframes personal-sube { from { opacity: 0; translate: 0 10px; } }
+@keyframes barra-crece { from { scale: 0 1; } }
+@keyframes columna-crece { from { scale: 1 0; } }
 
 /* ---------- Carta del cliente ---------- */
-/* Banda de marca con profundidad: luz arriba a la derecha y sombra abajo, sobre el color del restaurante */
-.marca-cabecera {
-  box-shadow: 0 14px 30px -18px rgb(22 33 61 / 0.7);
-}
-.marca-cabecera::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(18rem 12rem at 100% 0%, rgb(255 255 255 / 0.1), transparent 70%),
-    radial-gradient(14rem 14rem at -10% 110%, rgb(0 0 0 / 0.22), transparent 70%),
-    linear-gradient(180deg, transparent 40%, rgb(0 0 0 / 0.16));
-}
-/* Anillos decorativos, como el borde de un plato */
-.marca-cabecera::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  right: -4.5rem;
-  top: -5rem;
-  width: 15rem;
-  height: 15rem;
-  border-radius: 50%;
-  border: 2px solid rgb(255 255 255 / 0.1);
-  box-shadow: 0 0 0 18px rgb(255 255 255 / 0.035), 0 0 0 40px rgb(255 255 255 / 0.025);
-}
+/* Cabecera: foto de un plato del local teñida con su color de marca (que sigue mandando y da el contraste AA) */
+.marca-foto { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.marca-foto img { width: 100%; height: 100%; object-fit: cover; }
+.marca-foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(28 14 8 / 0.5), rgb(28 14 8 / 0.66)), color-mix(in srgb, var(--marca) 38%, transparent); }
 
-.pedido-boton { border-radius: 1rem; }
+/* Plato destacado: foto redonda con un disco amarillo asomando por detrás */
+.disco { position: relative; }
+.disco::before { content: ''; position: absolute; inset: -0.6rem -1.4rem 0.9rem 1.4rem; border-radius: 50%; background: var(--color-sol); }
 
 /* Carta en escritorio: barra lateral con la marca y las categorías; la carta a la derecha.
    En móvil (< 768px) se queda la columna única de siempre. */
@@ -464,7 +259,7 @@ body:has(.tema-personal) { background-color: #090b13; color-scheme: dark; }
     border-radius: 1.25rem;
   }
   .mesa-pagina > header .titular {
-    font-size: 1.75rem;
+    font-size: 1.5rem;
     line-height: 1.05;
   }
   .mesa-barra {
@@ -487,7 +282,6 @@ body:has(.tema-personal) { background-color: #090b13; color-scheme: dark; }
   .mesa-barra nav a {
     width: 100%;
     min-height: 2.75rem;
-    border-radius: 0.75rem;
   }
   .mesa-main {
     grid-column: 2;
@@ -524,6 +318,7 @@ body:has(.tema-personal) { background-color: #090b13; color-scheme: dark; }
 @keyframes avatar-brillo { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 
 @media (prefers-reduced-motion: no-preference) {
+  .marca-foto img { animation: foto-acerca 5s var(--ease-papel) backwards; }
   .marca-inicial { animation: carta-salta 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 0.1s backwards; }
   .carta-plato { animation: personal-sube 0.45s var(--ease-papel) backwards; }
   li:nth-child(2) > .carta-plato { animation-delay: 40ms; }
@@ -531,7 +326,9 @@ body:has(.tema-personal) { background-color: #090b13; color-scheme: dark; }
   li:nth-child(4) > .carta-plato { animation-delay: 120ms; }
   li:nth-child(n + 5) > .carta-plato { animation-delay: 160ms; }
   .pedido-flotante { animation: carta-pedido 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
-  .pedido-total { display: inline-block; animation: carta-salta 0.4s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .pedido-total { display: inline-block; animation: carta-late 0.5s var(--ease-papel); }
 }
+@keyframes foto-acerca { from { scale: 1.18; } }
+@keyframes carta-late { 35% { scale: 1.28; } }
 @keyframes carta-salta { from { scale: 0.7; opacity: 0.4; } }
 @keyframes carta-pedido { from { translate: 0 40px; opacity: 0; } }

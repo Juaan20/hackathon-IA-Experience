@@ -5,8 +5,8 @@ import AvisoApp from '../AvisoApp.jsx'
 import { minutosDesde } from '../cocina/tiempo.js'
 import { ESTADOS_MESA, estadoDe, ICONO_LLAMADA, mesasDe, moviles, TEXTO_LLAMADA } from './estadosSala.js'
 
-// Las llamadas van en claro sobre el fondo oscuro: es lo que más tiene que destacar en el TPV.
-const BANDA_LLAMADA = 'bg-[#f5f6fa] text-[#090b13]'
+// Las llamadas van en carbón sobre el fondo claro: es lo que más tiene que destacar en el TPV.
+const BANDA_LLAMADA = 'fondo-oscuro bg-cocina text-cocina-texto'
 
 const resumenEstado = (m) => {
   const { texto } = ESTADOS_MESA[estadoDe(m)] ?? ESTADOS_MESA.libre
@@ -19,7 +19,7 @@ const resumenSesion = (sesion) => `Abierta · ${moviles(sesion.moviles)} · desd
 const ABIERTA_POR = { tpv: 'desde el TPV', qr: 'al escanear el QR', dueno: 'desde la cuenta del jefe' }
 
 const botonAbrir =
-  'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-boli-fondo px-3 font-bold text-white transition hover:bg-boli-fuerte active:translate-y-px disabled:opacity-60'
+  'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-sol px-3 font-bold text-tinta transition hover:bg-sol-fuerte active:translate-y-px disabled:opacity-60'
 
 // Plano de la sala por zonas (F31). Tocar una mesa la elige: su cuenta sale en el ticket del TPV.
 // Etapa 10: debajo de cada mesa libre y sin abrir, «Abrir mesa» (`alAbrir(n)`); `abriendo` es la que se está abriendo.
@@ -83,7 +83,7 @@ function FichaMesa({ mesa: m, ahora, elegida, alElegir }) {
       onClick={alElegir}
       aria-label={nombre}
       aria-pressed={elegida}
-      className={`relative flex min-h-32 w-full flex-col overflow-hidden rounded-lg text-left transition hover:-translate-y-0.5 hover:brightness-110 active:translate-y-px ${
+      className={`relative flex min-h-32 w-full flex-col overflow-hidden rounded-lg text-left transition hover:-translate-y-0.5 hover:brightness-[0.97] active:translate-y-px ${
         tarde ? estado.ficha.replace('border-2', 'border-4') : estado.ficha
       } ${elegida ? 'ring-3 ring-tinta ring-offset-2 ring-offset-papel' : ''}`}
     >
@@ -173,7 +173,7 @@ export function MesasAtencion({ sala, ahora, elegida, alElegir }) {
                 type="button"
                 onClick={() => alElegir(m.mesa)}
                 aria-pressed={elegida === m.mesa}
-                className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-left font-semibold transition hover:brightness-95 ${BANDA_LLAMADA} ${
+                className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-left font-semibold transition hover:bg-black ${BANDA_LLAMADA} ${
                   elegida === m.mesa ? 'ring-3 ring-boli ring-offset-2 ring-offset-papel' : ''
                 }`}
               >
@@ -231,7 +231,7 @@ export function LlamadasMesa({ llamadas, ahora, atender, alAtendida }) {
               disabled={ocupada === l.id}
               onClick={() => marcar(l.id)}
               aria-label={`Marcar como atendida: ${TEXTO_LLAMADA[l.tipo] ?? l.tipo}`}
-              className="min-h-11 rounded-lg bg-[#090b13] px-4 font-bold text-white hover:bg-[#30354a] focus-visible:outline-[#6753e8] disabled:opacity-60"
+              className="min-h-11 rounded-full bg-sol px-5 font-bold text-tinta hover:bg-sol-fuerte disabled:opacity-60"
             >
               Atendida
             </button>
@@ -268,7 +268,7 @@ export function SesionMesa({ mesa: m, ocupado, error, alAbrir, alCerrar }) {
               type="button"
               disabled={ocupado}
               onClick={alCerrar}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-control px-3 font-bold transition hover:border-tinta hover:bg-barra active:translate-y-px disabled:opacity-60"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-control px-3 font-bold transition hover:border-tinta hover:bg-barra active:translate-y-px disabled:opacity-60"
             >
               <DoorClosed aria-hidden="true" className="size-4 shrink-0" />
               {ocupado ? 'Cerrando…' : 'Cerrar mesa'}

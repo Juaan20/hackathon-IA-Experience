@@ -89,7 +89,7 @@ export default function CuentaMesa({ mesa, restaurante, version, leer, cobrar, a
             <div className="flex justify-between text-sm text-tinta-suave"><dt>IVA (10 %)</dt><dd>{euros(datos.iva_centimos)}</dd></div>
             <div className="flex items-baseline justify-between pt-1">
               <dt className="text-tinta-suave">Total</dt>
-              <dd className="titular text-5xl">{euros(datos.total_centimos)}</dd>
+              <dd className="titular text-4xl">{euros(datos.total_centimos)}</dd>
             </div>
           </dl>
 
@@ -112,7 +112,7 @@ export default function CuentaMesa({ mesa, restaurante, version, leer, cobrar, a
                 disabled={ocupado}
                 onClick={() => pagar('efectivo')}
                 aria-label="Cobrar en efectivo"
-                className={`${botonCobro} bg-efectivo text-[#04261a] hover:bg-efectivo-fuerte`}
+                className={`${botonCobro} bg-efectivo text-tinta hover:bg-efectivo-fuerte`}
               >
                 <Banknote aria-hidden="true" className="size-6" />
                 Efectivo
@@ -122,7 +122,7 @@ export default function CuentaMesa({ mesa, restaurante, version, leer, cobrar, a
                 disabled={ocupado}
                 onClick={() => pagar('tarjeta')}
                 aria-label="Cobrar con tarjeta"
-                className={`${botonCobro} bg-tarjeta text-[#04213a] hover:bg-tarjeta-fuerte`}
+                className={`${botonCobro} bg-tarjeta text-white hover:bg-tarjeta-fuerte`}
               >
                 <CreditCard aria-hidden="true" className="size-6" />
                 Tarjeta

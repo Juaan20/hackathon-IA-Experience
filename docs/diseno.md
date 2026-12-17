@@ -3,6 +3,20 @@
 > Elegido por el equipo el 16/12/2026: estilo comanda de papel, móvil claro y cocina oscura, azul boli, y un dibujo sencillo por plato en lugar de fotos.
 > Muestra para abrir en el navegador: [muestra-diseno.html](muestra-diseno.html). Los dibujos están en [platos/](platos/).
 
+## 0. Estilo Trattoria (17/12/2026): manda sobre lo que diga el resto
+
+Toda la app cambia de estilo, inspirado en lafamigliarestaurantes.com. Los valores que valen son los de `frontend/src/index.css`; los de las secciones 2 a 7 quedan como historia donde no coincidan.
+
+- **Color:** fondo crema `#FFFBF4`, texto y elementos activos en marrón `#462C29`, botones que hay que pulsar en amarillo `#FFE664` con texto marrón, cocina y barra del pedido en carbón `#1C1C1C`. El rojo `#D01B22` sigue siendo solo para alergias.
+- **Nombres:** `boli` es ahora el marrón de la marca, `sol` el amarillo y `boligrafo` el azul de la nota que escribe el cliente.
+- **Letra:** Archivo ancha, fina y en mayúsculas en los títulos (`titular`); Archivo normal en el texto; Gochi Hand solo en la nota. En la portada, «A la mesa» va en Bricolage Grotesque estrecha y muy gruesa (`letras-cartel`).
+- **Formas:** botones en píldora, fotos redondas, platos separados por una línea en vez de tarjetas.
+- **Cabecera de la carta:** foto de un plato del local teñida con el color que elige el restaurante. Sin fotos, el color liso.
+- **Personal:** panel, carta, ajustes y TPV pasan a claro. Solo la cocina y la barra siguen oscuras.
+- **Movimiento:** titular línea a línea, fotos que se relevan, plato que gira, cintas, comanda que cae, círculo rojo, cifras que cuentan y barras que crecen. Todo respeta `prefers-reduced-motion`.
+- **Capturas y mapa:** «Cómo funciona» enseña capturas reales (`frontend/public/capturas/`); hay que rehacerlas si cambia el diseño. El mapa de 300 locales lleva la nota «Locales de ejemplo para la demo».
+- **Fotos:** las de la portada están en `frontend/public/fotos/` y sus autores se citan en el pie.
+
 ## 1. Dirección estética
 
 La app parece el bloc de comandas de un camarero. **Lo que dice el restaurante va en letra de imprenta; lo que escribe el cliente va a boli azul.** Todo lo demás es tranquilo, para que lo único que grite sea la alergia, rodeada en rojo.
@@ -275,8 +289,8 @@ MÓVIL (claro)                        COCINA (oscura)
 - "Seguro", "apto" o "sin alérgenos".
 - Letra a boli en precios, botones, alérgenos o avisos.
 - Transmitir un aviso solo con color: siempre icono y texto.
-- Fotos de platos, imágenes de stock y emojis como iconos.
-- Gradientes, sombras difusas, cristal esmerilado y fondo crema.
+- Emojis como iconos. Fotos sin licencia o sin citar a su autor.
+- Gradientes de adorno y cristal esmerilado.
 - Texturas de papel, manchas o grapas: el bloc se entiende con la letra y el borde cortado.
-- Etiquetas en mayúsculas encima de los títulos.
+- Etiquetas pequeñas en mayúsculas encima de los títulos.
 - Ventanas emergentes al entrar.

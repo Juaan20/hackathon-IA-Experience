@@ -57,7 +57,7 @@ function Detalle({ linea, borrador, alergenos, ocupado, alCorregir, alCambiarPla
   return (
     <>
       {linea.nota && (
-        <p className="mt-2 font-boli text-nota whitespace-pre-wrap text-boli wrap-anywhere">
+        <p className="mt-2 font-boli text-nota whitespace-pre-wrap text-boligrafo wrap-anywhere">
           <NotaResaltada nota={linea.nota} detecciones={linea.detecciones} />
         </p>
       )}

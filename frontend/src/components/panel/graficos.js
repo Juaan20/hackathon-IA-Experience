@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 
 export const SERIES = ['var(--color-serie-1)', 'var(--color-serie-2)', 'var(--color-serie-3)', 'var(--color-serie-4)']
-// Texto dentro de un bloque de color: blanco sobre el azul, casi negro sobre los claros.
-export const TEXTO_SOBRE = ['#ffffff', '#16213d', '#16213d', '#16213d']
+// Texto dentro de un bloque de color: blanco sobre los oscuros, marrón muy oscuro sobre los claros.
+export const TEXTO_SOBRE = ['#ffffff', '#2e1b19', '#140b0a', '#ffffff']
 
 const formatoEurosCortos = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
 const formatoCompacto = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', notation: 'compact', maximumFractionDigits: 1 })

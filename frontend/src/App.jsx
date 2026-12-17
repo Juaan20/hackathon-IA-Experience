@@ -6,6 +6,7 @@ import EditorCarta from './pages/EditorCarta.jsx'
 import Entrar from './pages/Entrar.jsx'
 import Mesa from './pages/Mesa.jsx'
 import Panel from './pages/Panel.jsx'
+import Portada from './pages/Portada.jsx'
 import Tpv from './pages/Tpv.jsx'
 
 // Plan 17.4: la barra ya no es un puesto aparte; se lleva desde la pestaña Barra del TPV.
@@ -20,7 +21,7 @@ export default function App() {
     <>
       {USAR_MOCK && <p className="py-1 text-center text-sm text-tinta-suave print:hidden">Datos de prueba</p>}
       <Routes>
-        <Route path="/" element={<Entrar />} />
+        <Route path="/" element={<Portada />} />
         <Route path="/mesa/:n" element={<Mesa />} />
         <Route path="/cocina" element={<Cocina />} />
         <Route path="/barra" element={<Navigate to="/tpv" replace />} />

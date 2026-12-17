@@ -10,7 +10,10 @@ export function leerConfigCorreo() {
   // Resend usa claves que empiezan por «re_»; Brevo, por «xkeysib-». Si no se indica, se deduce de la clave.
   const proveedor = elegido || (apiKey.startsWith('re_') ? 'resend' : 'brevo');
   if (!PROVEEDORES.includes(proveedor)) return null;
-  return { proveedor, apiKey, remitente };
+  // Lista opcional de destinatarios permitidos (separados por comas). Vacía = cualquiera con email válido.
+  const permitidos = (process.env.CORREO_DESTINATARIOS_PERMITIDOS ?? '')
+    .split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+  return { proveedor, apiKey, remitente, permitidos };
 }
 
 export const correoConfigurado = () => leerConfigCorreo() !== null;

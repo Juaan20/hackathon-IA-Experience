@@ -40,6 +40,7 @@ beforeEach(async () => {
   process.env.CORREO_PROVEEDOR = '';
   process.env.CORREO_API_KEY = 're_prueba';
   process.env.CORREO_REMITENTE = 'El Somarda <hola@elsomarda.test>';
+  process.env.CORREO_DESTINATARIOS_PERMITIDOS = '';
   process.env.LIMITE_CORREOS_POR_MINUTO = '100000';
   process.env.LIMITE_CORREOS_POR_DIA = '100000';
 });
@@ -138,6 +139,18 @@ describe('POST /api/dueno/correos/enviar', () => {
     const dos = await enviar(CUERPO);
     expect(dos.status).toBe(502);
     expect(dos.body.codigo).toBe('correo_no_enviado');
+  });
+
+  it('si hay destinatarios permitidos, solo envía a esos', async () => {
+    await conEntorno({ CORREO_DESTINATARIOS_PERMITIDOS: 'Proveedor@Ejemplo.test, otro@ejemplo.test' }, async () => {
+      fetchFalso.mockResolvedValue({ ok: true, json: async () => ({ id: 're_ok' }) });
+      const prohibido = await enviar({ ...CUERPO, destinatario: 'cualquiera@ejemplo.test' });
+      expect(prohibido.status).toBe(403);
+      expect(prohibido.body.codigo).toBe('destinatario_no_permitido');
+      expect(fetchFalso).not.toHaveBeenCalled();
+      expect((await enviar(CUERPO)).status).toBe(200);
+      expect(fetchFalso).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('limita los envíos por minuto e IP', async () => {

@@ -620,7 +620,7 @@ El `codigo` es aleatorio. En la parte pública solo lo recibe el móvil que pide
 | POST `/api/dueno/platos` | Sesión | Plato editado | 201 Plato del dueño | 404 `categoria_no_existe` |
 | PUT `/api/dueno/platos/:id` | Sesión | Plato editado (sustituye todo, ingredientes incluidos) | 200 Plato del dueño | 404 `plato_no_existe`, `categoria_no_existe` |
 | POST `/api/dueno/correos/borrador` | Sesión | `{objetivo, destinatario?}` | 200 Borrador de correo | — |
-| POST `/api/dueno/correos/enviar` | Sesión | `{destinatario, asunto, cuerpo, confirmar: true}` | 200 `{ok: true, id}` (envío real por Brevo o Resend) | 404 `ruta_no_encontrada` sin proveedor configurado; 400 `datos_no_validos`; 429 `demasiados_envios`; 502 `correo_no_enviado` |
+| POST `/api/dueno/correos/enviar` | Sesión | `{destinatario, asunto, cuerpo, confirmar: true}` | 200 `{ok: true, id}` (envío real por Brevo o Resend) | 404 `ruta_no_encontrada` sin proveedor configurado; 400 `datos_no_validos`; 403 `destinatario_no_permitido`; 429 `demasiados_envios`; 502 `correo_no_enviado` |
 | GET `/api/dueno/cuentas` | Sesión | — | 200 `{cuentas: [{mesa, total_centimos, rondas, sin_servir}]}`: solo mesas con cuenta abierta, por número de mesa | — |
 | GET `/api/dueno/mesas/:n/cuenta` | Sesión | — | 200 Cuenta (puede estar vacía) | 404 `mesa_no_existe` |
 | POST `/api/dueno/mesas/:n/cobrar` | Sesión | `{metodo}` (`efectivo` \| `tarjeta`) | 201 Cobro (los datos del ticket) | 400 `datos_no_validos`; 404 `mesa_no_existe`; 409 `cuenta_vacia` |
@@ -633,7 +633,7 @@ El `codigo` es aleatorio. En la parte pública solo lo recibe el móvil que pide
 - Bajar el número de mesas no rompe nada: el QR de una mesa que ya no existe abre la página de "Esta mesa no existe". Las URL de los QR no dependen del nombre ni del número de mesas.
 - La cocina de un restaurante sin clave creada responde siempre `401 clave_incorrecta`.
 - **Borrador de correo:** `objetivo` de 3 a 500 caracteres; `destinatario` opcional, email de hasta 120 caracteres o vacío. Usa la IA si está configurada y el límite de `limite.js` lo permite; si no, o si la IA falla, devuelve una plantilla con `modo: "plantilla"`. El borrador nunca envía el correo.
-- **Envío de correo:** solo existe si el servidor tiene `CORREO_API_KEY` y `CORREO_REMITENTE` (con email); el proveedor es `CORREO_PROVEEDOR` (`brevo` o `resend`; si falta, se deduce de la clave: `re_…` → Resend, resto → Brevo). Exige sesión de dueño y `confirmar: true`; valida destinatario (email), asunto (1-120) y cuerpo (1-3000). Límite de 5 envíos/min por IP (`LIMITE_CORREOS_POR_MINUTO`) y 20/día por restaurante (`LIMITE_CORREOS_POR_DIA`), en memoria. Ante error del proveedor responde 502 genérico sin detalles; no se registra el cuerpo. La IA nunca envía sola: el envío es un clic aparte y confirmado.
+- **Envío de correo:** solo existe si el servidor tiene `CORREO_API_KEY` y `CORREO_REMITENTE` (con email); el proveedor es `CORREO_PROVEEDOR` (`brevo` o `resend`; si falta, se deduce de la clave: `re_…` → Resend, resto → Brevo). Exige sesión de dueño y `confirmar: true`; valida destinatario (email), asunto (1-120) y cuerpo (1-3000). Límite de 5 envíos/min por IP (`LIMITE_CORREOS_POR_MINUTO`) y 20/día por restaurante (`LIMITE_CORREOS_POR_DIA`), en memoria. Opcionalmente, `CORREO_DESTINATARIOS_PERMITIDOS` (lista separada por comas) restringe a quién se puede enviar; si se rellena y el destinatario no está, da 403 `destinatario_no_permitido`. Ante error del proveedor responde 502 genérico sin detalles; no se registra el cuerpo. La IA nunca envía sola: el envío es un clic aparte y confirmado.
 
 ### 7.2 Estados y transiciones
 
@@ -1049,7 +1049,7 @@ frontend/
       PuertaClave.jsx  NotaResaltada.jsx
 ```
 
-**Variables (`.env.example`, sin valores reales):** `PORT`, `DB_FILE`, `PUBLIC_URL`, `CONTRASENA_DEMO` (etapa 5), `IA_API_KEY`, `IA_MODELO`, `IA_TIMEOUT_MS`, `LIMITE_IA_POR_MINUTO` (por defecto 8 por IP; 0 lo desactiva), `CORREO_PROVEEDOR`, `CORREO_API_KEY`, `CORREO_REMITENTE`, `LIMITE_CORREOS_POR_MINUTO` (5) y `LIMITE_CORREOS_POR_DIA` (20). Sin `CORREO_API_KEY` y `CORREO_REMITENTE`, no se envían correos desde el servidor. En local se cargan con `node --env-file-if-exists=.env`.
+**Variables (`.env.example`, sin valores reales):** `PORT`, `DB_FILE`, `PUBLIC_URL`, `CONTRASENA_DEMO` (etapa 5), `IA_API_KEY`, `IA_MODELO`, `IA_TIMEOUT_MS`, `LIMITE_IA_POR_MINUTO` (por defecto 8 por IP; 0 lo desactiva), `CORREO_PROVEEDOR`, `CORREO_API_KEY`, `CORREO_REMITENTE`, `CORREO_DESTINATARIOS_PERMITIDOS` (opcional), `LIMITE_CORREOS_POR_MINUTO` (5) y `LIMITE_CORREOS_POR_DIA` (20). Sin `CORREO_API_KEY` y `CORREO_REMITENTE`, no se envían correos desde el servidor. En local se cargan con `node --env-file-if-exists=.env`.
 
 **`PUBLIC_URL`:** si falta, `http://localhost:5173`. Para probar el QR en la wifi, `http://<IP del portátil>:5173` y `vite --host`.
 

@@ -75,6 +75,7 @@ Todas son opcionales. Esta lista sale de buscar `process.env` en el código (ver
 | `CORREO_PROVEEDOR` | `brevo` o `resend` para enviar correos del dueño. Si falta, se deduce de la clave (`re_…` → Resend). |
 | `CORREO_API_KEY` | Clave del proveedor de correo. Sin ella (o sin `CORREO_REMITENTE`), el envío real no existe. |
 | `CORREO_REMITENTE` | Remitente verificado: `El Somarda <hola@dominio>` o `hola@dominio`. |
+| `CORREO_DESTINATARIOS_PERMITIDOS` | Opcional: emails separados por comas a los que se puede enviar; si está vacío, cualquiera con email válido. |
 | `LIMITE_CORREOS_POR_MINUTO` | Envíos de correo por IP y minuto (por defecto 5). |
 | `LIMITE_CORREOS_POR_DIA` | Envíos de correo por restaurante y día (por defecto 20). |
 

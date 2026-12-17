@@ -14,6 +14,7 @@ export default defineConfig({
       CORREO_PROVEEDOR: '',
       CORREO_API_KEY: '',
       CORREO_REMITENTE: '',
+      CORREO_DESTINATARIOS_PERMITIDOS: '',
       LIMITE_CORREOS_POR_MINUTO: '100000',
       LIMITE_CORREOS_POR_DIA: '100000',
     },

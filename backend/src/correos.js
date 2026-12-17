@@ -82,6 +82,9 @@ export async function enviarCorreo(cuerpo) {
   const { destinatario, asunto, cuerpo: texto } = validarEnvio(cuerpo);
   const config = leerConfigCorreo();
   if (!config) throw new ErrorApi(404, 'ruta_no_encontrada', 'Esa ruta no existe.');
+  if (config.permitidos.length && !config.permitidos.includes(destinatario.toLowerCase())) {
+    throw new ErrorApi(403, 'destinatario_no_permitido', 'Ese destinatario no está permitido para el envío desde la web.');
+  }
 
   let peticion;
   if (config.proveedor === 'resend') {

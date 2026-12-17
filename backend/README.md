@@ -73,9 +73,7 @@ Todas son opcionales. Esta lista sale de buscar `process.env` en el código (ver
 | `LIMITE_FALLOS_CLAVE_POR_MINUTO` | Fallos de código de puesto por IP y minuto antes de bloquear. |
 | `LIMITE_LOGIN_EMAIL_POR_MINUTO` | Intentos de login por email y minuto. |
 | `CORREO_PROVEEDOR` | `brevo` o `resend` para enviar correos del dueño. Si falta, se deduce de la clave (`re_…` → Resend). |
-| `CORREO_API_KEY` | Clave del proveedor de correo. Sin ella (o sin `CORREO_REMITENTE`), el envío real no existe. |
-| `CORREO_REMITENTE` | Remitente verificado: `El Somarda <hola@dominio>` o `hola@dominio`. |
-| `CORREO_DESTINATARIOS_PERMITIDOS` | Opcional: emails separados por comas a los que se puede enviar; si está vacío, cualquiera con email válido. |
+| `CORREO_API_KEY` | Clave del proveedor de correo. Sin ella, el envío real no existe. El remitente es el email del dueño que ha iniciado sesión (debe estar verificado en el proveedor). |
 | `LIMITE_CORREOS_POR_MINUTO` | Envíos de correo por IP y minuto (por defecto 5). |
 | `LIMITE_CORREOS_POR_DIA` | Envíos de correo por restaurante y día (por defecto 20). |
 
@@ -123,7 +121,7 @@ Flujo general: **ruta (`routes/`) → lógica (`src/*.js`) → base de datos (`d
 | `asistente.js` / `asistenteIA.js` | Asistente de alérgenos: la IA extrae plato y alérgenos; la respuesta es una plantilla del código. |
 | `chat.js` | Chatbot del dueño (diccionario, plantillas y validador de la redacción de la IA). |
 | `correos.js` | Borrador de correo y envío real confirmado por Brevo o Resend (si hay proveedor configurado). |
-| `correoConfig.js` | Lee `CORREO_PROVEEDOR`, `CORREO_API_KEY` y `CORREO_REMITENTE`; dice si el envío está disponible. |
+| `correoConfig.js` | Lee `CORREO_PROVEEDOR` y `CORREO_API_KEY`; dice si el envío está disponible (el remitente es el email del dueño de la sesión). |
 | `sugerir.js` / `recetario.js` | Propuesta de ingredientes para un plato nuevo (IA → recetario → nada). |
 
 ### Datos de ejemplo

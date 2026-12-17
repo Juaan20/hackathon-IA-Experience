@@ -162,7 +162,9 @@ router.post('/dueno/correos/enviar', async (req, res) => {
   if (maximo > 0 && (correosDelDia.get(claveDia) ?? 0) >= maximo) {
     throw new ErrorApi(429, 'demasiados_envios', 'Se ha alcanzado el límite de correos de hoy.');
   }
-  const enviado = await enviarCorreo(req.body);
+  // El remitente es el email del dueño que ha iniciado sesión; el nombre, el de su restaurante.
+  const { nombre } = leerRestaurante(req.dueno.restaurante_id);
+  const enviado = await enviarCorreo(req.body, { remitente: req.dueno.email, nombre });
   correosDelDia.set(claveDia, (correosDelDia.get(claveDia) ?? 0) + 1);
   res.json(enviado);
 });

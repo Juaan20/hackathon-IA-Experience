@@ -39,8 +39,6 @@ beforeEach(async () => {
   vi.stubGlobal('fetch', fetchFalso);
   process.env.CORREO_PROVEEDOR = '';
   process.env.CORREO_API_KEY = 're_prueba';
-  process.env.CORREO_REMITENTE = 'El Somarda <hola@elsomarda.test>';
-  process.env.CORREO_DESTINATARIOS_PERMITIDOS = '';
   process.env.LIMITE_CORREOS_POR_MINUTO = '100000';
   process.env.LIMITE_CORREOS_POR_DIA = '100000';
 });
@@ -58,7 +56,7 @@ describe('POST /api/dueno/correos/enviar', () => {
   });
 
   it('sin proveedor configurado la ruta no existe y la Cuenta no anuncia envío', async () => {
-    await conEntorno({ CORREO_API_KEY: '', CORREO_REMITENTE: '' }, async () => {
+    await conEntorno({ CORREO_API_KEY: '' }, async () => {
       const cuenta = await supertest(app).get('/api/cuenta').set('Cookie', cookie).set('X-Forwarded-For', otraIp());
       expect(cuenta.body.correo_envio).toBe(false);
       const res = await enviar(CUERPO);
@@ -93,7 +91,7 @@ describe('POST /api/dueno/correos/enviar', () => {
     expect(fetchFalso).not.toHaveBeenCalled();
   });
 
-  it('con clave re_... envía por Resend y devuelve el id', async () => {
+  it('con clave re_... envía por Resend desde el email del dueño que ha iniciado sesión', async () => {
     fetchFalso.mockResolvedValue({ ok: true, json: async () => ({ id: 're_123' }) });
     const res = await enviar(CUERPO);
     expect(res.status).toBe(200);
@@ -103,14 +101,14 @@ describe('POST /api/dueno/correos/enviar', () => {
     expect(opciones.method).toBe('POST');
     expect(opciones.headers).toEqual({ Authorization: 'Bearer re_prueba', 'Content-Type': 'application/json' });
     expect(JSON.parse(opciones.body)).toEqual({
-      from: 'El Somarda <hola@elsomarda.test>',
+      from: 'La Comanda <tecnara.grupo04@gmail.com>',
       to: ['proveedor@ejemplo.test'],
       subject: 'Pedido de tomates',
       text: CUERPO.cuerpo,
     });
   });
 
-  it('con CORREO_PROVEEDOR=brevo envía por Brevo con remitente separado', async () => {
+  it('con CORREO_PROVEEDOR=brevo envía por Brevo desde el email del dueño que ha iniciado sesión', async () => {
     await conEntorno({ CORREO_PROVEEDOR: 'brevo', CORREO_API_KEY: 'xkeysib-prueba' }, async () => {
       fetchFalso.mockResolvedValue({ ok: true, json: async () => ({ messageId: '<abc@ejemplo.test>' }) });
       const res = await enviar(CUERPO);
@@ -120,11 +118,22 @@ describe('POST /api/dueno/correos/enviar', () => {
       expect(url).toBe('https://api.brevo.com/v3/smtp/email');
       expect(opciones.headers).toEqual({ 'api-key': 'xkeysib-prueba', 'Content-Type': 'application/json' });
       expect(JSON.parse(opciones.body)).toEqual({
-        sender: { email: 'hola@elsomarda.test', name: 'El Somarda' },
+        sender: { email: 'tecnara.grupo04@gmail.com', name: 'La Comanda' },
         to: [{ email: 'proveedor@ejemplo.test' }],
         subject: 'Pedido de tomates',
         textContent: CUERPO.cuerpo,
       });
+    });
+  });
+
+  it('otro dueño envía desde su propio email de login, no desde uno fijo', async () => {
+    await conEntorno({ CORREO_PROVEEDOR: 'brevo', CORREO_API_KEY: 'xkeysib-prueba' }, async () => {
+      const email = `otro${otraIp()}@ejemplo.test`;
+      const registro = await supertest(app).post('/api/cuenta/registro').set('X-Forwarded-For', otraIp())
+        .send({ email, password: 'contrasena-segura', restaurante: 'Casa Otra', mesas: 4 });
+      fetchFalso.mockResolvedValue({ ok: true, json: async () => ({ messageId: '<otro@ejemplo.test>' }) });
+      expect((await enviar(CUERPO, cookieDe(registro))).status).toBe(200);
+      expect(JSON.parse(fetchFalso.mock.calls[0][1].body).sender).toEqual({ email, name: 'Casa Otra' });
     });
   });
 
@@ -139,18 +148,6 @@ describe('POST /api/dueno/correos/enviar', () => {
     const dos = await enviar(CUERPO);
     expect(dos.status).toBe(502);
     expect(dos.body.codigo).toBe('correo_no_enviado');
-  });
-
-  it('si hay destinatarios permitidos, solo envía a esos', async () => {
-    await conEntorno({ CORREO_DESTINATARIOS_PERMITIDOS: 'Proveedor@Ejemplo.test, otro@ejemplo.test' }, async () => {
-      fetchFalso.mockResolvedValue({ ok: true, json: async () => ({ id: 're_ok' }) });
-      const prohibido = await enviar({ ...CUERPO, destinatario: 'cualquiera@ejemplo.test' });
-      expect(prohibido.status).toBe(403);
-      expect(prohibido.body.codigo).toBe('destinatario_no_permitido');
-      expect(fetchFalso).not.toHaveBeenCalled();
-      expect((await enviar(CUERPO)).status).toBe(200);
-      expect(fetchFalso).toHaveBeenCalledTimes(1);
-    });
   });
 
   it('limita los envíos por minuto e IP', async () => {

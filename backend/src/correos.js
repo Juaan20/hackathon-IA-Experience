@@ -64,42 +64,41 @@ export function validarEnvio(cuerpo) {
   return { destinatario: email, asunto: asunto.trim(), cuerpo: texto };
 }
 
-// "El Somarda <hola@elsomarda.test>" → { nombre: 'El Somarda', email: 'hola@elsomarda.test' }
-function partirRemitente(texto) {
-  const conNombre = texto.match(/^\s*(.+?)\s*<([^>]+)>\s*$/);
-  return conNombre
-    ? { nombre: conNombre[1].replace(/^"|"$/g, '').trim(), email: conNombre[2].trim() }
-    : { nombre: '', email: texto.trim() };
-}
-
 const NO_ENVIADO = 'No se ha podido enviar el correo. Inténtalo de nuevo.';
 
 /**
- * Envía el correo por el proveedor configurado (Brevo o Resend) con fetch. Lanza ErrorApi si algo falla;
- * nunca registra el cuerpo ni la clave. Sin configuración responde 404 (la ruta no existe para el cliente).
+ * Envía el correo por el proveedor configurado (Brevo o Resend) con fetch. El remitente es el email del dueño
+ * de la sesión (`remitente`). Lanza ErrorApi si algo falla; nunca registra el cuerpo ni la clave.
+ * Sin configuración responde 404 (la ruta no existe para el cliente).
  */
-export async function enviarCorreo(cuerpo) {
+export async function enviarCorreo(cuerpo, { remitente, nombre = '' } = {}) {
   const { destinatario, asunto, cuerpo: texto } = validarEnvio(cuerpo);
   const config = leerConfigCorreo();
   if (!config) throw new ErrorApi(404, 'ruta_no_encontrada', 'Esa ruta no existe.');
-  if (config.permitidos.length && !config.permitidos.includes(destinatario.toLowerCase())) {
-    throw new ErrorApi(403, 'destinatario_no_permitido', 'Ese destinatario no está permitido para el envío desde la web.');
+  const emailRemitente = typeof remitente === 'string' ? remitente.trim() : '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRemitente)) {
+    throw new ErrorApi(500, 'error_interno', 'Algo ha fallado. Inténtalo de nuevo.');
   }
+  const nombreLimpio = typeof nombre === 'string' ? nombre.trim() : '';
 
   let peticion;
   if (config.proveedor === 'resend') {
     peticion = {
       url: 'https://api.resend.com/emails',
       headers: { Authorization: `Bearer ${config.apiKey}`, 'Content-Type': 'application/json' },
-      body: { from: config.remitente, to: [destinatario], subject: asunto, text: texto },
+      body: {
+        from: nombreLimpio ? `${nombreLimpio} <${emailRemitente}>` : emailRemitente,
+        to: [destinatario],
+        subject: asunto,
+        text: texto,
+      },
     };
   } else {
-    const remitente = partirRemitente(config.remitente);
     peticion = {
       url: 'https://api.brevo.com/v3/smtp/email',
       headers: { 'api-key': config.apiKey, 'Content-Type': 'application/json' },
       body: {
-        sender: { email: remitente.email, ...(remitente.nombre && { name: remitente.nombre }) },
+        sender: { email: emailRemitente, ...(nombreLimpio && { name: nombreLimpio }) },
         to: [{ email: destinatario }],
         subject: asunto,
         textContent: texto,

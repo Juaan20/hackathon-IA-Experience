@@ -7,6 +7,7 @@ import { activosDe, decidir, necesitaRevisar } from './decidir.js';
 import { analizarNota } from './notas.js';
 import { completarConIA } from './notasIA.js';
 import { menuPublico } from './menuDia.js';
+import { exigirMesaAbiertaDesde } from './sesionesMesa.js';
 
 export const fechaMadrid = (fecha) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(fecha);
 
@@ -252,6 +253,8 @@ export function confirmarPedido(codigo, cuerpo, ahora = new Date()) {
   if (ahora.getTime() - new Date(fila.creado_en).getTime() > BORRADOR_CADUCA_MS) {
     throw new ErrorApi(409, 'borrador_caducado', 'Tu pedido lleva un rato sin enviarse. Revísalo otra vez antes de mandarlo.');
   }
+  // Etapa 10: si la mesa se cobró o se cerró después de crear el borrador, ya no se envía.
+  exigirMesaAbiertaDesde(fila.restaurante_id, fila.mesa, fila.creado_en, ahora);
   if (fila.requiere_aviso && !acepta_avisos) {
     throw new ErrorApi(409, 'aviso_sin_aceptar', 'Tu pedido tiene avisos de alergia. Revísalos antes de enviarlo.');
   }

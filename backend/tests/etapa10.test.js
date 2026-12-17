@@ -195,6 +195,25 @@ describe('caducidad', () => {
     expect((await pedir(4, nueva)).status).toBe(201);
   });
 
+  it('privacidad: «La mesa» de un grupo nuevo no muestra lo pedido (y sin cobrar) por el grupo anterior', async () => {
+    const primera = await sesionHttp(4);
+    const { body } = await pedir(4, primera);
+    await confirmar(body.codigo);
+    expect((await pedidoMesa(4, primera)).body.lineas).toHaveLength(1);
+    // El primer grupo se va sin pagar: la sesión caduca y llega otro grupo a la misma mesa el mismo día.
+    const [{ id }] = sesionesDe(4);
+    db.prepare('UPDATE sesiones_mesa SET ultima_actividad = ? WHERE id = ?').run(hace(4 * HORA + 60_000), id);
+    const segunda = await sesionHttp(4);
+    expect(sesionesDe(4)).toHaveLength(2);
+    const vista = (await pedidoMesa(4, segunda)).body;
+    expect(vista.lineas).toEqual([]);
+    expect(vista.total_centimos).toBe(0);
+    // Lo que pida el segundo grupo sí lo ve.
+    const suyo = await pedir(4, segunda);
+    await confirmar(suyo.body.codigo);
+    expect((await pedidoMesa(4, segunda)).body.lineas).toHaveLength(1);
+  });
+
   it('pedir y llamar cuentan como actividad; mirar «La mesa» no', async () => {
     const sesion = await sesionHttp(4);
     const [{ id }] = sesionesDe(4);

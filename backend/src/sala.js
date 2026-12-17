@@ -4,7 +4,7 @@ import { comprobarMesa, montarCuenta, pedidosAbiertos } from './cobros.js';
 import { zonasEfectivas } from './cuenta.js';
 import { db } from './db.js';
 import { fechaMadrid } from './pedidos.js';
-import { sesionesDeSala } from './sesionesMesa.js';
+import { sesionAbierta, sesionesDeSala } from './sesionesMesa.js';
 
 const TIPOS = ['camarero', 'cuenta'];
 const minutosDesde = (iso, ahora) => Math.max(0, Math.floor((ahora.getTime() - new Date(iso).getTime()) / 60_000));
@@ -62,10 +62,14 @@ export function leerSala(restaurante, ahora = new Date()) {
   return { zonas: lista };
 }
 
-/** Lo pedido hoy por la mesa (cuenta abierta), sin notas ni alergias, y sus llamadas pendientes. */
+/**
+ * Lo pedido por la mesa desde que se abrió su sesión actual (cuenta abierta), sin notas ni alergias, y sus
+ * llamadas pendientes. No se enseña lo que dejó sin cobrar un grupo anterior el mismo día.
+ */
 export function leerPedidoMesa(restaurante, mesa, ahora = new Date()) {
   comprobarMesa(restaurante, mesa);
-  const cuenta = montarCuenta(mesa, pedidosAbiertos(restaurante.id, mesa, fechaMadrid(ahora)));
+  const desde = sesionAbierta(restaurante.id, mesa, ahora)?.abierta_en;
+  const cuenta = montarCuenta(mesa, pedidosAbiertos(restaurante.id, mesa, fechaMadrid(ahora), desde));
   return {
     mesa,
     rondas: cuenta.rondas,

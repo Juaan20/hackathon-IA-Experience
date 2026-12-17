@@ -17,11 +17,12 @@ export function comprobarMesa(restaurante, mesa) {
   }
 }
 
-export const pedidosAbiertos = (restauranteId, mesa, fecha) => db.prepare(
+// `desde` (opcional): solo los enviados a partir de ese instante (la apertura de la sesión de mesa del cliente).
+export const pedidosAbiertos = (restauranteId, mesa, fecha, desde = '') => db.prepare(
   `SELECT numero, estado, estado_barra, enviado_en FROM pedidos
-   WHERE restaurante_id = ? AND mesa = ? AND fecha = ? AND estado IN ${ESTADOS_VENTA} AND cobro_id IS NULL
+   WHERE restaurante_id = ? AND mesa = ? AND fecha = ? AND estado IN ${ESTADOS_VENTA} AND cobro_id IS NULL AND COALESCE(enviado_en, '') >= ?
    ORDER BY enviado_en, numero`,
-).all(restauranteId, mesa, fecha);
+).all(restauranteId, mesa, fecha, desde);
 
 // F33: la línea «Menú del día» lleva el precio del menú y sus platos van a 0 €, en líneas aparte.
 export function montarCuenta(mesa, pedidos) {

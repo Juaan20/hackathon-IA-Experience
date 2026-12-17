@@ -115,6 +115,15 @@ export function exigirSesion(req, mesa, { actividad = true } = {}, ahora = new D
 }
 
 /**
+ * Un borrador solo se envía si la apertura de la mesa en la que se creó sigue abierta. Si se cobró o se cerró
+ * (aunque otro grupo la haya vuelto a abrir), 403 sesion_no_valida: no se cuela en la cuenta de nadie.
+ */
+export function exigirMesaAbiertaDesde(rid, mesa, desde, ahora = new Date()) {
+  const sesion = sesionAbierta(rid, mesa, ahora);
+  if (!sesion || sesion.abierta_en > desde) throw sesionNoValida();
+}
+
+/**
  * Para la sala: Map mesa → { abierta_en, abierta_por, moviles } de las sesiones abiertas y no caducadas.
  * Solo lee (las caducadas se cierran al tocarlas).
  */

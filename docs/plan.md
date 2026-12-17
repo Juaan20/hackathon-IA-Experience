@@ -583,7 +583,7 @@ Los alérgenos se enumeran en el orden del anexo II (el de `GET /api/carta`) y l
 | POST `/api/asistente` | No | Pregunta | 200 Respuesta | 404 `plato_no_existe` |
 | POST `/api/pedidos` | No | Pedido nuevo | 201 Pedido en `borrador` | 404 `mesa_no_existe`, `plato_no_existe` |
 | PUT `/api/pedidos/:codigo/correcciones` | No | Correcciones | 200 Pedido | 400 `correccion_no_valida`; 404 `pedido_no_existe`; 409 `alergeno_marcado`, `pedido_ya_enviado` |
-| POST `/api/pedidos/:codigo/confirmar` | No | `{acepta_avisos}` | 200 Pedido en `recibido` | 404 `pedido_no_existe`; 409 `aviso_sin_aceptar` |
+| POST `/api/pedidos/:codigo/confirmar` | No | `{acepta_avisos}` | 200 Pedido en `recibido` | 404 `pedido_no_existe`; 409 `aviso_sin_aceptar`; 409 `borrador_caducado`; 403 `sesion_no_valida` si la mesa se cobró o se cerró después de crear el borrador |
 | GET `/api/pedidos/:codigo` | No | — | 200 Pedido, también si está `anulado` | 404 `pedido_no_existe` |
 | GET `/api/cocina/pedidos` | Sí | — | 200 `{pedidos: [Pedido]}` | — |
 | POST `/api/cocina/pedidos/:codigo/aviso-visto` | Sí | — | 200 Pedido | 404 `pedido_no_existe`; 409 `sin_aviso` |
@@ -1392,6 +1392,7 @@ Tras la revisión «como jurado»: las URL de mesa se podían adivinar (cambiand
 - **Cookie de sesión** `Secure` en producción y siempre que la petición llegue por HTTPS.
 - **Aviso visto por estación:** el «Aviso visto» de barra (`pedidos.aviso_visto_barra_en`) no desbloquea a cocina (`aviso_visto_en`) ni al revés: cada una confirma el aviso antes de preparar lo suyo.
 - **Borrador caducado:** confirmar un borrador de hace más de 30 min da **409 `borrador_caducado`** («revísalo otra vez»): la ficha de un plato pudo cambiar desde que se calcularon los avisos.
+- **Borrador de una mesa ya cobrada:** confirmar un borrador cuya apertura de mesa se cobró o se cerró (aunque otro grupo la haya vuelto a abrir) da **403 `sesion_no_valida`**: no entra en cocina ni en la cuenta de nadie. Se comprueba después de la caducidad.
 - **Límites en la memoria:** las ventanas por IP se purgan cada minuto y como mucho guardan 50 000 claves.
 - **Riesgos que se aceptan:** el registro dice si un email ya existe (con límite de intentos); la contraseña de cocina va en `sessionStorage` de la tablet; las rutas por código UUID del pedido no piden token (el UUID no se puede adivinar). La IP real depende de que el proxy de la plataforma ponga `X-Forwarded-For` (`trust proxy` = 1).
 

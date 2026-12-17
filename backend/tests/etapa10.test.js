@@ -176,6 +176,42 @@ describe('cobrar cierra la mesa', () => {
     // Ya sin nada pendiente, el TPV puede cerrar (y no hay nada que cerrar).
     expect((await tpv('cerrar', 2)).body).toEqual({ ok: true });
   });
+
+  // Un borrador que se quedó sin enviar no se cuela en la mesa ya cobrada ni en la cuenta del grupo siguiente.
+  const cuentaTpv = (mesa) => request(app).get(`/api/tpv/mesas/${mesa}/cuenta`).set('X-Clave', CLAVE_TPV);
+  const estadoDe = (codigo) => db.prepare('SELECT estado FROM pedidos WHERE codigo = ?').get(codigo).estado;
+
+  it('un borrador no se puede enviar después de cobrar la mesa', async () => {
+    const sesion = await sesionHttp(4);
+    await confirmar((await pedir(4, sesion)).body.codigo);
+    const borrador = (await pedir(4, sesion)).body.codigo;
+    expect((await request(app).post('/api/tpv/mesas/4/cobrar').set('X-Clave', CLAVE_TPV).send({ metodo: 'tarjeta' })).status).toBe(201);
+
+    const res = await confirmar(borrador);
+    expect(res.status).toBe(403);
+    expect(res.body.codigo).toBe('sesion_no_valida');
+    expect(estadoDe(borrador)).toBe('borrador');
+    expect((await cuentaTpv(4)).body.rondas).toBe(0);
+  });
+
+  it('ni aunque el grupo siguiente ya haya abierto la mesa', async () => {
+    const sesion = await sesionHttp(4);
+    await confirmar((await pedir(4, sesion)).body.codigo);
+    const borrador = (await pedir(4, sesion)).body.codigo;
+    await request(app).post('/api/tpv/mesas/4/cobrar').set('X-Clave', CLAVE_TPV).send({ metodo: 'efectivo' });
+    const siguiente = await sesionHttp(4);
+
+    expect((await confirmar(borrador)).body.codigo).toBe('sesion_no_valida');
+    expect((await cuentaTpv(4)).body.rondas).toBe(0);
+    expect((await pedidoMesa(4, siguiente)).body.rondas).toBe(0);
+  });
+
+  it('tampoco después de «Cerrar mesa» en el TPV', async () => {
+    const borrador = (await pedir(13, await sesionHttp(13))).body.codigo;
+    expect((await tpv('cerrar', 13)).body).toEqual({ ok: true });
+    expect((await confirmar(borrador)).body.codigo).toBe('sesion_no_valida');
+    expect(estadoDe(borrador)).toBe('borrador');
+  });
 });
 
 describe('caducidad', () => {

@@ -214,7 +214,7 @@ Prefijo: `/api` (restaurante de prueba) o `/api/r/:rid` (restaurante `:rid`; si 
 | GET `/cocina/qr` | QR del enlace de cocina | Público | — |
 | POST `/asistente` | Pregunta de alérgenos | Público (IA con límite) | `404 plato_no_existe` |
 | POST `/mesas/:n/unirse` | El móvil se une a la mesa | `X-Mesa` | `403 mesa_sin_permiso`; `409 mesa_cerrada` |
-| GET `/mesas/:n/pedido` | «La mesa»: lo pedido hoy | `X-Sesion` | `403 sesion_no_valida` |
+| GET `/mesas/:n/pedido` | «La mesa»: lo pedido desde que se abrió la sesión de la mesa (no lo que dejó sin cobrar un grupo anterior) | `X-Sesion` | `403 sesion_no_valida` |
 | POST `/mesas/:n/llamadas` | Llamar al camarero | `X-Sesion` | `429 demasiados_intentos` |
 | POST `/pedidos` | Crear pedido (borrador) | `X-Sesion` | `429 demasiados_intentos`; `403 sesion_no_valida` |
 | PUT `/pedidos/:codigo/correcciones` | Corregir el borrador | Código UUID del pedido | `404 pedido_no_existe` |

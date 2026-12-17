@@ -1,4 +1,4 @@
-// El guion de la demo de docs/pitch.md, paso a paso, con los datos de El Somarda.
+// El guion de la demo de doc/pitch.md, paso a paso, con los datos de El Somarda.
 // Usa la mesa 14 (libre en la demo y sin usar en otros specs); en el pitch es la 12, pero el flujo es el mismo.
 import { expect, test } from '@playwright/test';
 import { abrirCocina, abrirMesa, anadirPlato, comandaDe } from './ayuda.js';

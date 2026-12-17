@@ -1,6 +1,6 @@
 # 04 · Jurado
 
-> Evaluado el 16/12/2026 sobre `docs/plan.md`. Todavía no hay código: las notas son del plan, no del producto.
+> Evaluado el 16/12/2026 sobre `doc/plan.md`. Todavía no hay código: las notas son del plan, no del producto.
 > **Supuesto:** las bases no están disponibles. Los criterios salen de `01-requisitos.md` y los pesos los he puesto yo.
 > **Las horas son estimaciones de tiempo de agente** (escribir, pasar tests y corregir). La revisión y los ensayos de las personas van aparte, sin cifra, porque no hay base para darla.
 
@@ -28,7 +28,7 @@ Ninguno queda fuera del plan, pero estos no se cumplen del todo.
 | Impacto | 25 % | 7 | Problema de salud que se entiende al instante, pero el aviso no cambia lo que come la clienta |
 | Innovación | 20 % | 6 | Cruzar la nota con la ficha se distingue; en la demo, la IA no aporta nada que no haga el diccionario |
 | Ejecución técnica | 25 % | 7 | Contrato, estados y tests sólidos; hay huecos en el seed, las falsas alarmas y la segunda ronda |
-| Diseño | 15 % | 6 | Rojo y ámbar bien definidos; falta `docs/diseno.md`, y trazas e ingrediente se ven igual de graves |
+| Diseño | 15 % | 6 | Rojo y ámbar bien definidos; falta `doc/diseno.md`, y trazas e ingrediente se ven igual de graves |
 | Presentación | 15 % | 5 | Empieza bien, pero acaba mal la historia y no dice cómo verá la sala el móvil |
 
 **Total ponderado:** 1,75 + 1,20 + 1,75 + 0,90 + 0,75 = **6,35 / 10**. Con los cinco criterios al mismo peso saldría 6,2: el veredicto no depende de mis pesos.
@@ -46,7 +46,7 @@ Ninguno queda fuera del plan, pero estos no se cumplen del todo.
 | 5 | Guion 2:30 | La clave va en `sessionStorage`, que es de cada pestaña. Abrir `/panel` en otra obliga a teclear 12 caracteres ante el jurado | Dejar las pestañas abiertas y con la clave puesta |
 | 6 | "Reiniciar demo" | No limpia el móvil: "Mis alergias" conserva lo marcado en los ensayos del mismo día | Desmarcarlas antes de empezar |
 | 7 | Guion 0:20 | Falta pulsar "Añadir" antes de "Revisar pedido" | Añadir el paso |
-| 8 | Sección 9, comandos | Con "solo front" y "solo back" por separado, cada `/construir` intenta después integrar y probar sin la otra mitad | Una persona lanza `/construir únicamente la etapa 1 de docs/plan.md`: ya trabaja en paralelo |
+| 8 | Sección 9, comandos | Con "solo front" y "solo back" por separado, cada `/construir` intenta después integrar y probar sin la otra mitad | Una persona lanza `/construir únicamente la etapa 1 de doc/plan.md`: ya trabaja en paralelo |
 
 ### Lo que he revisado y cuadra
 
@@ -156,7 +156,7 @@ El plan tiene media escena: la comanda roja. Le falta el final.
 
 **CAMBIAR ANTES.** No hace falta otra idea ni rehacer el plan.
 
-**Antes de `/construir`, aplicar en `docs/plan.md`** (unas 0,2 h de agente en total, estimado):
+**Antes de `/construir`, aplicar en `doc/plan.md`** (unas 0,2 h de agente en total, estimado):
 1. Mejora 5: estado `anulado` y botón "Pedir otro plato", con el guion nuevo.
 2. Mejora 3: horas del seed en el pasado y comandas con aviso primero.
 3. Mejora 4: menos falsas alarmas.

@@ -1,6 +1,6 @@
 # Plan del front · La nota que no se pierde
 
-> Extraído de `docs/plan.md` (16/12/2026). **Manda `plan.md`**: si algo cambia, se cambia allí primero.
+> Extraído de `doc/plan.md` (16/12/2026). **Manda `plan.md`**: si algo cambia, se cambia allí primero.
 > Aquí solo está lo que afecta al frontend (`frontend/`, React + Vite + Tailwind v4).
 
 ## 1. Decisiones pendientes que cambian el front
@@ -210,7 +210,7 @@ Contrato completo y JSON de ejemplo: **`plan.md`, sección 7**. Resumen:
 
 ```
 frontend/
-  package.json            react-router; lucide-react si lo pide docs/diseno.md
+  package.json            react-router; lucide-react si lo pide doc/diseno.md
   vite.config.js          tailwindcss(), proxy /api → http://localhost:3001
   src/
     main.jsx  App.jsx  index.css
@@ -239,8 +239,8 @@ frontend/
 ## 8. Quién y cuándo
 
 - **Persona A · Front**: lanza `/construir`, revisa pantallas y prueba en un móvil real.
-- Hitos con front: **M0** `docs/diseno.md` listo · **M2** etapa 1 construida · **M3** guion 0:00-2:00 en local, sin mock (objetivo: hoy) · **M5** panel.
-- Comandos (los lanza solo A): `/construir únicamente la etapa 1 de docs/plan.md`, y después de M4, la etapa 2, etc.
+- Hitos con front: **M0** `doc/diseno.md` listo · **M2** etapa 1 construida · **M3** guion 0:00-2:00 en local, sin mock (objetivo: hoy) · **M5** panel.
+- Comandos (los lanza solo A): `/construir únicamente la etapa 1 de doc/plan.md`, y después de M4, la etapa 2, etc.
 
 ## 9. Riesgos que tocan al front
 

@@ -4,7 +4,7 @@ import MapaLocales from '../components/MapaLocales.jsx'
 import { LOCALES } from '../components/mapaDatos.js'
 import NotaResaltada from '../components/NotaResaltada.jsx'
 
-// Página pública (/): presenta La Comanda y lleva a /entrar. Estilo Trattoria (docs/diseno.md, sección 0).
+// Página pública (/): presenta La Comanda y lleva a /entrar. Estilo Trattoria (doc/diseno.md, sección 0).
 const boton = 'inline-flex min-h-12 items-center justify-center rounded-full px-7 text-lg font-bold transition-[background-color,translate] motion-safe:hover:-translate-y-0.5'
 const amarillo = `${boton} bg-sol text-tinta hover:bg-sol-fuerte`
 const carbon = `${boton} bg-cocina text-cocina-texto hover:bg-black`

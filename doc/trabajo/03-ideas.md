@@ -1,6 +1,6 @@
 # 03 · Ideas
 
-Base: `docs/01-requisitos.md` (N1-N16, C1-C2, R1-R2) y `docs/02-investigacion.md`.
+Base: `doc/trabajo/01-requisitos.md` (N1-N16, C1-C2, R1-R2) y `doc/trabajo/02-investigacion.md`.
 
 **Igual en los tres enfoques:** P1-P5, la IA entiende → el código decide o calcula → la IA explica, y el orden de recorte: primero P4, después el chatbot del jefe. Solo cambian el ángulo, la experiencia y la demo.
 

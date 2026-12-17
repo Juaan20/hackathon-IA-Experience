@@ -6,7 +6,7 @@ import Chatbot from './Chatbot.jsx'
 
 vi.mock('../../api.js')
 
-// JSON de docs/plan.md 7.3
+// JSON de doc/plan.md 7.3
 const RESPUESTA = {
   respuesta: 'Los martes de los últimos 28 días, el plato con más margen total es Arroz meloso de setas: 415,36 € con 44 unidades.',
   consulta: { dia_semana: 2, orden: 'margen_total' },

@@ -3,9 +3,9 @@
 Somos 3 personas con tiempo limitado. El objetivo es **una demo que funcione y que impresione**, no un producto perfecto.
 
 ## Flujo
-1. `/hackaton <texto del reto>` → fase de idea: analista + investigador → ideador → arquitecto → jurado → arquitecto aplica las mejoras. Deja todo en `docs/` y termina con `docs/plan.md`.
-2. El equipo revisa y aprueba `docs/plan.md` (se puede editar a mano).
-3. `/diseno [estilo]` → pregunta cómo queréis que se vea y genera `docs/diseno.md` (paleta, fuentes, componentes).
+1. `/hackaton <texto del reto>` → fase de idea: analista + investigador → ideador → arquitecto → jurado → arquitecto aplica las mejoras. Deja todo en `doc/` y termina con `doc/plan.md`.
+2. El equipo revisa y aprueba `doc/plan.md` (se puede editar a mano).
+3. `/diseno [estilo]` → pregunta cómo queréis que se vea y genera `doc/diseno.md` (paleta, fuentes, componentes).
 4. `/construir` → fase de código: front y back en paralelo, luego tests y pitch.
 
 ## Oficina pixel-art (opcional)
@@ -21,7 +21,7 @@ Somos 3 personas con tiempo limitado. El objetivo es **una demo que funcione y q
 
 ## Reglas
 - Prioridad: lo que se enseña en la demo > lo que pide el jurado > todo lo demás.
-- El contrato de la API vive en `docs/plan.md`. Front y back lo cumplen tal cual; si hay que cambiarlo, se cambia primero ahí.
+- El contrato de la API vive en `doc/plan.md`. Front y back lo cumplen tal cual; si hay que cambiarlo, se cambia primero ahí.
 - Nada de features que no estén en el plan. Las ideas nuevas van a la sección "Si sobra tiempo" del plan.
 - Datos de ejemplo (seed) realistas: la demo tiene que verse llena desde el primer arranque.
 - Nunca subir `.env` ni claves. Usar `.env.example`.

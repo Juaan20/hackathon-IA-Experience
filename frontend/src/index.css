@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  /* Estilo Trattoria (docs/diseno.md, sección 0): crema, marrón y amarillo. El rojo es solo para las alergias.
+  /* Estilo Trattoria (doc/diseno.md, sección 0): crema, marrón y amarillo. El rojo es solo para las alergias.
      «boli» es ahora el marrón de la marca (enlaces, bordes y elementos activos); «sol», los botones que hay que pulsar. */
   --color-sol: #ffe664;
   --color-sol-fuerte: #ffd93b;

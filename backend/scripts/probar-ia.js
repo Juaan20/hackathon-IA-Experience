@@ -1,4 +1,4 @@
-// Prueba real contra Groq (docs/planIA.md, tarea 9). No forma parte de los tests: gasta cupo.
+// Prueba real contra Groq (doc/trabajo/planIA.md, tarea 9). No forma parte de los tests: gasta cupo.
 // Uso, en la carpeta backend/:  node --env-file-if-exists=.env scripts/probar-ia.js [--esquemas] [--frase "..."] [--solo-frase]
 // --esquemas comprueba antes que Groq acepta los 4 esquemas (4 peticiones más).
 // --frase prueba otra nota candidata para la demo; no debe llevar palabras del diccionario de plan.md 6.1.
@@ -15,7 +15,7 @@ const FRASE = argFrase > 0 ? process.argv[argFrase + 1] : 'a mi hija los bichos 
 const PLANTILLA = 'Los martes de los últimos 28 días, el plato con más margen total es Arroz meloso de setas: 415,36 € con 44 unidades.';
 const MODELO = process.env.IA_MODELO || 'openai/gpt-oss-20b';
 
-// Solo lo que la IA recibe del catálogo (id, nombre, alias), copiado del seed de docs/plan.md.
+// Solo lo que la IA recibe del catálogo (id, nombre, alias), copiado del seed de doc/plan.md.
 const PLATOS = [
   [1, 'Croquetas de jamón', ['croquetas']], [2, 'Ensaladilla rusa', []], [3, 'Hummus con crudités', ['hummus']],
   [4, 'Calamares a la andaluza', []], [5, 'Gambas al ajillo', []], [6, 'Ensalada de tomate y burrata', []],

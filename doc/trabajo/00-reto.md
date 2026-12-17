@@ -41,7 +41,7 @@ Problemas 1 + 3 unidos en una "comanda segura": la comanda digital entiende peti
 
 Restaurante de carta y menú del día, unos 60 cubiertos, 2 turnos, 4 personas en sala y 3 en cocina. Datos inventados.
 
-> **Nota (17/12):** los «60 cubiertos» de este apartado y de la frase de P1 son de la fase de idea. La demo final usa **El Somarda, un bar-restaurante de 20 mesas**: ver [`demo.md`](demo.md).
+> **Nota (17/12):** los «60 cubiertos» de este apartado y de la frase de P1 son de la fase de idea. La demo final usa **El Somarda, un bar-restaurante de 20 mesas**: ver [`datos-demo.md`](datos-demo.md).
 
 ## Riesgos
 

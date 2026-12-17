@@ -1,17 +1,17 @@
 # Plan del backend · seguimiento
 
-> Documento vivo. Se marca aquí lo que se va haciendo; lo que cambie en el contrato se cambia primero en `docs/plan.md` (regla del `CLAUDE.md`).
-> Referencia: `docs/plan.md`, secciones 5 (datos), 6 (reglas), 7 (API), 8 (estructura y tests) y 9 (hitos).
+> Documento vivo. Se marca aquí lo que se va haciendo; lo que cambie en el contrato se cambia primero en `doc/plan.md` (regla del `CLAUDE.md`).
+> Referencia: `doc/plan.md`, secciones 5 (datos), 6 (reglas), 7 (API), 8 (estructura y tests) y 9 (hitos).
 
 **Leyenda:** `[ ]` pendiente · `[~]` en curso · `[x]` hecho y probado · `[!]` bloqueado (anótalo abajo)
 
 ## 0. Antes de empezar
 
-- [ ] M0: plan aprobado por el equipo (`docs/plan.md`)
+- [ ] M0: plan aprobado por el equipo (`doc/plan.md`)
 - [ ] Decisión 9: quién pone la clave de IA (Groq por defecto). Responsable: ____
 - [ ] Decisión 10: cuenta de Railway verificada en `railway.com/verify`. Responsable: ____
 - [ ] Decisiones 1 a 4 y 11 a 12 confirmadas (sección "Decisiones pendientes" de `plan.md`)
-- [ ] Lanzar `/construir únicamente la etapa 1 de docs/plan.md` (lo lanza una sola persona)
+- [ ] Lanzar `/construir únicamente la etapa 1 de doc/plan.md` (lo lanza una sola persona)
 
 ## 1. Estructura y configuración
 
@@ -115,6 +115,6 @@ Anótalos aquí con fecha. Si no hay bloqueos, dejar vacío.
 
 Una línea por cambio importante: fecha, qué cambió y por qué.
 
-- 2026-12-16 · Creado el plan de seguimiento del backend a partir de `docs/plan.md`.
+- 2026-12-16 · Creado el plan de seguimiento del backend a partir de `doc/plan.md`.
 - 2026-12-16 · Etapa 1 del back escrita: 52 tests en verde con Node 24.24.0 y rutas probadas con curl. Sin probar: Groq real y build de despliegue. Commit en back/etapa-1, pendiente de PR.
 - 2026-12-16 · Etapa 5 del back (B1-B6 y B8) en la rama local `back/etapa-5`: cuentas, sesiones, clave de cocina por restaurante, rutas `/api/r/:rid`, QR estables y editor mínimo. 213 tests en verde con Node 24.24.0 y flujo probado de punta a punta con un servidor real. Sin subir.

@@ -5,7 +5,7 @@
 **Goal:** web local que anima a los agentes de Claude Code a partir de sus hooks.
 **Architecture:** los hooks http de Claude Code hacen POST a `server.js`, que aplica `aplicarEvento` sobre un estado en memoria y envía el estado completo por SSE a `index.html`, que lo dibuja en un canvas.
 **Tech Stack:** Node 24 (node:http, node:test), HTML + Canvas + EventSource. Sin dependencias.
-**Spec:** `docs/superpowers/specs/2026-12-14-oficina-pixel-design.md`
+**Spec:** `doc/trabajo/superpowers/specs/2026-12-14-oficina-pixel-design.md`
 
 ## Global Constraints
 - Cero dependencias npm. Node ≥ 24.

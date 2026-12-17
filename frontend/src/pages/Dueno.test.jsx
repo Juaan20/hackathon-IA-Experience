@@ -283,6 +283,36 @@ test('el enlace antiguo ?ver=mesas abre la pestaña QR', async () => {
   expect(await screen.findByRole('tab', { name: 'QR' })).toHaveAttribute('aria-selected', 'true')
 })
 
+test('QR: al subir las mesas avisa de imprimir las nuevas y, con zonas, de asignarlas; si baja o no cambia, solo «Guardado.»', async () => {
+  const conZonas = { ...CUENTA, restaurante: { ...CUENTA.restaurante, zonas: [{ nombre: 'Sala', desde: 1, hasta: 3 }] } }
+  guardarRestaurante.mockResolvedValue(conZonas)
+  leerCuenta.mockResolvedValue(conZonas)
+  abrirEditor('qr')
+  const campoMesas = await screen.findByLabelText('Número de mesas')
+  const guardar = async (n) => {
+    await userEvent.clear(campoMesas)
+    await userEvent.type(campoMesas, String(n))
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+  }
+
+  await guardar(5)
+  expect(await screen.findByRole('status')).toHaveTextContent('Guardado. Ya hay 5 mesas. Imprime el QR de las mesas 4 y 5 y asígnalas a una zona en Ajustes.')
+  await guardar(2)
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/^Guardado\.$/))
+  await guardar(3)
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/^Guardado\.$/))
+})
+
+test('QR: sin zonas guardadas, subir una sola mesa avisa solo de imprimir su QR', async () => {
+  guardarRestaurante.mockResolvedValue(CUENTA)
+  abrirEditor('qr')
+  const campoMesas = await screen.findByLabelText('Número de mesas')
+  await userEvent.clear(campoMesas)
+  await userEvent.type(campoMesas, '4')
+  await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+  expect(await screen.findByRole('status')).toHaveTextContent(/^Guardado\. Ya hay 4 mesas\. Imprime el QR de la mesa 4\.$/)
+})
+
 test('el enlace antiguo ?ver=sala abre Carta (la sala está en el TPV)', async () => {
   abrirEditor('sala')
   expect(await screen.findByRole('tab', { name: 'Carta' })).toHaveAttribute('aria-selected', 'true')

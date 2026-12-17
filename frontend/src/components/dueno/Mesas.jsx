@@ -6,6 +6,13 @@ import { useEnvio } from '../../usarEnvio.js'
 import AvisoApp from '../AvisoApp.jsx'
 import CodigosQr from '../CodigosQr.jsx'
 
+// Si suben las mesas, los QR nuevos hay que imprimirlos y, con zonas guardadas, las nuevas mesas caen en «Otras».
+function textoGuardado(antes, ahora, conZonas) {
+  if (!(ahora > antes)) return 'Guardado.'
+  const nuevas = ahora - antes === 1 ? `la mesa ${ahora}` : `las mesas ${antes + 1}${ahora - antes === 2 ? ' y ' : ' a '}${ahora}`
+  return `Guardado. Ya hay ${ahora} mesas. Imprime el QR de ${nuevas}${conZonas ? ' y asígnalas a una zona en Ajustes' : ''}.`
+}
+
 // Pestaña «QR» de Mesas y carta: cuántas mesas hay y su QR para imprimir. Las cuentas abiertas se cobran en el TPV.
 export default function Mesas({ cuenta, recargar }) {
   const { nombre, mesas, color, lema } = cuenta.restaurante
@@ -19,7 +26,7 @@ export default function Mesas({ cuenta, recargar }) {
     envio.enviar(async () => {
       await guardarRestaurante({ nombre, mesas: total, color, lema })
       await recargar()
-    }, 'Guardado.')
+    }, textoGuardado(mesas, total, cuenta.restaurante.zonas?.length > 0))
   }
 
   // Etapa 8: si se ha filtrado una foto de un QR (o alguien pide desde fuera), se cambian todos.

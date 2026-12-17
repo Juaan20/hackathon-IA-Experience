@@ -369,6 +369,17 @@ export const TEXTOS = {
 
 const LISTAS = { es: new Intl.ListFormat('es'), en: new Intl.ListFormat('en') }
 
+// Detección sencilla de pregunta en inglés (la misma idea que en el backend): palabras funcionales.
+const PALABRAS_EN = /\b(?:the|is|are|am|what|which|does|do|can|could|would|should|have|has|with|without|and|or|of|in|on|for|to|from|please|hello|hi|my|me|it|this|that|there|any|recommend|cheapest|most|expensive|allergy|allergic|intolerant|lactose|dairy|milk|cheese|egg|eggs|fish|meat|pork|chicken|dish|dishes|food|drink|drinks|dessert|price|contain|contains|vegan|vegetarian|free|i|don't|doesn't|what's|about|there's)\b/g
+const PALABRAS_ES = /\b(?:el|la|los|las|un|una|unos|unas|que|es|son|soy|tiene|tienen|lleva|llevan|con|sin|para|por|del|de|y|o|en|mi|mis|puedo|comer|alergico|alergica|alergia|intolerante|recomiendas|cual|cuanto|cuanta|donde|como)\b/g
+
+export function esPreguntaEnIngles(pregunta) {
+  const texto = String(pregunta ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  const inglesas = (texto.match(PALABRAS_EN) ?? []).length
+  const espanolas = (texto.match(PALABRAS_ES) ?? []).length
+  return inglesas >= 1 && inglesas > espanolas
+}
+
 function valorDe(idioma, cambiar) {
   const enIngles = idioma === 'en'
   return {
@@ -381,8 +392,9 @@ function valorDe(idioma, cambiar) {
     // Mensaje de un aviso del servidor en el idioma activo.
     aviso: (aviso) => (enIngles ? mensajeAvisoEn(aviso) : aviso.mensaje),
     // Respuesta del asistente en el idioma activo (en inglés se rehace con la misma carta).
-    respuestaAsistente: (respuesta, platos = [], alergenos = []) =>
-      enIngles ? respuestaAsistenteEn(respuesta, platos, alergenos) : respuesta.respuesta,
+    // `idiomaRespuesta` permite responder en inglés si la pregunta se ha escrito en inglés.
+    respuestaAsistente: (respuesta, platos = [], alergenos = [], idiomaRespuesta = idioma) =>
+      idiomaRespuesta === 'en' ? respuestaAsistenteEn(respuesta, platos, alergenos) : respuesta.respuesta,
     // `alergenos` es la lista de la carta: en español se usan sus nombres.
     nombres: (codigos, alergenos) =>
       idioma === 'en' ? codigos.map((c) => ALERGENOS_EN[c] ?? c) : nombresDe(codigos, alergenos),

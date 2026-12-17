@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../src/ia.js', () => ({ pedirJson: vi.fn(), iaConfigurada: vi.fn(() => true) }));
 
 const { pedirJson } = await import('../src/ia.js');
-const { extraerConIA, responderConIA, respuestaValida } = await import('../src/asistenteIA.js');
+const { esPreguntaEnIngles, extraerConIA, responderConIA, respuestaValida } = await import('../src/asistenteIA.js');
 
 // Forma de leerCatalogo(db): la IA no debe recibir la ficha.
 const plato = (id, nombre, alias) => ({
@@ -101,5 +101,18 @@ describe('responderConIA (preguntas generales de la carta)', () => {
     expect(respuestaValida('La ensaladilla lleva atún.')).toBe(true);
     expect(respuestaValida('Es apta para celíacos.')).toBe(false);
     expect(respuestaValida('Es allergen-free.')).toBe(false);
+  });
+
+  it('detecta preguntas en inglés y manda idioma en al pedir la respuesta', async () => {
+    expect(esPreguntaEnIngles('What is the cheapest dish?')).toBe(true);
+    expect(esPreguntaEnIngles('Are there vegan options?')).toBe(true);
+    expect(esPreguntaEnIngles('¿Cuál es el plato más barato?')).toBe(false);
+    expect(esPreguntaEnIngles('¿Lleva leche la tarta de queso?')).toBe(false);
+    pedirJson.mockResolvedValue({ respuesta: 'The cheapest dish is the mineral water.' });
+    expect(await responderConIA({ pregunta: 'What is the cheapest dish?', platos: PLATOS })).toBe('The cheapest dish is the mineral water.');
+    const { usuario, sistema } = pedirJson.mock.calls[0][0];
+    const enviado = JSON.parse(usuario);
+    expect(enviado.idioma).toBe('en');
+    expect(sistema).toMatch(/campo idioma/);
   });
 });

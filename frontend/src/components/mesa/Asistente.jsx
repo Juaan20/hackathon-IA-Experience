@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { preguntarAsistente } from '../../api.js'
 import { botonPrincipal, campo, etiquetaCambio } from '../../estilos.js'
 import { mensajeDe } from '../../formato.js'
-import { useIdioma } from '../../idioma.js'
+import { esPreguntaEnIngles, useIdioma } from '../../idioma.js'
 import AvisoApp from '../AvisoApp.jsx'
 import AvatarCocinero from './AvatarCocinero.jsx'
 
@@ -29,10 +29,12 @@ export default function Asistente({ sinIA = false, platos = [], alergenos = [] }
   const [respuesta, setRespuesta] = useState(null)
   const [error, setError] = useState(null)
   const [cargando, setCargando] = useState(false)
+  const [enIngles, setEnIngles] = useState(false)
 
   async function preguntar(texto) {
     if (cargando || !texto.trim()) return
     setPregunta(texto)
+    setEnIngles(esPreguntaEnIngles(texto))
     setCargando(true)
     setRespuesta(null)
     setError(null)
@@ -69,7 +71,7 @@ export default function Asistente({ sinIA = false, platos = [], alergenos = [] }
         {cargando && <p className="h-14 rounded-lg bg-linea motion-safe:animate-pulse"><span className="sr-only">{t.consultando}</span></p>}
         {respuesta && (
           <div className="rounded-lg border-2 border-control p-3">
-            <p lang="es" className="text-lg font-bold leading-snug">{respuestaAsistente(respuesta, platos, alergenos)}</p>
+            <p className="text-lg font-bold leading-snug">{respuestaAsistente(respuesta, platos, alergenos, enIngles ? 'en' : undefined)}</p>
             <p className={`mt-2 ${etiquetaCambio}`}>{respuesta.modo === 'ia' ? t.conIA : t.sinIA}</p>
           </div>
         )}

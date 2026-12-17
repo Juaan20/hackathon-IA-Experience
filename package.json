@@ -8,9 +8,11 @@
     "build": "npm ci --include=dev --prefix frontend && npm run build --prefix frontend && npm ci --prefix backend",
     "start": "npm start --prefix backend",
     "e2e": "npm run build --prefix frontend && playwright test",
-    "e2e:ia": "npm run build --prefix frontend && playwright test ia-real"
+    "e2e:ia": "npm run build --prefix frontend && playwright test ia-real",
+    "doc:pdf": "node scripts/generar-pdf.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0"
+    "@playwright/test": "^1.66.0",
+    "marked": "^18.4.2"
   }
 }

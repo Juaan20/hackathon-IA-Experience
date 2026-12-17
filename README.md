@@ -39,7 +39,7 @@ backend/
 frontend/
   src/pages/      Portada, Mesa, Cocina, Tpv, Panel, Entrar, EditorCarta, Ajustes
   src/components/ componentes de mesa, cocina, panel y dueño
-docs/             plan, diseño, pitch, guía de demo
+doc/              índice, arquitectura, diseño, demo, pitch y plan detallado
 ```
 
 ## Requisitos
@@ -132,6 +132,9 @@ Los tests del backend usan SQLite en memoria, desactivan la IA real y simulan `f
 ## Documentación
 
 - `backend/README.md` — arquitectura del backend, modelo de datos, contrato de la API y decisiones de seguridad.
-- `docs/plan.md` — funcionalidades, contrato de la API y criterios de aceptación.
-- `docs/diseno.md` — sistema visual.
-- `docs/demo.md` — guion de demostración.
+- `doc/README.md` — índice de la documentación y qué leer según lo que busques.
+- `doc/el-problema-y-la-solucion.md` y `doc/como-ver-la-demo.md` — qué resuelve y cómo verla paso a paso.
+- `doc/arquitectura.md` — cómo está montada la aplicación.
+- `doc/plan.md` — plan técnico detallado y contrato de la API.
+- `doc/diseno.md` — sistema visual.
+- `doc/trabajo/datos-demo.md` — datos detallados de la demo «El Somarda».

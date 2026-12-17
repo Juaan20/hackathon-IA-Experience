@@ -6,12 +6,25 @@ import { useIdioma } from '../../idioma.js'
 import AvisoApp from '../AvisoApp.jsx'
 import AvatarCocinero from './AvatarCocinero.jsx'
 
-// Los ejemplos van en español en los dos idiomas: el asistente lee las fichas en español.
-const EJEMPLOS = ['¿El arroz meloso de setas lleva marisco?', '¿La tarta del día lleva frutos secos?', '¿Qué platos llevan sésamo?']
+// Los ejemplos se construyen con platos reales de la carta (en español en los dos idiomas: el asistente lee las fichas en español).
+function ejemplosDe(platos, alergenos) {
+  const revisados = platos.filter((p) => p.ficha_revisada)
+  const conAlergeno = revisados.find((p) => p.alergenos?.length)
+  const primero = conAlergeno ?? revisados[0] ?? platos[0]
+  const sinRevisar = platos.find((p) => !p.ficha_revisada && p.id !== primero?.id)
+  const segundo = sinRevisar ?? revisados.find((p) => p.id !== primero?.id) ?? platos.find((p) => p.id !== primero?.id)
+  const nombreAlergeno = (codigo) => alergenos.find((a) => a.codigo === codigo)?.nombre ?? codigo
+  const ejemplos = []
+  if (primero) ejemplos.push(`¿Lleva ${nombreAlergeno(primero.alergenos?.[0] ?? 'leche')} el plato ${primero.nombre}?`)
+  if (segundo) ejemplos.push(`¿Lleva leche el plato ${segundo.nombre}?`)
+  ejemplos.push('¿Qué platos llevan sésamo?')
+  return ejemplos
+}
 
 // Como components/Preguntas.jsx, con los textos traducidos (F35).
 export default function Asistente({ sinIA = false, platos = [], alergenos = [] }) {
   const { t, respuestaAsistente } = useIdioma()
+  const ejemplos = ejemplosDe(platos, alergenos)
   const [pregunta, setPregunta] = useState('')
   const [respuesta, setRespuesta] = useState(null)
   const [error, setError] = useState(null)
@@ -64,7 +77,7 @@ export default function Asistente({ sinIA = false, platos = [], alergenos = [] }
       </div>
       <p className="mt-4 font-semibold">{t.ejemplos}</p>
       <ul className="mt-1 space-y-2">
-        {EJEMPLOS.map((ejemplo) => (
+        {ejemplos.map((ejemplo) => (
           <li key={ejemplo}>
             <button
               type="button"

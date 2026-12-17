@@ -23,6 +23,28 @@ const PERIODOS = [
 const PREVISION = ['prevision', 'previsiones', 'prever', 'prepara', 'preparar', 'preparo', 'que preparo', 'cuanto preparo'];
 const MARGEN_CATEGORIA = ['margen', 'margenes', 'beneficio', 'beneficios', 'ganancia', 'ganancias', 'rentable', 'rentabilidad', 'deja', 'dejan', 'dejar'];
 
+// Caché en memoria por restaurante y pregunta: 60 s para no servir cifras viejas y no gastar cupo de IA
+// si el dueño repite la misma pregunta en el ensayo. `limpiarCacheChat` es para los tests.
+const CACHE_TTL_MS = 60_000;
+const CACHE_MAX = 200;
+const cache = new Map();
+export const limpiarCacheChat = () => cache.clear();
+const claveCache = ({ pregunta, sinIa, restauranteId }) =>
+  `${restauranteId ?? ''}|${sinIa ? 'sin' : 'con'}|${normalizar(pregunta).trim()}`;
+function leerCache(clave, ahoraMs) {
+  const guardado = cache.get(clave);
+  if (!guardado) return null;
+  if (ahoraMs - guardado.en > CACHE_TTL_MS) {
+    cache.delete(clave);
+    return null;
+  }
+  return structuredClone(guardado.respuesta);
+}
+function guardarCache(clave, respuesta, ahoraMs) {
+  while (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+  cache.set(clave, { en: ahoraMs, respuesta: structuredClone(respuesta) });
+}
+
 const PROHIBIDAS = /(?<![\p{L}\d])(segur[oa]s?|apt[oa]s?)(?![\p{L}\d])/u;
 const NUMEROS = /\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g;
 const euros = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -261,8 +283,18 @@ function responderCategoria(dict, { ahora, restauranteId }) {
   };
 }
 
+export async function responderChat(entrada) {
+  const clave = claveCache(entrada);
+  const ahoraMs = Date.now();
+  const guardada = leerCache(clave, ahoraMs);
+  if (guardada) return guardada;
+  const respuesta = await resolverChat(entrada);
+  guardarCache(clave, respuesta, ahoraMs);
+  return respuesta;
+}
+
 // 7.3: interpretar (IA solo si el diccionario no tiene orden), consultar y redactar (IA validada).
-export async function responderChat({ pregunta, sinIa = false, ahora = new Date(), restauranteId }) {
+async function resolverChat({ pregunta, sinIa = false, ahora = new Date(), restauranteId }) {
   const sinEntender = { respuesta: NO_ENTIENDE, consulta: null, platos: [], contexto: [], detalle: [], modo: 'diccionario' };
   const dict = interpretarConDiccionario(pregunta);
   if (dict.ambiguo || dict.tipo === 'no_entendido') return sinEntender;

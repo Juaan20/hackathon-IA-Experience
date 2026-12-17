@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/ia.js', () => ({ pedirJson: vi.fn(), iaConfigurada: vi.fn(() => true) }));
 
 const { pedirJson } = await import('../src/ia.js');
-const { construirPlantilla, responderChat } = await import('../src/chat.js');
+const { construirPlantilla, limpiarCacheChat, responderChat } = await import('../src/chat.js');
 const { consultarRentabilidad, leerHoy, leerPrevision, leerTendencia } = await import('../src/panel.js');
 const { sembrar } = await import('../src/seed.js');
 
@@ -18,6 +18,7 @@ const fechaCorta = (fecha) => `${fecha.slice(8, 10)}/${fecha.slice(5, 7)}`;
 beforeEach(() => {
   sembrar(AHORA);
   pedirJson.mockReset();
+  limpiarCacheChat();
   PLANTILLA = construirPlantilla({
     consulta: CONSULTA_DEMO,
     platos: consultarRentabilidad({ ...CONSULTA_DEMO, ahora: AHORA }).platos.slice(0, 3),
@@ -154,5 +155,42 @@ describe('responderChat', () => {
     expect(margen.contexto).toEqual(['Últimos 28 días', 'Por margen']);
     expect(margen.respuesta).toContain(`la categoría con más margen es ${topMargen.nombre}`);
     expect(margen.detalle[0].nombre).toBe(topMargen.nombre);
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('caché', () => {
+  it('la misma pregunta repetida sale de caché y no vuelve a llamar a la IA', async () => {
+    const redaccion = 'Los martes, el Arroz meloso de setas deja 415,36 € con 44 unidades.';
+    pedirJson.mockResolvedValue({ respuesta: redaccion });
+    const uno = await responderChat({ pregunta: PREGUNTA, ahora: AHORA });
+    const dos = await responderChat({ pregunta: PREGUNTA, sinIa: false, ahora: AHORA });
+    expect(uno.modo).toBe('ia');
+    expect(dos).toEqual(uno);
+    expect(pedirJson).toHaveBeenCalledTimes(1);
+  });
+
+  it('caduca a los 60 s', async () => {
+    let momento = 1_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => momento);
+    pedirJson.mockResolvedValue({ respuesta: null });
+    await responderChat({ pregunta: PREGUNTA, ahora: AHORA });
+    expect(pedirJson).toHaveBeenCalledTimes(1);
+
+    momento += 61_000;
+    await responderChat({ pregunta: PREGUNTA, ahora: AHORA });
+    expect(pedirJson).toHaveBeenCalledTimes(2);
+  });
+
+  it('separa sin_ia y no cachea entre preguntas distintas', async () => {
+    pedirJson.mockResolvedValue({ respuesta: null });
+    await responderChat({ pregunta: PREGUNTA, ahora: AHORA });
+    await responderChat({ pregunta: PREGUNTA, sinIa: true, ahora: AHORA });
+    expect(pedirJson).toHaveBeenCalledTimes(1); // sin_ia no llama a la IA
+    await responderChat({ pregunta: '¿Qué platos se venden más?', ahora: AHORA });
+    expect(pedirJson).toHaveBeenCalledTimes(2);
   });
 });

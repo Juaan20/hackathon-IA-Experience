@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../src/ia.js', () => ({ pedirJson: vi.fn(), iaConfigurada: vi.fn(() => false) }));
 
 const { app, sembrar, CLAVE, entrarDemo } = await import('./ayuda.js');
+const { limpiarCacheChat } = await import('../src/chat.js');
 const request = (await import('supertest')).default;
 
 // Etapa 5 (decisión 16): el panel se abre con la sesión del dueño, no con la clave de cocina.
@@ -19,7 +20,10 @@ beforeAll(async () => {
   sembrar();
   cookie = await entrarDemo();
 });
-beforeEach(() => sembrar());
+beforeEach(() => {
+  sembrar();
+  limpiarCacheChat();
+});
 
 describe('rutas del panel', () => {
   it('sin sesión da 401 en panel, chat y previsión, aunque lleve la clave de cocina (T23)', async () => {

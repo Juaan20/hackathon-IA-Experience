@@ -1,9 +1,10 @@
 import { CookingPot, GlassWater } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { crearCategoria, leerCartaDueno, leerEnlacesMesas, marcarAgotado, renombrarCategoria } from '../api.js'
+import { crearCategoria, leerCartaDueno, leerEnlacesMesas, renombrarCategoria } from '../api.js'
 import AvisoApp from '../components/AvisoApp.jsx'
 import ImagenPlato from '../components/ImagenPlato.jsx'
+import BotonAgotado from '../components/dueno/BotonAgotado.jsx'
 import FormPlato from '../components/dueno/FormPlato.jsx'
 import MenuDia from '../components/dueno/MenuDia.jsx'
 import Mesas from '../components/dueno/Mesas.jsx'
@@ -227,21 +228,7 @@ function Categoria({ categoria, platos, alergenos, alRenombrada, alEditar, alNue
 }
 
 function FilaPlato({ plato, alergenos, alEditar, alCambiar }) {
-  const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState(null)
-
-  async function cambiarAgotado() {
-    setOcupado(true)
-    setError(null)
-    try {
-      const nuevo = await marcarAgotado(plato.id, !plato.agotado)
-      alCambiar({ ...nuevo, id: plato.id, agotado: nuevo?.agotado ?? !plato.agotado })
-    } catch (fallo) {
-      setError(mensajeDe(fallo, 'No se ha podido cambiar. Inténtalo de nuevo.'))
-    } finally {
-      setOcupado(false)
-    }
-  }
 
   return (
     <li className="py-1">
@@ -259,18 +246,7 @@ function FilaPlato({ plato, alergenos, alEditar, alCambiar }) {
             </span>
           </span>
         </button>
-        <button
-          type="button"
-          aria-pressed={Boolean(plato.agotado)}
-          aria-label={`Agotado: ${plato.nombre}`}
-          disabled={ocupado}
-          onClick={cambiarAgotado}
-          className={`min-h-11 w-28 shrink-0 rounded-full border-2 px-2 font-bold active:translate-y-px ${
-            plato.agotado ? 'border-tinta bg-tinta text-white hover:bg-tinta-suave' : 'border-control bg-papel text-tinta hover:bg-boli-claro'
-          }`}
-        >
-          {plato.agotado ? 'Agotado' : 'Disponible'}
-        </button>
+        <BotonAgotado plato={plato} alCambiar={alCambiar} alError={setError} />
       </div>
       {error && <div className="mt-1"><AvisoApp>{error}</AvisoApp></div>}
     </li>

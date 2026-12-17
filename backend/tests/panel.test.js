@@ -118,6 +118,10 @@ describe('panel.js', () => {
       unidades: [9, 10, 11, 9],
       media: 9.75,
       preparar: 10,
+      minimo: 9,
+      maximo: 11,
+      tiene_historia: true,
+      agotado: false,
     });
   });
 

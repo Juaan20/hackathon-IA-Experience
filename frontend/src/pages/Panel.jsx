@@ -10,6 +10,7 @@ import GraficoSemana from '../components/panel/GraficoSemana.jsx'
 import GraficoTendencia from '../components/panel/GraficoTendencia.jsx'
 import Hoy from '../components/panel/Hoy.jsx'
 import Prevision from '../components/panel/Prevision.jsx'
+import QuedaPoco from '../components/panel/QuedaPoco.jsx'
 import Rentabilidad from '../components/panel/Rentabilidad.jsx'
 import { etiquetaCambio } from '../estilos.js'
 import { useConsulta } from '../usarConsulta.js'
@@ -40,6 +41,7 @@ function Contenido({ sinIA, rid, puedeEnviar = false }) {
         {sinIA && <p className={etiquetaCambio}>Modo sin IA</p>}
       </div>
       <AhoraMismo hoy={datos?.hoy} rid={rid} />
+      <QuedaPoco platos={datos?.vendido_hoy} />
       <Hoy hoy={datos?.hoy} tendencia={tendencia} sinConexion={sinConexion} />
       {tendencia && (
         <>

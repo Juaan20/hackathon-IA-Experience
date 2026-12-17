@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { preguntarChat } from '../../api.js'
@@ -70,6 +70,34 @@ test.each([
   await userEvent.type(campo(), '¿Qué vendo más?{Enter}')
   expect(await screen.findByRole('alert')).toHaveTextContent(texto)
   expect(preguntar()).toBeEnabled()
+})
+
+test('pinta «Cómo se ha calculado» con los filtros y los datos que devuelve la API', async () => {
+  preguntarChat.mockResolvedValue({
+    ...RESPUESTA,
+    contexto: ['Últimos 28 días (19/11–16/12)', 'Martes', 'Margen total'],
+    detalle: [
+      { nombre: 'Arroz meloso de setas', valor: '415,36 € · 44 unidades' },
+      { nombre: 'Entrecot con patatas', valor: '287,99 € · 31 unidades' },
+    ],
+  })
+  render(<Chatbot />)
+  await userEvent.type(campo(), '¿Qué me conviene?{Enter}')
+  const filtros = await screen.findByRole('list', { name: 'Filtros de la consulta' })
+  expect(within(filtros).getAllByRole('listitem').map((li) => li.textContent))
+    .toEqual(['Últimos 28 días (19/11–16/12)', 'Martes', 'Margen total'])
+  const datos = screen.getByRole('list', { name: 'Datos de la consulta' })
+  expect(within(datos).getAllByRole('listitem').map((li) => li.textContent))
+    .toEqual(['Arroz meloso de setas415,36 € · 44 unidades', 'Entrecot con patatas287,99 € · 31 unidades'])
+  expect(screen.getByText('Cómo se ha calculado')).toBeVisible()
+})
+
+test('sin contexto ni detalle (respuesta antigua o ayuda) no pinta el bloque de cálculo', async () => {
+  preguntarChat.mockResolvedValue(RESPUESTA)
+  render(<Chatbot />)
+  await userEvent.type(campo(), '¿Qué me conviene?{Enter}')
+  await screen.findByText(RESPUESTA.respuesta)
+  expect(screen.queryByText('Cómo se ha calculado')).not.toBeInTheDocument()
 })
 
 test('la pregunta no pasa de 300 caracteres', () => {

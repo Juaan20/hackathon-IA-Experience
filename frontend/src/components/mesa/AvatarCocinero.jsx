@@ -145,9 +145,9 @@ function Cocinero({ pose }) {
             <path d="M34 112 C28 100 32 88 44 81" fill="none" stroke="#d9c8b8" strokeWidth="1.2" strokeLinecap="round" />
             <circle cx="47" cy="79" r="5.2" fill={`url(#${id}-piel)`} />
             <g className="avatar-puntos">
-              <circle cx="88" cy="31" r="2.6" fill="#ffffff" stroke="#1f3fbf" strokeWidth="1.2" />
-              <circle cx="94" cy="24" r="3.4" fill="#ffffff" stroke="#1f3fbf" strokeWidth="1.2" />
-              <circle cx="102" cy="16" r="4.4" fill="#ffffff" stroke="#1f3fbf" strokeWidth="1.2" />
+              <circle cx="88" cy="31" r="2.6" fill="#ffffff" stroke="#462C29" strokeWidth="1.2" />
+              <circle cx="94" cy="24" r="3.4" fill="#ffffff" stroke="#462C29" strokeWidth="1.2" />
+              <circle cx="102" cy="16" r="4.4" fill="#ffffff" stroke="#462C29" strokeWidth="1.2" />
             </g>
           </>
         ) : responde ? (
@@ -157,7 +157,7 @@ function Cocinero({ pose }) {
             <circle cx="106" cy="83" r="5.2" fill={`url(#${id}-piel)`} />
             <path d="M105 84 L110 71" stroke="#a9713f" strokeWidth="3" strokeLinecap="round" />
             <ellipse cx="111" cy="68" rx="4" ry="5.2" transform="rotate(22 111 68)" fill="#c58b55" stroke="#a9713f" strokeWidth="1.2" />
-            <g className="avatar-brillo" fill="none" stroke="#1f3fbf" strokeWidth="1.8" strokeLinecap="round">
+            <g className="avatar-brillo" fill="none" stroke="#462C29" strokeWidth="1.8" strokeLinecap="round">
               <path d="M99 51 L101 47" />
               <path d="M106 56 L110 54" />
               <path d="M92 55 L90 51" />

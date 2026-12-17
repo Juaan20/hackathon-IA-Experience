@@ -9,6 +9,7 @@ import {
   registrar, renombrarCategoria, salir, subirLogo, sugerirPlato,
 } from '../api.js'
 import { CARTA } from '../datosPrueba.js'
+import MenuDueno from '../components/dueno/MenuDueno.jsx'
 import Ajustes from './Ajustes.jsx'
 import Cocina from './Cocina.jsx'
 import EditorCarta from './EditorCarta.jsx'
@@ -373,6 +374,14 @@ test('Ajustes: subir y quitar el logo del lugar', async () => {
   await waitFor(() => expect(quitarLogo).toHaveBeenCalledOnce())
   expect(await screen.findByText('Elegir logo')).toBeVisible()
   expect(region.querySelector('img')).toBeNull()
+})
+
+test('Menú del dueño: enseña el logo del restaurante y, sin logo, el icono genérico', () => {
+  const con = { ...CUENTA, restaurante: { ...CUENTA.restaurante, logo: '/api/r/k3m9x2qa/logo?v=2' } }
+  const { container, rerender } = render(<MemoryRouter><MenuDueno cuenta={con} /></MemoryRouter>)
+  expect(container.querySelector('aside img[src="/api/r/k3m9x2qa/logo?v=2"]')).not.toBeNull()
+  rerender(<MemoryRouter><MenuDueno cuenta={{ ...con, restaurante: { ...con.restaurante, logo: null } }} /></MemoryRouter>)
+  expect(container.querySelector('aside img')).toBeNull()
 })
 
 test('Ajustes: color de la carta, lema con vista previa', async () => {

@@ -18,7 +18,7 @@ const panel = (nombrePlato, hoy = HOY) => ({
 })
 const PREVISION = {
   fecha: '2026-12-17', dia_semana: 4, fechas_usadas: ['2026-12-10', '2026-12-03', '2026-11-26', '2026-11-19'],
-  platos: [{ plato_id: 9, nombre: 'Entrecot con patatas', unidades: [9, 10, 11, 9], media: 9.75, preparar: 10 }],
+  platos: [{ plato_id: 9, nombre: 'Entrecot con patatas', unidades: [9, 10, 11, 9], media: 9.75, preparar: 10, minimo: 9, maximo: 11, tiene_historia: true, agotado: false }],
 }
 
 // Etapa 5: el panel se abre con la sesión del dueño.
@@ -149,9 +149,9 @@ test('la previsión va de hoy a hoy + 6 en hora de Madrid, empieza en mañana y 
   expect([...fecha.options].map((o) => o.value)).toEqual(
     ['2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22'])
   expect(leerPrevision).toHaveBeenCalledExactlyOnceWith('2026-12-17')
-  const prevision = screen.getByRole('region', { name: /^Previsión/ })
+  const prevision = screen.getByRole('region', { name: 'Preparar mañana' })
   expect(prevision).toHaveTextContent('Media de los 4 jueves anteriores: 10 de diciembre, 3 de diciembre, 26 de noviembre y 19 de noviembre.')
-  expect(within(prevision).getByRole('row', { name: /Entrecot con patatas.*media 9,75 10$/ })).toBeVisible()
+  expect(within(prevision).getByRole('row', { name: /^Entrecot con patatas ?Entre 9 y 11 · vendidas 9, 10, 11 y 9 ?10 ?media 9,8$/ })).toBeVisible()
 })
 
 test.each([['/panel', false], ['/panel?ia=no', true]])('%s manda sin_ia: %s al chatbot', async (ruta, sin_ia) => {

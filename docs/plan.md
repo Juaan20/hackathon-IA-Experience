@@ -918,9 +918,14 @@ Si el cambio no está permitido, por ejemplo anular algo ya `listo`, 409:
     "categorias": [
       { "categoria_id": 2, "nombre": "Principales", "ventas_centimos": 912300, "margen_centimos": 601200 }
     ]
-  }
+  },
+  "vendido_hoy": [
+    { "plato_id": 9, "nombre": "Entrecot con patatas", "agotado": false, "prevision": 10, "vendidas": 8 }
+  ]
 }
 ```
+
+**`vendido_hoy`** (reto 4): unidades vendidas hoy (fecha de Madrid, pedidos en `recibido`, `preparando`, `listo` o `servido`) frente a la previsión de hoy (`prevision` es el `preparar` de `GET /api/panel/prevision?fecha=hoy`). Solo trae los platos con `tiene_historia` y `preparar` mayor que 0. El panel decide el aviso: «Queda poco» desde el 80 % de la previsión y «Previsión superada» si `vendidas` pasa de `prevision`.
 
 **`tendencia`** (panel visual, ampliación del 16/12): los mismos 28 días que `rentabilidad` (`desde`..`hasta`), sin filtros. `dias` trae los 28 días en orden, del más antiguo a hoy, con 0 en los días sin ventas. `categorias` suma las ventas y el margen de esos 28 días por categoría, de más a menos ventas, solo las que tienen ventas. Igual que en `hoy`, una línea sin coste cuenta en ventas pero no en margen.
 
@@ -972,10 +977,12 @@ Las ventas van sin IVA. `dia_semana` es `null` sin filtro. `ultimas` trae 5, de 
   "dia_semana": 4,
   "fechas_usadas": ["2026-12-10", "2026-12-03", "2026-11-26", "2026-11-19"],
   "platos": [
-    { "plato_id": 9, "nombre": "Entrecot con patatas", "unidades": [9, 10, 11, 9], "media": 9.75, "preparar": 10 }
+    { "plato_id": 9, "nombre": "Entrecot con patatas", "unidades": [9, 10, 11, 9], "media": 9.75, "preparar": 10, "minimo": 9, "maximo": 11, "tiene_historia": true, "agotado": false }
   ]
 }
 ```
+
+Reto 4: `minimo` y `maximo` son las unidades más bajas y más altas de las 4 fechas. `tiene_historia` es `true` si el restaurante tuvo algún pedido de venta en esas fechas, aunque el plato vendiera 0; con `false`, el 0 es «sin datos». Es igual para todos los platos. `agotado` es el estado actual del plato.
 
 **Etapa 5 · POST `/api/cuenta/registro`** → 201 y cabecera `Set-Cookie: sesion=...`. `GET /api/cuenta`, `entrar` y `PUT /api/dueno/restaurante` devuelven el mismo objeto **Cuenta**:
 

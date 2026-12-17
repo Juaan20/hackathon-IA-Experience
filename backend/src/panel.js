@@ -148,6 +148,7 @@ export function leerPanel({ dia_semana = null, orden = 'margen_total', ahora = n
     hoy: leerHoy(ahora, restauranteId),
     rentabilidad: consultarRentabilidad({ dia_semana, orden, ahora, restauranteId }),
     tendencia: leerTendencia(ahora, restauranteId),
+    vendido_hoy: leerVendidoHoy(ahora, restauranteId),
   };
 }
 
@@ -168,12 +169,33 @@ export function leerPrevision(fecha = null, ahora = new Date(), restauranteId = 
      GROUP BY pe.fecha, l.plato_id`,
   ).all(restauranteId, ...fechas_usadas);
   const ventas = new Map(filas.map((f) => [`${f.fecha}|${f.plato_id}`, f.unidades]));
+  // Reto 4: si el restaurante no tuvo pedidos esas fechas, un 0 es «sin datos», no «no se vende».
+  const tiene_historia = db.prepare(
+    `SELECT 1 FROM pedidos WHERE restaurante_id = ? AND estado IN ${ESTADOS_VENTA} AND fecha IN (?, ?, ?, ?) LIMIT 1`,
+  ).get(restauranteId, ...fechas_usadas) !== undefined;
 
-  const platos = db.prepare('SELECT id, nombre FROM platos WHERE restaurante_id = ? AND oculto = 0 ORDER BY id').all(restauranteId).map((plato) => {
+  const platos = db.prepare('SELECT id, nombre, agotado FROM platos WHERE restaurante_id = ? AND oculto = 0 ORDER BY id').all(restauranteId).map((plato) => {
     const unidades = fechas_usadas.map((f) => ventas.get(`${f}|${plato.id}`) ?? 0);
     const media = unidades.reduce((a, b) => a + b, 0) / 4;
-    return { plato_id: plato.id, nombre: plato.nombre, unidades, media, preparar: Math.ceil(media) };
+    return {
+      plato_id: plato.id, nombre: plato.nombre, unidades, media, preparar: Math.ceil(media),
+      minimo: Math.min(...unidades), maximo: Math.max(...unidades), tiene_historia, agotado: plato.agotado === 1,
+    };
   }).sort((a, b) => b.preparar - a.preparar || a.plato_id - b.plato_id);
 
   return { fecha: elegida, dia_semana, fechas_usadas, platos };
+}
+
+// Reto 4: lo vendido hoy por plato frente a la previsión de hoy. El aviso de «queda poco» lo decide el panel.
+export function leerVendidoHoy(ahora = new Date(), restauranteId = DEMO) {
+  const hoy = fechaMadrid(ahora);
+  const vendidas = new Map(db.prepare(
+    `SELECT l.plato_id, SUM(l.cantidad) AS unidades
+     FROM lineas l JOIN pedidos pe ON pe.numero = l.pedido_numero
+     WHERE pe.restaurante_id = ? AND pe.estado IN ${ESTADOS_VENTA} AND pe.fecha = ?
+     GROUP BY l.plato_id`,
+  ).all(restauranteId, hoy).map((f) => [f.plato_id, f.unidades]));
+  return leerPrevision(hoy, ahora, restauranteId).platos
+    .filter((p) => p.tiene_historia && p.preparar > 0)
+    .map((p) => ({ plato_id: p.plato_id, nombre: p.nombre, agotado: p.agotado, prevision: p.preparar, vendidas: vendidas.get(p.plato_id) ?? 0 }));
 }

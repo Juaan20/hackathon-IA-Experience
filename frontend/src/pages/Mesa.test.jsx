@@ -55,7 +55,7 @@ async function revisarPlato(plato, nota) {
 
 test('la revisión pinta el cambio, las alergias y el aviso, y envía aceptándolo', async () => {
   abrirMesa()
-  await revisarPlato(/Arroz meloso/, NOTA)
+  await revisarPlato(/^Arroz meloso/, NOTA)
 
   expect(crearPedido).toHaveBeenCalledExactlyOnceWith({
     mesa: 4, alergenos_marcados: [], sin_ia: false, lineas: [{ plato_id: 7, cantidad: 1, nota: NOTA }], menus: [],
@@ -71,7 +71,7 @@ test('la revisión pinta el cambio, las alergias y el aviso, y envía aceptándo
 
 test('lo recordado viaja en la ronda siguiente, que sin aviso se envía con false', async () => {
   abrirMesa()
-  await revisarPlato(/Arroz meloso/, NOTA)
+  await revisarPlato(/^Arroz meloso/, NOTA)
   await pulsar('Recordar para las próximas rondas')
   expect(screen.getByText('Recordadas en este móvil: crustáceos, moluscos')).toBeVisible()
   expect(screen.getByRole('button', { name: 'Mis alergias: 2' })).toBeVisible()
@@ -80,7 +80,7 @@ test('lo recordado viaja en la ronda siguiente, que sin aviso se envía con fals
   crearPedido.mockResolvedValue(POLLO)
   confirmarPedido.mockResolvedValue(enviado(POLLO))
   await pulsar('Pedir otra ronda')
-  await revisarPlato(/Pollo asado/)
+  await revisarPlato(/^Pollo asado/)
   expect(crearPedido).toHaveBeenLastCalledWith({
     mesa: 4, alergenos_marcados: ['crustaceos', 'moluscos'], sin_ia: false, lineas: [{ plato_id: 12, cantidad: 1, nota: '' }], menus: [],
   })
@@ -92,7 +92,7 @@ test('lo recordado viaja en la ronda siguiente, que sin aviso se envía con fals
 
 test('el móvil muestra que cocina ha visto el aviso y, si anula, vuelve a la carta y deja de consultar', async () => {
   abrirMesa()
-  await revisarPlato(/Arroz meloso/, NOTA)
+  await revisarPlato(/^Arroz meloso/, NOTA)
   await pulsar('Enviar con aviso a cocina')
   expect(await screen.findByText('Recibido')).toBeVisible()
 
@@ -128,7 +128,7 @@ test('"No es una alergia" manda la lista completa y la nota deja de estar rodead
     })),
   })
   const { container } = abrirMesa()
-  await revisarPlato(/Arroz meloso/, NOTA)
+  await revisarPlato(/^Arroz meloso/, NOTA)
   expect(container.querySelector('.rodeado')).toHaveTextContent('marisco')
 
   corregirPedido.mockResolvedValue(corregido('moluscos'))
@@ -152,10 +152,10 @@ test('con ?ia=no se ve "Modo sin IA" y el pedido y el asistente piden sin_ia', a
   expect(screen.getByText('Modo sin IA')).toBeVisible()
 
   const asistente = within(screen.getByRole('region', { name: 'Pregunta por un alérgeno' }))
-  await usuario.click(asistente.getByRole('button', { name: /tarta del día/ }))
+  await usuario.click(await asistente.findByRole('button', { name: /Tarta del día/ }))
   await waitFor(() => expect(preguntarAsistente).toHaveBeenCalledWith(expect.objectContaining({ sin_ia: true })))
 
-  await revisarPlato(/Arroz meloso de setas.*15,00/)
+  await revisarPlato(/^Arroz meloso de setas.*15,00/)
   expect(crearPedido).toHaveBeenCalledWith(expect.objectContaining({ mesa: 5, sin_ia: true }))
 })
 
@@ -196,19 +196,19 @@ test('la ficha muestra el sello Vegano o Vegetariano solo si está marcado y se 
       : p.id === 12 ? { ...p, vegano: false, vegetariano: true } : p)),
   })
   abrirMesa()
-  expect(within(await screen.findByRole('button', { name: /Arroz meloso/ })).getByRole('img', { name: 'Vegano' })).toBeVisible()
-  expect(within(screen.getByRole('button', { name: /Pollo asado/ })).getByRole('img', { name: 'Vegetariano' })).toBeVisible()
-  await pulsar(/Arroz meloso/)
+  expect(within(await screen.findByRole('button', { name: /^Arroz meloso/ })).getByRole('img', { name: 'Vegano' })).toBeVisible()
+  expect(within(screen.getByRole('button', { name: /^Pollo asado/ })).getByRole('img', { name: 'Vegetariano' })).toBeVisible()
+  await pulsar(/^Arroz meloso/)
   expect(within(screen.getByRole('dialog')).getByText('Vegano')).toBeVisible()
   await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cerrar' }))
 
-  await pulsar(/Pollo asado/)
+  await pulsar(/^Pollo asado/)
   expect(within(screen.getByRole('dialog')).getByText('Vegetariano')).toBeVisible()
   await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cerrar' }))
 
   await pulsar('EN')
-  expect(within(screen.getByRole('button', { name: /Creamy mushroom rice/ })).getByRole('img', { name: 'Vegan' })).toBeVisible()
-  await pulsar(/Creamy mushroom rice/)
+  expect(within(screen.getByRole('button', { name: /^Creamy mushroom rice/ })).getByRole('img', { name: 'Vegan' })).toBeVisible()
+  await pulsar(/^Creamy mushroom rice/)
   expect(within(screen.getByRole('dialog')).getByText('Vegan')).toBeVisible()
 })
 
@@ -220,7 +220,7 @@ test('en inglés, la respuesta del asistente se muestra en inglés con los datos
   })
   abrirMesa()
   const asistente = within(await screen.findByRole('region', { name: 'Ask about an allergen' }))
-  await usuario.click(asistente.getByRole('button', { name: '¿El arroz meloso de setas lleva marisco?' }))
+  await usuario.click(asistente.getByRole('button', { name: '¿Lleva crustáceos el plato Arroz meloso de setas?' }))
   expect(await asistente.findByText('Creamy mushroom rice. The recipe card lists crustaceans: prawn stock. Check with the staff.')).toBeVisible()
   expect(asistente.getByText('Without AI')).toBeVisible()
 })
@@ -233,7 +233,7 @@ test('el avatar del asistente pasa de reposo a pensando y luego a responde', asy
   expect(avatar()).toHaveAttribute('data-estado', 'reposo')
 
   const asistente = within(await screen.findByRole('region', { name: 'Pregunta por un alérgeno' }))
-  await usuario.click(asistente.getByRole('button', { name: /tarta del día/ }))
+  await usuario.click(asistente.getByRole('button', { name: /Tarta del día/ }))
   expect(avatar()).toHaveAttribute('data-estado', 'pensando')
 
   await act(async () => pendiente.resolve({
@@ -247,8 +247,8 @@ test('F26: la primera vez pregunta por las alergias; «No, ninguna» se recuerda
   const { unmount } = abrirMesa()
   expect(await screen.findByRole('heading', { name: '¿Alguien de la mesa tiene alguna alergia?' })).toBeVisible()
   // Sin alergias marcadas, cada plato solo enseña sus pictogramas.
-  expect(screen.getByRole('button', { name: /Arroz meloso/ })).not.toHaveTextContent(/Contiene|La ficha no indica tus alérgenos/)
-  expect(within(screen.getByRole('button', { name: /Arroz meloso/ })).getByRole('img', { name: 'crustáceos' })).toBeVisible()
+  expect(screen.getByRole('button', { name: /^Arroz meloso/ })).not.toHaveTextContent(/Contiene|La ficha no indica tus alérgenos/)
+  expect(within(screen.getByRole('button', { name: /^Arroz meloso/ })).getByRole('img', { name: 'crustáceos' })).toBeVisible()
 
   await pulsar('No, ninguna')
   expect(screen.queryByRole('heading', { name: /tiene alguna alergia/ })).not.toBeInTheDocument()
@@ -268,14 +268,14 @@ test('F26: con alergias marcadas sale la cinta y cada plato dice lo que indica s
 
   expect(screen.getByText(/Mesa con alergia a:/)).toHaveTextContent('Mesa con alergia a: crustáceos')
   expect(screen.queryByRole('heading', { name: /tiene alguna alergia/ })).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /Arroz meloso/ })).toHaveTextContent('Contiene crustáceos')
-  expect(screen.getByRole('button', { name: /Pollo asado/ })).toHaveTextContent('La ficha no indica tus alérgenos')
-  expect(screen.getByRole('button', { name: /Tarta del día/ })).toHaveTextContent('No consta, pregunta en cocina')
+  expect(screen.getByRole('button', { name: /^Arroz meloso/ })).toHaveTextContent('Contiene crustáceos')
+  expect(screen.getByRole('button', { name: /^Pollo asado/ })).toHaveTextContent('La ficha no indica tus alérgenos')
+  expect(screen.getByRole('button', { name: /^Tarta del día/ })).toHaveTextContent('No consta, pregunta en cocina')
   expect(JSON.parse(localStorage.getItem('comanda:mesa:4'))).toMatchObject({ alergenos: ['crustaceos'], preguntado: true })
   expect(document.body.textContent).not.toMatch(PROHIBIDO)
 
   // La ficha del plato tampoco usa jerga ni promete nada.
-  await pulsar(/Pollo asado/)
+  await pulsar(/^Pollo asado/)
   const ficha = screen.getByRole('dialog')
   expect(ficha).toHaveTextContent('La ficha no indica tus alérgenos')
   expect(ficha).not.toHaveTextContent(/Ficha revisada|La ficha no indica ninguna/)
@@ -284,12 +284,12 @@ test('F26: con alergias marcadas sale la cinta y cada plato dice lo que indica s
 
 test('F29: un plato agotado sale tachado y no se puede añadir; el 409 del servidor se enseña', async () => {
   abrirMesa()
-  const tarta = await screen.findByRole('button', { name: /Tarta del día/ })
+  const tarta = await screen.findByRole('button', { name: /^Tarta del día/ })
   expect(tarta).toBeDisabled()
   expect(tarta).toHaveTextContent('Agotado')
 
   crearPedido.mockRejectedValue(Object.assign(new Error('Arroz meloso de setas está agotado. Quítalo del pedido.'), { status: 409, codigo: 'plato_agotado' }))
-  await pulsar(/Arroz meloso/)
+  await pulsar(/^Arroz meloso/)
   await pulsar('Añadir')
   await pulsar('Revisar pedido')
   expect(await screen.findByRole('alert')).toHaveTextContent('Arroz meloso de setas está agotado. Quítalo del pedido.')
@@ -309,10 +309,10 @@ test('F33: el menú del día se elige por platos y viaja en `menus`', async () =
   await pulsar('Elegir menú')
   const hoja = within(screen.getByRole('dialog'))
   expect(hoja.getByRole('button', { name: 'Añadir menú' })).toBeDisabled()
-  expect(hoja.getByRole('radio', { name: /Tarta del día/ })).toBeDisabled()
-  await usuario.click(hoja.getByRole('radio', { name: /Arroz meloso/ }))
+  expect(hoja.getByRole('radio', { name: /^Tarta del día/ })).toBeDisabled()
+  await usuario.click(hoja.getByRole('radio', { name: /^Arroz meloso/ }))
   await usuario.type(hoja.getByLabelText('Nota para cocina (primero)'), 'sin queso')
-  await usuario.click(hoja.getByRole('radio', { name: /Pollo asado/ }))
+  await usuario.click(hoja.getByRole('radio', { name: /^Pollo asado/ }))
   await usuario.click(hoja.getByRole('button', { name: 'Añadir menú' }))
 
   expect(screen.getByText(/Arroz meloso de setas, Pollo asado con limón/)).toBeVisible()
@@ -350,7 +350,7 @@ test('F35: ES/EN traduce la carta, la comida y los alérgenos, se recuerda y no 
   expect(screen.getByRole('button', { name: 'My allergies: 0' })).toBeVisible()
   expect(screen.getByRole('heading', { name: 'Does anyone at the table have a food allergy?' })).toBeVisible()
   expect(screen.getByRole('heading', { name: 'Mains' })).toBeVisible()
-  const arroz = screen.getByRole('button', { name: /Creamy mushroom rice/ })
+  const arroz = screen.getByRole('button', { name: /^Creamy mushroom rice/ })
   expect(arroz).toHaveTextContent('Creamy rice with seasonal mushrooms and Parmesan.')
   expect(within(arroz).getByRole('img', { name: 'crustaceans' })).toBeVisible()
   expect(document.documentElement.lang).toBe('en')
@@ -365,7 +365,7 @@ test('F35: ES/EN traduce la carta, la comida y los alérgenos, se recuerda y no 
   await pulsar('Yes, mark them')
   await usuario.click(screen.getByRole('checkbox', { name: 'crustaceans' }))
   await pulsar('Done')
-  expect(screen.getByRole('button', { name: /Roast lemon chicken/ })).toHaveTextContent('Not listed in the recipe card')
+  expect(screen.getByRole('button', { name: /^Roast lemon chicken/ })).toHaveTextContent('Not listed in the recipe card')
   expect(document.body.textContent).not.toMatch(PROHIBIDO)
 
   unmount()
@@ -385,7 +385,7 @@ test('etapa 10: con el token del QR se une a la mesa, guarda la sesión y al rec
   abrirMesa()
   await screen.findByRole('heading', { name: 'Principales' })
   expect(unirseMesa).toHaveBeenCalledTimes(1)
-  await revisarPlato(/Arroz meloso/)
+  await revisarPlato(/^Arroz meloso/)
   expect(crearPedido).toHaveBeenCalledTimes(1)
 })
 
@@ -398,7 +398,7 @@ test('etapa 10: con la mesa cerrada (409) se ve la carta pero no se pide ni se l
   expect(document.body.textContent).not.toMatch(PROHIBIDO)
 
   // Pedir lleva al aviso en vez de crear el borrador; «La mesa» tampoco se abre.
-  await pulsar(/Arroz meloso/)
+  await pulsar(/^Arroz meloso/)
   await pulsar('Añadir')
   await pulsar('Revisar pedido')
   expect(crearPedido).not.toHaveBeenCalled()
@@ -426,7 +426,7 @@ test('etapa 10: si la sesión deja de valer (403, mesa cobrada) se olvida y se d
   })
   abrirMesa()
   await waitFor(() => expect(localStorage.getItem('comanda:sesion:4')).toBe(SESION))
-  await pulsar(/Arroz meloso/)
+  await pulsar(/^Arroz meloso/)
   await pulsar('Añadir')
   await pulsar('Revisar pedido')
   expect(await screen.findByRole('heading', { name: 'Mesa cerrada. ¡Gracias por tu visita!' })).toBeVisible()
@@ -442,7 +442,7 @@ test('etapa 8 y 10: sin el token del QR no se une ni pide, y pide escanear el QR
   abrirMesa()
   expect(await screen.findByText(/escanea el QR de tu mesa/)).toBeVisible()
   expect(unirseMesa).not.toHaveBeenCalled()
-  await pulsar(/Arroz meloso/)
+  await pulsar(/^Arroz meloso/)
   await pulsar('Añadir')
   await pulsar('Revisar pedido')
   expect(crearPedido).not.toHaveBeenCalled()

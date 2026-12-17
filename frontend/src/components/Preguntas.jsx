@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { MessageCircleQuestion } from 'lucide-react'
 import { botonPrincipal, campo, etiquetaCambio } from '../estilos.js'
 import { mensajeDe } from '../formato.js'
+import AvatarJefe from './AvatarJefe.jsx'
 import AvisoApp from './AvisoApp.jsx'
 
 // Pregunta libre con ejemplos: la comparten el asistente de la mesa y el chatbot del panel.
@@ -28,8 +28,8 @@ export default function Preguntas({ id, titulo, ejemplos, textoCarga, preguntar:
 
   return (
     <section id={id} aria-labelledby={`titulo-${id}`} className={`rounded-lg bg-papel p-4 ${className}`}>
-      <h2 id={`titulo-${id}`} className="titular flex items-center gap-2 text-titulo">
-        <MessageCircleQuestion className="size-7 shrink-0" aria-hidden="true" />
+      <h2 id={`titulo-${id}`} className="titular flex items-center gap-3 text-titulo">
+        <AvatarJefe className="size-14" />
         {titulo}
       </h2>
       <form
@@ -46,9 +46,12 @@ export default function Preguntas({ id, titulo, ejemplos, textoCarga, preguntar:
       <div aria-live="polite" className="mt-3 empty:hidden">
         {cargando && <p className="h-14 rounded-lg bg-linea motion-safe:animate-pulse"><span className="sr-only">{textoCarga}</span></p>}
         {respuesta && (
-          <div className="rounded-lg border-2 border-control p-3">
-            <p className="text-lg font-bold leading-snug">{respuesta.respuesta}</p>
-            <p className={`mt-2 ${etiquetaCambio}`}>{respuesta.modo === 'ia' ? 'Con IA' : 'Sin IA'}</p>
+          <div className="flex items-start gap-3 rounded-lg border-2 border-control p-3">
+            <AvatarJefe className="size-10" />
+            <div className="min-w-0">
+              <p className="text-lg font-bold leading-snug">{respuesta.respuesta}</p>
+              <p className={`mt-2 ${etiquetaCambio}`}>{respuesta.modo === 'ia' ? 'Con IA' : 'Sin IA'}</p>
+            </div>
           </div>
         )}
         {error && <AvisoApp>{error}</AvisoApp>}

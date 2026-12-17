@@ -23,6 +23,9 @@ test('redacta con lo que escribe el dueño y el enlace lleva el borrador editado
   await userEvent.type(asunto, 'Pedido urgente')
   const enlace = screen.getByRole('link', { name: 'Abrir en mi correo' })
   expect(enlace).toHaveAttribute('href', `mailto:verduras%40proveedor.test?subject=Pedido%20urgente&body=${encodeURIComponent(BORRADOR.cuerpo)}`)
+  const gmail = screen.getByRole('link', { name: 'Abrir en Gmail' })
+  expect(gmail).toHaveAttribute('href', `https://mail.google.com/mail/?view=cm&fs=1&to=verduras%40proveedor.test&su=Pedido%20urgente&body=${encodeURIComponent(BORRADOR.cuerpo)}`)
+  expect(gmail).toHaveAttribute('target', '_blank')
   expect(screen.queryByText(/Sin IA/)).not.toBeInTheDocument()
 })
 

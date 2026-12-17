@@ -1,7 +1,9 @@
 // 6.6 y 7.3: consulta de rentabilidad compartida, panel, previsión y chatbot.
 import { datosNoValidos } from './app.js';
+import { resumenCobros } from './cobros.js';
 import { db, DEMO } from './db.js';
 import { fechaMadrid } from './pedidos.js';
+import { leerAhora } from './sala.js';
 
 const ORDENES = ['margen_total', 'margen_unidad', 'unidades'];
 const ESTADOS_VENTA = "('recibido', 'preparando', 'listo', 'servido')";
@@ -98,7 +100,10 @@ export function leerHoy(ahora = new Date(), restauranteId = DEMO) {
     };
   });
 
-  return { fecha, pedidos: pedidos.length, ventas_centimos: ventas, margen_centimos: margen, ultimas };
+  return {
+    fecha, pedidos: pedidos.length, ventas_centimos: ventas, margen_centimos: margen,
+    cobros: resumenCobros(restauranteId, ahora), ahora: leerAhora(restauranteId, ahora), ultimas,
+  };
 }
 
 // Panel visual: ventas y margen de cada uno de los 28 días y por categoría, sin filtros.
@@ -164,7 +169,7 @@ export function leerPrevision(fecha = null, ahora = new Date(), restauranteId = 
   ).all(restauranteId, ...fechas_usadas);
   const ventas = new Map(filas.map((f) => [`${f.fecha}|${f.plato_id}`, f.unidades]));
 
-  const platos = db.prepare('SELECT id, nombre FROM platos WHERE restaurante_id = ? ORDER BY id').all(restauranteId).map((plato) => {
+  const platos = db.prepare('SELECT id, nombre FROM platos WHERE restaurante_id = ? AND oculto = 0 ORDER BY id').all(restauranteId).map((plato) => {
     const unidades = fechas_usadas.map((f) => ventas.get(`${f}|${plato.id}`) ?? 0);
     const media = unidades.reduce((a, b) => a + b, 0) / 4;
     return { plato_id: plato.id, nombre: plato.nombre, unidades, media, preparar: Math.ceil(media) };

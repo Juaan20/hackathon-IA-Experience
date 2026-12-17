@@ -22,7 +22,7 @@ const PREVISION = {
 }
 
 // Etapa 5: el panel se abre con la sesión del dueño.
-const CUENTA = { email: 'tecnara.grupo04@gmail.com', restaurante: { id: 'lacomanda', nombre: 'La Comanda', mesas: 15, clave_cocina_creada: true, cocina_usuario: 'cocina' } }
+const CUENTA = { email: 'tecnara.grupo04@gmail.com', restaurante: { id: 'lacomanda', nombre: 'La Comanda', mesas: 15, clave_cocina_creada: true } }
 
 beforeEach(() => {
   leerCuenta.mockResolvedValue(CUENTA)
@@ -157,4 +157,52 @@ test.each([['/panel', false], ['/panel?ia=no', true]])('%s manda sin_ia: %s al c
   await abrirYEsperar(ruta)
   await userEvent.click(screen.getByRole('button', { name: '¿Qué platos se venden más?' }))
   expect(preguntarChat).toHaveBeenCalledExactlyOnceWith({ pregunta: '¿Qué platos se venden más?', sin_ia })
+})
+
+// F36: franja «Ahora mismo» arriba del panel.
+const AHORA = {
+  ...HOY,
+  cobros: { cobrado_centimos: 9840, pendiente_centimos: 12460, mesas_abiertas: 7 },
+  ahora: { llamadas_pendientes: 2, retrasada: { mesa: 7, minutos: 18, estado: 'preparando' } },
+}
+const ahoraMismo = () => within(screen.getByRole('region', { name: 'Ahora mismo' }))
+
+test('«Ahora mismo» enseña la caja, las mesas abiertas con sus llamadas y la comanda que más espera', async () => {
+  leerPanel.mockResolvedValue(panel('Entrecot', AHORA))
+  await abrirYEsperar()
+  await screen.findByRole('heading', { name: 'Ahora mismo' })
+  const caja = ahoraMismo().getByRole('group', { name: 'Caja de hoy' })
+  expect(caja).toHaveTextContent('98,40 € cobrado')
+  expect(caja).toHaveTextContent('124,60 € pendiente de cobro')
+
+  const sala = ahoraMismo().getByRole('group', { name: 'Sala' })
+  expect(sala).toHaveTextContent('7 mesas abiertas')
+  expect(sala).toHaveTextContent('2 llamadas sin atender')
+  expect(within(sala).getByRole('link', { name: 'Abrir TPV' })).toHaveAttribute('href', '/r/lacomanda/tpv')
+
+  const retrasada = ahoraMismo().getByRole('group', { name: 'Comanda que más espera' })
+  expect(retrasada).toHaveTextContent('Mesa 7 · 18 min esperando')
+  expect(retrasada).toHaveTextContent('En cocina, en preparación · ojo, ya tarda')
+  expect(retrasada).toHaveClass('bg-revisar')
+
+  // La franja pequeña de caja que había en «Hoy» ya no está.
+  expect(hoy()).not.toHaveTextContent('Cobrado hoy')
+})
+
+test('«Ahora mismo» en rojo desde 20 minutos, y sin llamadas ni retrasos lo dice', async () => {
+  leerPanel.mockResolvedValue(panel('Entrecot', { ...AHORA, ahora: { llamadas_pendientes: 0, retrasada: { mesa: 3, minutos: 24, estado: 'recibido' } } }))
+  await abrirYEsperar()
+  const retrasada = (await screen.findByRole('group', { name: 'Comanda que más espera' }))
+  expect(retrasada).toHaveTextContent('Mesa 3 · 24 min esperando')
+  expect(retrasada).toHaveTextContent('va tarde')
+  expect(retrasada).toHaveClass('border-alergia')
+  expect(ahoraMismo().getByRole('group', { name: 'Sala' })).toHaveTextContent('Ninguna mesa te llama.')
+})
+
+test('«Ahora mismo» sin comandas esperando', async () => {
+  leerPanel.mockResolvedValue(panel('Entrecot', { ...AHORA, cobros: { ...AHORA.cobros, mesas_abiertas: 1 }, ahora: { llamadas_pendientes: 1, retrasada: null } }))
+  await abrirYEsperar()
+  expect(await screen.findByText('Ninguna comanda esperando en cocina.')).toBeVisible()
+  expect(ahoraMismo().getByRole('group', { name: 'Sala' })).toHaveTextContent('1 mesa abierta')
+  expect(ahoraMismo().getByRole('group', { name: 'Sala' })).toHaveTextContent('1 llamada sin atender')
 })

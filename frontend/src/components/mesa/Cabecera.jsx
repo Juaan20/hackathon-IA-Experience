@@ -1,33 +1,68 @@
-import { TriangleAlert } from 'lucide-react'
-import { etiquetaAlergia, etiquetaCambio } from '../../estilos.js'
-import { nombresDe } from '../../formato.js'
+import { TriangleAlert, Users } from 'lucide-react'
+import { colorDeMarca, etiquetaCambio } from '../../estilos.js'
+import { IDIOMAS, useIdioma } from '../../idioma.js'
 
-export default function Cabecera({ restaurante, mesa, sinIA, misAlergias, alergenos, ocupado, alAbrirAlergias }) {
+const botonBanda = 'inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 font-bold text-tinta shadow-[0_6px_16px_-8px_rgb(0_0_0/0.6)] transition-[background-color,translate,box-shadow] hover:bg-boli-claro motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-px disabled:opacity-70 motion-safe:disabled:hover:translate-y-0'
+
+function SelectorIdioma() {
+  const { idioma, cambiar, t } = useIdioma()
   return (
-    <header className="px-4 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <p className="titular text-2xl">{restaurante}</p>
-        <p className="text-base font-semibold">Mesa {mesa}</p>
+    <div role="group" aria-label={t.idioma} className="flex rounded-full bg-black/20 p-1">
+      {IDIOMAS.map(([codigo, corto, nombre]) => (
         <button
+          key={codigo}
           type="button"
-          disabled={!alergenos || ocupado}
-          onClick={alAbrirAlergias}
-          className="min-h-11 rounded-lg border-2 border-control bg-papel px-3 font-semibold hover:bg-boli-claro"
+          lang={codigo}
+          aria-pressed={idioma === codigo}
+          title={nombre}
+          onClick={() => cambiar(codigo)}
+          className={`min-h-11 min-w-11 rounded-full px-2 text-sm font-bold transition-colors ${
+            idioma === codigo ? 'bg-white text-tinta' : 'text-white hover:bg-white/15'
+          }`}
         >
-          Mis alergias: {misAlergias.length}
+          {corto}
         </button>
+      ))}
+    </div>
+  )
+}
+
+// F30: banda con el color del restaurante, inicial en círculo, nombre, lema y mesa.
+export default function Cabecera({ restaurante, marca, mesa, sinIA, misAlergias, alergenos, ocupado, alAbrirAlergias, alAbrirMesa }) {
+  const { t } = useIdioma()
+  const fondo = colorDeMarca(marca?.color)
+  return (
+    <header className="marca marca-cabecera relative isolate overflow-hidden rounded-b-[2rem] text-white" style={{ backgroundColor: fondo }}>
+      <div className="relative px-4 pt-4 pb-6">
+        <div className="flex items-center justify-between gap-3">
+          <p className="inline-flex min-h-8 items-center rounded-full bg-black/20 px-3 font-bold tabular-nums">{t.mesa(mesa)}</p>
+          <SelectorIdioma />
+        </div>
+        <div className="mt-4 flex items-center gap-4">
+          <span
+            aria-hidden="true"
+            className="marca-inicial titular grid size-16 shrink-0 place-items-center rounded-full bg-white text-4xl shadow-[0_10px_24px_-8px_rgb(0_0_0/0.55)] ring-4 ring-white/25"
+            style={{ color: fondo }}
+          >
+            {restaurante.trim().charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <p className="titular text-4xl leading-none wrap-break-word drop-shadow-[0_2px_8px_rgb(0_0_0/0.25)] sm:text-5xl">{restaurante}</p>
+            {marca?.lema && <p className="mt-1.5 leading-snug text-white">{marca.lema}</p>}
+          </div>
+        </div>
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <button type="button" disabled={!alergenos || ocupado} onClick={alAbrirAlergias} className={botonBanda}>
+            <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
+            {t.misAlergias(misAlergias.length)}
+          </button>
+          <button type="button" onClick={alAbrirMesa} className={botonBanda}>
+            <Users className="size-5 shrink-0" aria-hidden="true" />
+            {t.laMesa}
+          </button>
+          {sinIA && <span className={etiquetaCambio}>{t.modoSinIA}</span>}
+        </div>
       </div>
-      {(sinIA || misAlergias.length > 0) && (
-        <ul className="mt-2 flex flex-wrap gap-2">
-          {sinIA && <li className={etiquetaCambio}>Modo sin IA</li>}
-          {nombresDe(misAlergias, alergenos).map((nombre) => (
-            <li key={nombre} className={etiquetaAlergia}>
-              <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-              {nombre}
-            </li>
-          ))}
-        </ul>
-      )}
     </header>
   )
 }

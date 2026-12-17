@@ -1,14 +1,17 @@
 import { Check } from 'lucide-react'
 import { botonPrincipal } from '../../estilos.js'
-import { hora, nombresDe, unirConY } from '../../formato.js'
+import { hora } from '../../formato.js'
+import { useIdioma } from '../../idioma.js'
+import { esCabeceraMenu } from './lineas.js'
 
-const ETAPAS = [['recibido', 'Recibido'], ['preparando', 'En preparación'], ['listo', 'Listo'], ['servido', 'Servido']]
+const ETAPAS = ['recibido', 'preparando', 'listo', 'servido']
 
 function Etapas({ estado }) {
-  const actual = ETAPAS.findIndex(([id]) => id === estado)
+  const { t } = useIdioma()
+  const actual = ETAPAS.indexOf(estado)
   return (
     <ol className="flex flex-wrap items-center gap-2">
-      {ETAPAS.map(([id, nombre], i) => (
+      {ETAPAS.map((id, i) => (
         <li key={id} aria-current={i === actual ? 'step' : undefined} className="flex items-center gap-2">
           {i > 0 && <span aria-hidden="true" className="text-tinta-suave">→</span>}
           <span
@@ -18,7 +21,7 @@ function Etapas({ estado }) {
                 : i < actual ? 'font-semibold' : 'text-tinta-suave'
             }
           >
-            {nombre}
+            {t.etapas[id]}
           </span>
         </li>
       ))}
@@ -26,34 +29,40 @@ function Etapas({ estado }) {
   )
 }
 
-// Una ronda de este móvil.
+// Una ronda de este móvil. Los platos de un menú del día van sangrados bajo su línea «Menú del día».
 export default function EstadoPedido({ pedido, alergenos, alVolver }) {
+  const { t, nombres, unir } = useIdioma()
   const anulado = pedido.estado === 'anulado'
   const avisados = [...new Set(pedido.lineas.flatMap((l) => l.avisos.map((a) => a.alergeno)).filter(Boolean))]
+  const delMenu = (l) => l.menu_dia && !esCabeceraMenu(l)
   return (
     <article className={`hoja px-4 pt-5 ${anulado ? 'entra' : ''}`}>
       <h2 className="font-bold">
-        Tu ronda de las <time dateTime={pedido.enviado_en} className="tabular-nums">{hora(pedido.enviado_en)}</time>
+        {t.tuRondaDeLas} <time dateTime={pedido.enviado_en} className="tabular-nums">{hora(pedido.enviado_en)}</time>
       </h2>
       <ul className="text-tinta-suave">
-        {pedido.lineas.map((l) => <li key={l.id}>{l.cantidad} × {l.nombre}</li>)}
+        {pedido.lineas.map((l) => (
+          <li key={l.id} className={delMenu(l) ? 'pl-5' : ''}>
+            {delMenu(l) ? l.nombre : `${l.cantidad} × ${l.menu_dia ? t.menuDia : l.nombre}`}
+          </li>
+        ))}
       </ul>
       <div role="status" className="mt-3 space-y-3">
         {anulado ? (
-          <p className="titular text-titulo">Cocina te pide que elijas otro plato. Esta ronda no se preparará.</p>
+          <p className="titular text-titulo">{t.anulado}</p>
         ) : (
           <>
             <Etapas estado={pedido.estado} />
             {pedido.aviso_visto_en && (
               <p className="flex gap-2 text-lg font-bold">
                 <Check className="size-6 shrink-0" aria-hidden="true" />
-                Cocina ha visto tu aviso{avisados.length > 0 && ` de ${unirConY(nombresDe(avisados, alergenos))}`}
+                {avisados.length > 0 ? t.avisoVistoDe(unir(nombres(avisados, alergenos))) : t.avisoVisto}
               </p>
             )}
           </>
         )}
       </div>
-      {anulado && <button type="button" onClick={alVolver} className={`mt-4 ${botonPrincipal}`}>Volver a la carta</button>}
+      {anulado && <button type="button" onClick={alVolver} className={`mt-4 ${botonPrincipal}`}>{t.volverCarta}</button>}
     </article>
   )
 }

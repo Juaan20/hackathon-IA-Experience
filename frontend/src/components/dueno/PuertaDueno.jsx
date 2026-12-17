@@ -33,7 +33,7 @@ export default function PuertaDueno({ children }) {
   }, [])
 
   if (estado === 'fuera') return <Navigate to={`/entrar?volver=${encodeURIComponent(pathname)}`} replace />
-  if (estado === 'error') return <main className="mx-auto max-w-sm px-4 py-12"><AvisoApp>{error}</AvisoApp></main>
-  if (estado === 'cargando') return <main role="status" aria-label="Cargando tu cuenta" className="mx-auto h-40 max-w-sm" />
+  if (estado === 'error') return <div className="tema-personal min-h-dvh bg-barra"><main className="mx-auto max-w-sm px-4 py-12"><AvisoApp>{error}</AvisoApp></main></div>
+  if (estado === 'cargando') return <div className="tema-personal min-h-dvh bg-barra"><main role="status" aria-label="Cargando tu cuenta" className="mx-auto h-40 max-w-sm" /></div>
   return children(cuenta, cargar)
 }

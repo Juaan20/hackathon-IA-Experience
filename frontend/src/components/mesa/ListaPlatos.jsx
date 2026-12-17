@@ -1,59 +1,55 @@
-import { MessageCircleQuestion } from 'lucide-react'
-import { euros, nombresDe } from '../../formato.js'
+import { euros } from '../../formato.js'
+import { useIdioma } from '../../idioma.js'
+import ImagenPlato from '../ImagenPlato.jsx'
+import { AvisoPlato, Pictogramas } from './AlergiasPlato.jsx'
 
-const enlace = 'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border-2 border-control bg-papel px-3 font-semibold hover:bg-boli-claro'
-
-function Alergenos({ plato, alergenos }) {
-  if (!plato.ficha_revisada) return 'No consta, pregunta en cocina'
-  // Con trazas pero ningún alérgeno no se dice "no indica ninguno": las trazas también cuentan.
-  if (!plato.alergenos.length && !plato.trazas.length) return 'La ficha no indica ninguno de los 14'
+function FilaPlato({ plato, misAlergias, alergenos, alElegir }) {
+  const { t } = useIdioma()
+  const agotado = Boolean(plato.agotado)
   return (
-    <>
-      {plato.alergenos.length > 0 && <span className="block">Alérgenos: {nombresDe(plato.alergenos, alergenos).join(', ')}</span>}
-      {plato.trazas.length > 0 && <span className="block">Posibles trazas: {nombresDe(plato.trazas, alergenos).join(', ')}</span>}
-    </>
+    <li>
+      <button
+        type="button"
+        disabled={agotado}
+        onClick={() => alElegir(plato)}
+        className="carta-plato group flex w-full items-start gap-4 rounded-2xl bg-papel p-3 text-left shadow-[0_1px_2px_rgb(22_33_61/0.06),0_10px_24px_-18px_rgb(22_33_61/0.45)] ring-1 ring-linea/50 transition-[background-color,box-shadow,translate,scale] duration-200 hover:bg-boli-claro/40 hover:shadow-[0_2px_4px_rgb(22_33_61/0.06),0_18px_34px_-18px_rgb(31_63_191/0.45)] hover:ring-boli/30 motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.985] disabled:shadow-none disabled:hover:bg-papel disabled:hover:ring-linea/50 motion-safe:disabled:hover:translate-y-0 motion-safe:disabled:active:scale-100"
+      >
+        <ImagenPlato imagen={plato.imagen} className="size-22 transition-transform duration-300 motion-safe:group-hover:-rotate-3 motion-safe:group-hover:scale-105" agotado={agotado} />
+        <span className="min-w-0 flex-1 space-y-1.5 py-0.5">
+          <span className="flex items-baseline justify-between gap-3">
+            <span className={`min-w-0 text-lg leading-tight font-bold ${agotado ? 'text-tinta-suave line-through' : ''}`}>{plato.nombre}</span>
+            <span className={`shrink-0 text-lg font-bold tabular-nums ${agotado ? 'text-tinta-suave line-through' : ''}`}>
+              {euros(plato.precio_centimos)}
+            </span>
+          </span>
+          {agotado && (
+            <span className="inline-flex min-h-7 items-center rounded-md bg-tinta px-2.5 text-sm font-bold text-white">{t.agotado}</span>
+          )}
+          {plato.descripcion && <span className="line-clamp-2 block leading-snug text-tinta-suave">{plato.descripcion}</span>}
+          <Pictogramas plato={plato} misAlergias={misAlergias} alergenos={alergenos} />
+          <AvisoPlato plato={plato} misAlergias={misAlergias} alergenos={alergenos} />
+        </span>
+      </button>
+    </li>
   )
 }
 
-export default function ListaPlatos({ carta, alElegir }) {
-  return (
-    <>
-      <nav aria-label="Categorías" className="sticky top-0 z-10 flex gap-2 overflow-x-auto bg-barra px-4 py-2">
-        <a href="#asistente" className={enlace}>
-          <MessageCircleQuestion className="size-5" aria-hidden="true" />
-          Preguntar
-        </a>
-        {carta.categorias.map(({ id, nombre }) => (
-          <a key={id} href={`#categoria-${id}`} className={enlace}>{nombre}</a>
-        ))}
-      </nav>
-      {carta.categorias.map(({ id, nombre }) => (
-        <section key={id} id={`categoria-${id}`} aria-labelledby={`titulo-${id}`} className="scroll-mt-16 px-3 pt-4">
-          <h2 id={`titulo-${id}`} className="titular px-1 text-titulo">{nombre}</h2>
-          <ul className="mt-2 space-y-2">
-            {carta.platos.filter((p) => p.categoria_id === id).map((plato) => (
-              <li key={plato.id}>
-                <button
-                  type="button"
-                  onClick={() => alElegir(plato)}
-                  className="flex w-full items-center gap-3 rounded-lg bg-papel p-3 text-left hover:bg-boli-claro"
-                >
-                  <img src={plato.imagen} alt="" width="64" height="64" loading="lazy" className="size-16 shrink-0" />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex justify-between gap-3 text-lg leading-tight">
-                      <span className="min-w-0 font-bold">{plato.nombre}</span>
-                      <span className="shrink-0 font-semibold tabular-nums">{euros(plato.precio_centimos)}</span>
-                    </span>
-                    <span className="mt-1 block leading-snug text-tinta-suave">
-                      <Alergenos plato={plato} alergenos={carta.alergenos} />
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </>
-  )
+export default function ListaPlatos({ carta, misAlergias, alElegir }) {
+  return carta.categorias.map(({ id, nombre }) => {
+    const platos = carta.platos.filter((p) => p.categoria_id === id)
+    if (!platos.length) return null
+    return (
+      <section key={id} id={`categoria-${id}`} data-categoria={id} aria-labelledby={`titulo-${id}`} className="scroll-mt-36 px-3 pt-6">
+        <h2 id={`titulo-${id}`} className="titular flex items-center gap-3 px-1 text-titulo">
+          {nombre}
+          <span aria-hidden="true" className="h-0.5 flex-1 rounded-full bg-linear-to-r from-linea to-transparent" />
+        </h2>
+        <ul className="mt-3 space-y-2.5">
+          {platos.map((plato) => (
+            <FilaPlato key={plato.id} plato={plato} misAlergias={misAlergias} alergenos={carta.alergenos} alElegir={alElegir} />
+          ))}
+        </ul>
+      </section>
+    )
+  })
 }

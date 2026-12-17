@@ -1,25 +1,25 @@
-// Cuenta de cocina (cabeceras X-Usuario y X-Clave): la del restaurante de la petición (etapa 5, decisión 18).
-import { createHash } from 'node:crypto';
+// Acceso de los puestos (cabecera X-Clave). Etapa 9 (plan 17.3): cada pantalla solo acepta los códigos de su tipo:
+// cocina los de cocina, barra los de barra y TPV los de TPV. No hay usuario: el puesto es el dispositivo.
 import { ErrorApi } from './app.js';
-import { coincide } from './cuenta.js';
 import { DEMO, db } from './db.js';
+import { TIPOS_PUESTO, identificarPuesto } from './puestos.js';
 
-// scrypt tarda decenas de ms y cocina consulta cada 2,5 s: se recuerdan los aciertos.
-// La entrada incluye el hash guardado, así que al cambiar la clave deja de valer sola.
-const aciertos = new Set();
+const restauranteDe = (req) => req.restaurante ?? db.prepare('SELECT * FROM restaurantes WHERE id = ?').get(DEMO);
 
-export function exigirClave(req, res, next) {
-  const restaurante = req.restaurante ?? db.prepare('SELECT * FROM restaurantes WHERE id = ?').get(DEMO);
-  const usuario = (req.get('X-Usuario') ?? '').trim().toLowerCase();
-  const clave = req.get('X-Clave') ?? '';
-  const guardado = restaurante?.clave_cocina_hash;
-  const entrada = `${guardado}|${createHash('sha256').update(clave).digest('hex')}`;
-  const usuarioBien = Boolean(restaurante?.cocina_usuario) && usuario === restaurante.cocina_usuario;
-  // Se comprueba la contraseña aunque falle el usuario, para no revelar cuál de los dos es incorrecto.
-  const claveBien = Boolean(guardado) && (aciertos.has(entrada) || coincide(clave, guardado));
-  if (!usuarioBien || !claveBien) {
-    throw new ErrorApi(401, 'clave_incorrecta', 'El usuario o la contraseña de cocina no son correctos.');
-  }
-  aciertos.add(entrada);
+/** Middleware: exige el código de un puesto de `tipo` y deja en req.puesto `{id, tipo, nombre}`. */
+export const exigirPuesto = (tipo) => async (req, res, next) => {
+  req.puesto = await identificarPuesto(req, restauranteDe(req), tipo);
   next();
+};
+
+/** Como exigirPuesto, pero el tipo llega en la cabecera X-Puesto-Tipo (GET /puesto). */
+export async function exigirPuestoDeCabecera(req, res, next) {
+  const tipo = req.get('X-Puesto-Tipo');
+  if (!TIPOS_PUESTO.includes(tipo)) {
+    throw new ErrorApi(400, 'datos_no_validos', 'Indica el tipo de puesto (tpv o cocina) en X-Puesto-Tipo.');
+  }
+  return exigirPuesto(tipo)(req, res, next);
 }
+
+/** Compatibilidad: la contraseña de cocina de siempre es el código de un puesto de cocina. */
+export const exigirClave = exigirPuesto('cocina');

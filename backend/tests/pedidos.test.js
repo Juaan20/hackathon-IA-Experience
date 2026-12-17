@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { db } from '../src/db.js';
 import { app, cocina, confirmar, crear, enviar, linea, pasarA, sembrar, visto } from './ayuda.js';
 
 beforeEach(() => sembrar());
@@ -10,7 +11,7 @@ describe('pedidos', () => {
     expect(status).toBe(201);
     const deteccion = (alergeno) => ({ alergeno, origen: 'diccionario', texto: 'marisco', inicio: 28, fin: 35, corregida: false });
     expect(body).toEqual({
-      codigo: expect.any(String), numero: expect.any(Number), mesa: 4, estado: 'borrador',
+      codigo: expect.any(String), numero: expect.any(Number), mesa: 4, estado: 'borrador', estado_barra: null,
       creado_en: expect.any(String), enviado_en: null, aviso_visto_en: null, requiere_aviso: true,
       modo: 'diccionario', total_centimos: 1500, alergenos_marcados: [], alergenos_activos: ['crustaceos', 'moluscos'],
       lineas: [{
@@ -18,6 +19,7 @@ describe('pedidos', () => {
         nota: 'sin cebolla, es alérgica al marisco', modificaciones: ['sin cebolla'],
         detecciones: [deteccion('crustaceos'), deteccion('moluscos')], sin_entender: null, revisar: false,
         avisos: [{ tipo: 'ingrediente', alergeno: 'crustaceos', ingredientes: ['fumet de gamba'], mensaje: 'La ficha indica crustáceos: fumet de gamba.' }],
+        menu_dia: false, destino: 'cocina',
       }],
     });
   });
@@ -53,6 +55,7 @@ describe('pedidos', () => {
   });
 
   it('T5: tarta del día con una alergia activa da no_consta', async () => {
+    db.prepare('UPDATE platos SET agotado = 0 WHERE id = 14').run(); // el seed la deja agotada (F29)
     const { body } = await crear([linea(14)], { alergenos_marcados: ['gluten'] });
     expect(body.lineas[0].avisos).toEqual([
       { tipo: 'no_consta', alergeno: 'gluten', ingredientes: [], mensaje: 'Gluten: no consta, pregunta en cocina.' },
@@ -146,7 +149,7 @@ describe('pedidos', () => {
     expect((await crear([linea(99)])).body.codigo).toBe('plato_no_existe');
     expect((await crear([linea(1)], { mesa: 16 })).body.codigo).toBe('mesa_no_existe');
     expect((await crear([])).status).toBe(400);
-    expect((await request(app).get('/api/mesas/4/qr')).type).toBe('image/svg+xml');
-    expect((await request(app).get('/api/mesas/99/qr')).body.codigo).toBe('mesa_no_existe');
+    // Etapa 8: el QR de mesa ya no es público (lleva el token): está en /api/dueno/mesas/:n/qr.
+    expect((await request(app).get('/api/mesas/4/qr')).body.codigo).toBe('ruta_no_encontrada');
   });
 });

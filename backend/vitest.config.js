@@ -6,6 +6,11 @@ export default defineConfig({
       DB_FILE: ':memory:',
       IA_API_KEY: '',
       LIMITE_IA_POR_MINUTO: '1000',
+      // Etapa 8: los tests hacen muchas peticiones desde la misma IP; los de límites los bajan ellos mismos.
+      LIMITE_PEDIDOS_POR_MINUTO: '100000',
+      LIMITE_LLAMADAS_POR_MINUTO: '100000',
+      LIMITE_FALLOS_CLAVE_POR_MINUTO: '100000',
+      LIMITE_LOGIN_EMAIL_POR_MINUTO: '100000',
     },
   },
 });

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { euros } from '../../formato.js'
 import { diaDeLaSemana } from './graficos.js'
 
@@ -18,9 +19,11 @@ export default function Cifras({ hoy, tendencia }) {
   return (
     <dl className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {CIFRAS.map(({ nombre, valor, texto, principal }) => (
-        <div key={nombre} className={`flex flex-col rounded-lg border-2 border-rejilla p-4 ${principal ? 'bg-boli-claro sm:col-span-2 xl:col-span-1' : ''}`}>
+        <div key={nombre} className={`cifra flex flex-col rounded-lg border-2 border-rejilla p-4 ${principal ? 'cifra-principal bg-boli-claro sm:col-span-2 xl:col-span-1' : ''}`}>
           <dt className="font-semibold text-tinta-suave">{nombre}</dt>
-          <dd className={`titular leading-tight ${principal ? 'text-5xl' : 'text-4xl'}`}>{texto(valor(hoy))}</dd>
+          <dd className={`titular mt-1 leading-none tabular-nums ${principal ? 'text-5xl sm:text-6xl' : 'text-4xl sm:text-[2.75rem]'}`}>
+            <Contador valor={valor(hoy)} texto={texto} />
+          </dd>
           {nombre === 'Margen' && hoy.ventas_centimos > 0 && (
             <dd className="text-tinta-suave">{Math.round((hoy.margen_centimos / hoy.ventas_centimos) * 100)} % de las ventas</dd>
           )}
@@ -55,4 +58,34 @@ function Minigrafica({ valores }) {
       <circle cx={x(ultimo)} cy={y(numeros[ultimo])} r="4" fill="var(--color-serie-1)" stroke="var(--color-papel)" strokeWidth="2" />
     </svg>
   )
+}
+
+// Etapa 10: la cifra sube desde la anterior (o desde 0 al entrar). Sin movimiento permitido, se ve la cifra tal cual.
+const sinMovimiento = () => typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function Contador({ valor, texto }) {
+  const numerico = typeof valor === 'number'
+  const [visto, setVisto] = useState(() => (numerico && !sinMovimiento() ? 0 : valor))
+  const anterior = useRef(numerico && !sinMovimiento() ? 0 : valor)
+
+  useEffect(() => {
+    const desde = anterior.current
+    anterior.current = valor
+    if (!numerico || typeof desde !== 'number' || desde === valor || sinMovimiento()) {
+      setVisto(valor)
+      return undefined
+    }
+    let marco
+    const inicio = performance.now()
+    const paso = (ahora) => {
+      const avance = Math.min(1, (ahora - inicio) / 900)
+      const suave = 1 - (1 - avance) ** 3
+      setVisto(avance === 1 ? valor : Math.round(desde + (valor - desde) * suave))
+      if (avance < 1) marco = requestAnimationFrame(paso)
+    }
+    marco = requestAnimationFrame(paso)
+    return () => cancelAnimationFrame(marco)
+  }, [valor, numerico])
+
+  return texto(visto)
 }

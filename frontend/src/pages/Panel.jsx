@@ -2,6 +2,7 @@ import { useLocation } from 'react-router'
 import { leerPanel } from '../api.js'
 import MenuDueno from '../components/dueno/MenuDueno.jsx'
 import PuertaDueno from '../components/dueno/PuertaDueno.jsx'
+import AhoraMismo from '../components/panel/AhoraMismo.jsx'
 import Categorias from '../components/panel/Categorias.jsx'
 import Chatbot from '../components/panel/Chatbot.jsx'
 import Correos from '../components/panel/Correos.jsx'
@@ -19,18 +20,17 @@ export default function Panel() {
   return (
     <PuertaDueno>
       {(cuenta) => (
-        <>
-          <MenuDueno cuenta={cuenta} />
+        <MenuDueno cuenta={cuenta}>
           <title>{`Panel - ${cuenta.restaurante.nombre}`}</title>
-          <Contenido sinIA={sinIA} />
-        </>
+          <Contenido sinIA={sinIA} rid={cuenta.restaurante.id} />
+        </MenuDueno>
       )}
     </PuertaDueno>
   )
 }
 
-// Una sola consulta cada 3 s para las cifras de hoy y las gráficas; la rentabilidad tiene sus propios filtros.
-function Contenido({ sinIA }) {
+// Una sola consulta cada 3 s para «Ahora mismo» (F36), las cifras de hoy y las gráficas; la rentabilidad tiene sus propios filtros.
+function Contenido({ sinIA, rid }) {
   const { datos, sinConexion } = useConsulta(() => leerPanel(), 3000)
   const tendencia = datos?.tendencia
   return (
@@ -39,6 +39,7 @@ function Contenido({ sinIA }) {
         <h1 className="titular text-titulo">Panel</h1>
         {sinIA && <p className={etiquetaCambio}>Modo sin IA</p>}
       </div>
+      <AhoraMismo hoy={datos?.hoy} rid={rid} />
       <Hoy hoy={datos?.hoy} tendencia={tendencia} sinConexion={sinConexion} />
       {tendencia && (
         <>

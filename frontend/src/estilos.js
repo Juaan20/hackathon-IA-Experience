@@ -9,5 +9,15 @@ export const campo =
   'min-h-12 w-full rounded-lg border-2 border-control bg-papel px-3 text-base text-tinta placeholder:text-tinta-suave'
 export const etiquetaCambio =
   'inline-flex min-h-8 items-center rounded-md bg-boli-claro px-2.5 font-semibold text-boli'
+// F30: colores de marca del restaurante (plan 13). Todos llevan texto blanco encima con contraste AA.
+export const COLORES_MARCA = {
+  azul: { nombre: 'Azul', fondo: '#1f3fbf' },
+  granate: { nombre: 'Granate', fondo: '#8b1e2d' },
+  verde: { nombre: 'Verde', fondo: '#1f6b4a' },
+  mostaza: { nombre: 'Mostaza', fondo: '#8a6200' },
+  teja: { nombre: 'Teja', fondo: '#a9431f' },
+  pizarra: { nombre: 'Pizarra', fondo: '#334155' },
+}
+export const colorDeMarca = (clave) => (COLORES_MARCA[clave] ?? COLORES_MARCA.azul).fondo
 export const etiquetaAlergia =
   'inline-flex min-h-8 items-center gap-1.5 rounded-md border-2 border-alergia bg-alergia-claro px-2.5 font-bold text-alergia'

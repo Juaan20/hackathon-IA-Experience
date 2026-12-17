@@ -1,5 +1,6 @@
 // Etapa 5: hash con scrypt, sesiones, registro y login (plan, secciones 5 y 7.1).
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scrypt, scryptSync, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 import { ErrorApi, datosNoValidos } from './app.js';
 import { db, enTransaccion } from './db.js';
 
@@ -20,11 +21,52 @@ export function coincide(texto, guardado) {
   return timingSafeEqual(scryptSync(texto, Buffer.from(sal, 'hex'), LONGITUD), esperado);
 }
 
-/** Cuenta de cocina con la que nace el restaurante de prueba. Después la cambia su dueño en "Mesas y cocina", como cualquier otro. */
-export const COCINA_PRUEBA = { usuario: 'cocina', clave: 'cocina1234' };
+const scryptAsync = promisify(scrypt);
 
-/** Contraseña de la cuenta de prueba (por defecto 1234). */
-export const contrasenaDemo = () => process.env.CONTRASENA_DEMO || '1234';
+/**
+ * Igual que `coincide`, pero sin bloquear el servidor mientras calcula (etapa 8): scrypt tarda decenas de ms
+ * y con la versión síncrona unas cuantas contraseñas falsas por segundo congelaban a todos los demás.
+ */
+export async function coincideAsync(texto, guardado) {
+  const [sal, hash] = String(guardado ?? '').split(':');
+  if (!sal || !hash) return false;
+  const esperado = Buffer.from(hash, 'hex');
+  if (esperado.length !== LONGITUD) return false;
+  return timingSafeEqual(await scryptAsync(texto, Buffer.from(sal, 'hex'), LONGITUD), esperado);
+}
+
+// Etapa 8: en producción, sin variables de entorno, la cuenta de prueba y su cocina quedan con contraseñas
+// aleatorias que nadie conoce (no se puede entrar). En desarrollo y en la demo siguen siendo 1234 y cocina1234.
+const enProduccion = () => process.env.NODE_ENV === 'production';
+const aleatoria = randomBytes(24).toString('base64url');
+
+/** Contraseña de cocina con la que nace el restaurante de prueba. Después la cambia su dueño en Ajustes, como cualquier otro. */
+export const COCINA_PRUEBA = {
+  get clave() {
+    return process.env.CLAVE_COCINA_DEMO || (enProduccion() ? aleatoria : 'cocina1234');
+  },
+};
+
+/**
+ * Etapa 9 (plan 17.2): puestos con los que nace el restaurante de prueba. En producción sin CLAVE_COCINA_DEMO,
+ * cada uno con su código aleatorio (distinto de los demás) que nadie conoce.
+ */
+export const PUESTOS_PRUEBA = [
+  ['tpv', 'TPV 1', 'tpv1demo'], ['tpv', 'TPV 2', 'tpv2demo'], ['cocina', 'Cocina', null],
+].map(([tipo, nombre, fija]) => {
+  const azar = randomBytes(24).toString('base64url');
+  return {
+    tipo,
+    nombre,
+    get clave() {
+      if (fija === null) return COCINA_PRUEBA.clave;
+      return enProduccion() && !process.env.CLAVE_COCINA_DEMO ? azar : fija;
+    },
+  };
+});
+
+/** Contraseña de la cuenta de prueba (por defecto 1234; en producción hay que darla con CONTRASENA_DEMO). */
+export const contrasenaDemo = () => process.env.CONTRASENA_DEMO || (enProduccion() ? aleatoria : '1234');
 
 // ---- Sesiones ----
 
@@ -33,8 +75,9 @@ const DURACION_MS = 7 * 24 * 3_600_000;
 const huella = (token) => createHash('sha256').update(token).digest('hex');
 const sesionNoValida = () => new ErrorApi(401, 'sesion_no_valida', 'Tu sesión ha caducado. Vuelve a entrar.');
 
-export const opcionesCookie = () => ({
-  httpOnly: true, sameSite: 'lax', path: '/', secure: process.env.NODE_ENV === 'production', maxAge: DURACION_MS,
+// `Secure` en producción y siempre que la petición llegue por HTTPS (también detrás de un proxy, con trust proxy).
+export const opcionesCookie = (req) => ({
+  httpOnly: true, sameSite: 'lax', path: '/', secure: enProduccion() || Boolean(req?.secure), maxAge: DURACION_MS,
 });
 
 function crearSesion(duenoId, ahora) {
@@ -73,17 +116,29 @@ export function cerrarSesion(req) {
 
 // ---- Cuenta ----
 
-/** Objeto Cuenta (plan 7.3). */
+// F30: colores de marca que se pueden elegir.
+export const COLORES = ['azul', 'granate', 'verde', 'mostaza', 'teja', 'pizarra'];
+
+/** F31: zonas guardadas o, si no hay, una zona «Sala» con todas las mesas. */
+export const zonasEfectivas = (restaurante) =>
+  (restaurante.zonas ? JSON.parse(restaurante.zonas) : [{ nombre: 'Sala', desde: 1, hasta: restaurante.mesas }]);
+
+/** Objeto Cuenta (plan 7.3 y 13.3). */
 export function leerCuenta(duenoId) {
   const fila = db.prepare(
-    `SELECT d.email, r.id, r.nombre, r.mesas, r.clave_cocina_hash, r.cocina_usuario FROM duenos d JOIN restaurantes r ON r.id = d.restaurante_id
-     WHERE d.id = ?`,
+    `SELECT d.email, r.id, r.nombre, r.mesas, r.color, r.lema, r.zonas, r.auto_abrir,
+       EXISTS (SELECT 1 FROM puestos p WHERE p.restaurante_id = r.id AND p.tipo = 'cocina' AND p.clave_hash IS NOT NULL) AS cocina_con_codigo
+     FROM duenos d JOIN restaurantes r ON r.id = d.restaurante_id WHERE d.id = ?`,
   ).get(duenoId);
   return {
     email: fila.email,
     restaurante: {
       id: fila.id, nombre: fila.nombre, mesas: fila.mesas,
-      clave_cocina_creada: fila.clave_cocina_hash !== null && fila.cocina_usuario !== null, cocina_usuario: fila.cocina_usuario,
+      // Etapa 9: true si algún puesto de cocina tiene código.
+      clave_cocina_creada: fila.cocina_con_codigo === 1,
+      color: fila.color, lema: fila.lema, zonas: zonasEfectivas(fila),
+      // Etapa 10 (plan 18): el primer escaneo del QR abre la mesa.
+      auto_abrir: fila.auto_abrir === 1,
     },
   };
 }
@@ -117,16 +172,26 @@ function nuevoId() {
 }
 
 export const CATEGORIAS_INICIALES = ['Entrantes', 'Principales', 'Postres', 'Bebidas'];
+// Plan 17.4: sin puesto de barra; la barra se lleva desde el TPV.
+export const PUESTOS_INICIALES = [['tpv', 'TPV 1'], ['cocina', 'Cocina']];
 
 /** Crea dueño, restaurante y sus 4 categorías. Devuelve { cuenta, token }. */
 export function registrar(cuerpo, ahora = new Date()) {
   const { email, password } = validarCredenciales(cuerpo);
   const nombre = validarNombreRestaurante(cuerpo.restaurante);
   const mesas = validarMesas(cuerpo.mesas);
-  if (db.prepare('SELECT 1 FROM duenos WHERE email = ?').get(email)) {
-    throw new ErrorApi(409, 'email_ya_registrado', 'Ya hay una cuenta con ese email.');
-  }
-  return enTransaccion(() => {
+  const yaRegistrado = () => new ErrorApi(409, 'email_ya_registrado', 'Ya hay una cuenta con ese email.');
+  if (db.prepare('SELECT 1 FROM duenos WHERE email = ?').get(email)) throw yaRegistrado();
+  // Dos registros a la vez con el mismo email: el UNIQUE lo para; se responde 409 y no 500.
+  const conEmailUnico = (fn) => {
+    try {
+      return enTransaccion(fn);
+    } catch (error) {
+      if (/UNIQUE constraint failed: duenos\.email/.test(String(error?.message))) throw yaRegistrado();
+      throw error;
+    }
+  };
+  return conEmailUnico(() => {
     const id = nuevoId();
     const creado = ahora.toISOString();
     db.prepare('INSERT INTO restaurantes (id, nombre, mesas, clave_cocina_hash, creado_en) VALUES (?, ?, ?, NULL, ?)')
@@ -136,6 +201,9 @@ export function registrar(cuerpo, ahora = new Date()) {
       .run(email, hashear(password), id, creado);
     const categoria = db.prepare('INSERT INTO categorias (restaurante_id, nombre, orden) VALUES (?, ?, ?)');
     CATEGORIAS_INICIALES.forEach((c, i) => categoria.run(id, c, i + 1));
+    // Etapa 9: nace con «TPV 1», «Cocina» y «Barra», sin códigos (el dueño los pone en Ajustes).
+    const puesto = db.prepare('INSERT INTO puestos (restaurante_id, tipo, nombre, clave_hash, creado_en) VALUES (?, ?, ?, NULL, ?)');
+    for (const [tipo, nombrePuesto] of PUESTOS_INICIALES) puesto.run(id, tipo, nombrePuesto, creado);
     const duenoId = Number(lastInsertRowid);
     return { cuenta: leerCuenta(duenoId), token: crearSesion(duenoId, ahora) };
   });
@@ -145,13 +213,14 @@ export function registrar(cuerpo, ahora = new Date()) {
 let relleno;
 
 /** Comprueba email y contraseña. Devuelve { cuenta, token } o 401 credenciales_incorrectas. */
-export function entrar(cuerpo, ahora = new Date()) {
+export async function entrar(cuerpo, ahora = new Date()) {
   const { email, password } = cuerpo && typeof cuerpo === 'object' ? cuerpo : {};
   const dueno = typeof email === 'string'
     ? db.prepare('SELECT id, password_hash FROM duenos WHERE email = ?').get(email.trim().toLowerCase())
     : undefined;
   relleno ??= hashear('relleno');
-  const valida = coincide(typeof password === 'string' ? password : '', dueno?.password_hash ?? relleno);
+  const texto = typeof password === 'string' ? password.slice(0, 200) : '';
+  const valida = await coincideAsync(texto, dueno?.password_hash ?? relleno);
   if (!dueno || !valida) throw new ErrorApi(401, 'credenciales_incorrectas', 'El email o la contraseña no son correctos.');
   return { cuenta: leerCuenta(dueno.id), token: crearSesion(dueno.id, ahora) };
 }

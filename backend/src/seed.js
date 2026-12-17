@@ -1,9 +1,10 @@
 // Sección 5: platos, 56 días de histórico y 11 pedidos de hoy. Sin números aleatorios en las ventas.
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { CATEGORIAS_INICIALES, COCINA_PRUEBA, contrasenaDemo, hashear } from './cuenta.js';
+import { CATEGORIAS_INICIALES, PUESTOS_PRUEBA, contrasenaDemo, hashear } from './cuenta.js';
 import { db, DEMO, enTransaccion, leerPlatos, MESAS } from './db.js';
 import { decidir } from './decidir.js';
+import { asegurarPlatoMenu } from './menuDia.js';
 import { analizarNota } from './notas.js';
 
 // Categorías de la demo con id fijo (plan 7.3: Principales es la 2). Un registro nuevo crea las mismas, sin id fijo.
@@ -54,8 +55,11 @@ const SIN_REVISAR = 14;
 
 // Los platos del seed tienen dibujo propio; los del editor, la imagen genérica (decisión 17).
 const CON_DIBUJO = new Set(PLATOS.map(([id]) => id));
-export const imagenDe = (plato) =>
-  plato.restaurante_id === DEMO && CON_DIBUJO.has(plato.id) ? `/platos/${plato.id}.svg` : '/platos/generico.svg';
+// Etapa 7 (plan 14): con foto subida, su URL versionada (cambia al subir otra, así no se queda la vieja en caché).
+export const imagenDe = (plato) => {
+  if (plato.foto_version) return `/api/r/${plato.restaurante_id}/platos/${plato.id}/foto?v=${plato.foto_version}`;
+  return plato.restaurante_id === DEMO && CON_DIBUJO.has(plato.id) ? `/platos/${plato.id}.svg` : '/platos/generico.svg';
+};
 
 const FACTOR_DIA = [1.2, 0.7, 0.8, 0.9, 1, 1.3, 1.5]; // de domingo a sábado
 const VARIACION = [0.9, 1, 1.1];
@@ -69,13 +73,15 @@ function guardarCuentaDePrueba(ahora) {
   ).run(EMAIL_DEMO, hashear(contrasenaDemo()), DEMO, ahora.toISOString());
 }
 
-// El restaurante se crea una vez: reiniciar no toca su nombre ni su clave de cocina (la gestiona el dueño).
+// El restaurante se crea una vez: reiniciar no toca su nombre ni los códigos de sus puestos (los gestiona el dueño).
+// Etapa 9: clave_cocina_hash ya no se usa; los códigos van en la tabla puestos.
 function sembrarRestaurante(ahora) {
   db.prepare(
-    `INSERT INTO restaurantes (id, nombre, mesas, cocina_usuario, clave_cocina_hash, creado_en) VALUES (?, 'La Comanda', ?, ?, ?, ?)
+    `INSERT INTO restaurantes (id, nombre, mesas, clave_cocina_hash, creado_en, auto_abrir) VALUES (?, 'La Comanda', ?, NULL, ?, 1)
      ON CONFLICT (id) DO NOTHING`,
-  ).run(DEMO, MESAS, COCINA_PRUEBA.usuario, hashear(COCINA_PRUEBA.clave), ahora.toISOString());
+  ).run(DEMO, MESAS, ahora.toISOString());
   guardarCuentaDePrueba(ahora);
+  completarPuestosDemo(ahora);
   const categoria = db.prepare('INSERT INTO categorias (id, restaurante_id, nombre, orden) VALUES (?, ?, ?, ?)');
   CATEGORIAS_INICIALES.forEach((nombre, i) => categoria.run(i + 1, DEMO, nombre, i + 1));
 }
@@ -169,8 +175,13 @@ export function sembrar(ahora = new Date()) {
     const deDemo = `IN (SELECT numero FROM pedidos WHERE restaurante_id = '${DEMO}')`;
     db.exec(`DELETE FROM lineas WHERE pedido_numero ${deDemo}`);
     db.exec(`DELETE FROM ingredientes WHERE plato_id IN (SELECT id FROM platos WHERE restaurante_id = '${DEMO}')`);
-    for (const tabla of ['pedidos', 'platos', 'categorias']) db.exec(`DELETE FROM ${tabla} WHERE restaurante_id = '${DEMO}'`);
+    // Etapa 10: las sesiones de mesa se van con sus tokens (ON DELETE CASCADE).
+    for (const tabla of ['pedidos', 'cobros', 'llamadas', 'sesiones_mesa', 'platos', 'categorias']) {
+      db.exec(`DELETE FROM ${tabla} WHERE restaurante_id = '${DEMO}'`);
+    }
     sembrarRestaurante(ahora);
+    // Etapa 10 (plan 18): en la demo, el primer escaneo del QR abre la mesa.
+    db.prepare('UPDATE restaurantes SET auto_abrir = 1 WHERE id = ?').run(DEMO);
     sembrarPlatos();
     const insertar = crearInsertor();
     sembrarHistorico(insertar, hoy);
@@ -178,16 +189,135 @@ export function sembrar(ahora = new Date()) {
       const enviado = new Date(ahora.getTime() - minutos * 60_000).toISOString();
       insertar({ mesa, estado, enviado, fecha: hoy, lineas });
     }
+    sembrarCobros(ahora, hoy);
+    sembrarSesiones(ahora);
+    completarEtapa6(ahora, true);
   });
+}
+
+// ---- Etapa 6 (plan 13.2) ----
+
+const MENU_SEED = {
+  activo: true, precio_centimos: 1350, descripcion: 'Pan, bebida y postre o café', primeros: [2, 3], segundos: [7, 8, 12], postres: [13, 16],
+};
+const ZONAS_SEED = [{ nombre: 'Comedor', desde: 1, hasta: 8 }, { nombre: 'Terraza', desde: 9, hasta: 13 }, { nombre: 'Barra', desde: 14, hasta: 15 }];
+
+/**
+ * Deja el restaurante de prueba como pide la etapa 6: marca, zonas, Bebidas a barra, «Tarta del día» agotada,
+ * menú del día con su plato oculto, estado de barra de los pedidos con bebidas y la mesa 9 pidiendo la cuenta.
+ * `reinicio`: viene de sembrar() (todo de nuevo). Si no, solo se hace una vez, en una base que aún no tiene menú del día,
+ * y no pisa la marca ni las zonas que el dueño ya haya puesto. No abre transacción.
+ */
+export function completarEtapa6(ahora, reinicio) {
+  const r = db.prepare('SELECT * FROM restaurantes WHERE id = ?').get(DEMO);
+  if (!r || (!reinicio && r.menu_dia !== null)) return;
+
+  if (reinicio || (r.color === 'azul' && r.lema === '')) {
+    db.prepare("UPDATE restaurantes SET color = 'granate', lema = 'Cocina de mercado y tapas' WHERE id = ?").run(DEMO);
+  }
+  if (reinicio || r.zonas === null) {
+    // Si el dueño ha bajado el número de mesas, las zonas se recortan a las que tiene.
+    const zonas = ZONAS_SEED.filter((z) => z.desde <= r.mesas).map((z) => ({ ...z, hasta: Math.min(z.hasta, r.mesas) }));
+    db.prepare('UPDATE restaurantes SET zonas = ? WHERE id = ?').run(JSON.stringify(zonas), DEMO);
+  }
+  db.prepare("UPDATE categorias SET destino = 'barra' WHERE restaurante_id = ? AND nombre = 'Bebidas'").run(DEMO);
+  db.prepare("UPDATE platos SET agotado = 1 WHERE restaurante_id = ? AND nombre = 'Tarta del día' AND oculto = 0").run(DEMO);
+
+  const visibles = new Set(db.prepare('SELECT id FROM platos WHERE restaurante_id = ? AND oculto = 0').all(DEMO).map((p) => p.id));
+  const [primeros, segundos, postres] = [MENU_SEED.primeros, MENU_SEED.segundos, MENU_SEED.postres]
+    .map((lista) => lista.filter((id) => visibles.has(id)));
+  const menu = { ...MENU_SEED, activo: primeros.length > 0 && segundos.length > 0, primeros, segundos, postres };
+  db.prepare('UPDATE restaurantes SET menu_dia = ? WHERE id = ?').run(JSON.stringify(menu), DEMO);
+  asegurarPlatoMenu(DEMO, menu.precio_centimos);
+
+  // Rondas con bebidas: la barra va a la par que el pedido (en el seed, servidas salvo la mesa 2, que está lista).
+  db.prepare(
+    `UPDATE pedidos SET estado_barra = CASE estado WHEN 'servido' THEN 'servido' WHEN 'listo' THEN 'listo' ELSE 'recibido' END
+     WHERE restaurante_id = ? AND estado_barra IS NULL AND estado IN ('recibido', 'preparando', 'listo', 'servido')
+       AND EXISTS (SELECT 1 FROM lineas l JOIN platos p ON p.id = l.plato_id JOIN categorias c ON c.id = p.categoria_id
+                   WHERE l.pedido_numero = pedidos.numero AND p.oculto = 0 AND c.destino = 'barra')`,
+  ).run(DEMO);
+
+  if (r.mesas >= 9 && !db.prepare('SELECT 1 FROM llamadas WHERE restaurante_id = ? LIMIT 1').get(DEMO)) {
+    db.prepare("INSERT INTO llamadas (restaurante_id, mesa, tipo, creada_en) VALUES (?, 9, 'cuenta', ?)")
+      .run(DEMO, new Date(ahora.getTime() - 3 * 60_000).toISOString());
+  }
+}
+
+// F25: [mesa, método, minutos atrás]. Las demás mesas de hoy quedan con la cuenta abierta para la demo.
+const COBRADAS_HOY = [[1, 'efectivo', 20], [3, 'tarjeta', 30], [5, 'efectivo', 35], [6, 'tarjeta', 45]];
+
+function sembrarCobros(ahora, hoy) {
+  const total = db.prepare(
+    `SELECT COALESCE(SUM(l.cantidad * l.precio_centimos), 0) AS total FROM lineas l JOIN pedidos pe ON pe.numero = l.pedido_numero
+     WHERE pe.restaurante_id = '${DEMO}' AND pe.fecha = ? AND pe.mesa = ?`,
+  );
+  const cobro = db.prepare(
+    `INSERT INTO cobros (restaurante_id, mesa, metodo, total_centimos, cobrado_en, fecha) VALUES ('${DEMO}', ?, ?, ?, ?, ?)`,
+  );
+  const marcar = db.prepare(`UPDATE pedidos SET cobro_id = ? WHERE restaurante_id = '${DEMO}' AND fecha = ? AND mesa = ?`);
+  for (const [mesa, metodo, minutos] of COBRADAS_HOY) {
+    const cobrado = new Date(ahora.getTime() - minutos * 60_000).toISOString();
+    const { lastInsertRowid } = cobro.run(mesa, metodo, total.get(hoy, mesa).total, cobrado, hoy);
+    marcar.run(lastInsertRowid, hoy, mesa);
+  }
+}
+
+/**
+ * Etapa 10 (plan 18): las mesas de hoy que aún no han pagado están abiertas, con algún móvil unido
+ * (tokens que nadie conoce: para pedir desde ellas hay que escanear el QR y unirse).
+ */
+function sembrarSesiones(ahora) {
+  const cobradas = new Set(COBRADAS_HOY.map(([mesa]) => mesa));
+  const sesion = db.prepare(
+    `INSERT INTO sesiones_mesa (restaurante_id, mesa, abierta_en, abierta_por, ultima_actividad) VALUES ('${DEMO}', ?, ?, 'qr', ?)`,
+  );
+  const token = db.prepare('INSERT INTO tokens_sesion (token_hash, sesion_id, creado_en) VALUES (?, ?, ?)');
+  for (const [mesa, , minutos] of HOY) {
+    if (cobradas.has(mesa)) continue;
+    const abierta = new Date(ahora.getTime() - (minutos + 5) * 60_000).toISOString();
+    const actividad = new Date(ahora.getTime() - minutos * 60_000).toISOString();
+    const { lastInsertRowid } = sesion.run(mesa, abierta, actividad);
+    for (let i = 0; i < 1 + (mesa % 3); i++) {
+      token.run(createHash('sha256').update(randomUUID()).digest('hex'), lastInsertRowid, abierta);
+    }
+  }
+}
+
+/**
+ * Etapa 9 (plan 17.2): el restaurante de prueba tiene «TPV 1» (tpv1demo), «TPV 2» (tpv2demo), «Cocina» (cocina1234)
+ * y «Barra» (barra1234). Completa lo que falte sin pisar los códigos que ya haya puesto el dueño:
+ * - TPV: el primero y el segundo (por orden de creación) reciben su código si no lo tienen; si faltan, se crean.
+ * - Cocina: si ningún puesto de cocina tiene código, el primero recibe el de prueba; si no hay ninguno, se crea.
+ * - Barra: el primero que no tiene código o aún comparte el de cocina (lo heredó en la migración) recibe el suyo.
+ */
+function completarPuestosDemo(ahora) {
+  const puestos = db.prepare('SELECT * FROM puestos WHERE restaurante_id = ? ORDER BY id').all(DEMO);
+  const crear = db.prepare('INSERT INTO puestos (restaurante_id, tipo, nombre, clave_hash, creado_en) VALUES (?, ?, ?, ?, ?)');
+  const poner = db.prepare('UPDATE puestos SET clave_hash = ? WHERE id = ?');
+  const deTipo = (tipo) => puestos.filter((p) => p.tipo === tipo);
+
+  PUESTOS_PRUEBA.filter((p) => p.tipo === 'tpv').forEach((prueba, i) => {
+    const actual = deTipo('tpv')[i];
+    if (!actual) crear.run(DEMO, 'tpv', prueba.nombre, hashear(prueba.clave), ahora.toISOString());
+    else if (actual.clave_hash === null) poner.run(hashear(prueba.clave), actual.id);
+  });
+
+  const cocina = PUESTOS_PRUEBA.find((p) => p.tipo === 'cocina');
+  const cocinas = deTipo('cocina');
+  if (!cocinas.length) crear.run(DEMO, 'cocina', cocina.nombre, hashear(cocina.clave), ahora.toISOString());
+  else if (cocinas.every((p) => p.clave_hash === null)) poner.run(hashear(cocina.clave), cocinas[0].id);
+  // Plan 17.4: sin puesto de barra; la barra se lleva desde el TPV.
 }
 
 // Al arrancar: siembra si no hay restaurante de prueba; si ya lo hay, renueva la contraseña de la cuenta de prueba.
 export function sembrarSiVacio(ahora = new Date()) {
   if (!db.prepare('SELECT 1 FROM platos WHERE restaurante_id = ? LIMIT 1').get(DEMO)) return sembrar(ahora);
   guardarCuentaDePrueba(ahora);
-  // Una base de antes de la cuenta de cocina: el restaurante de prueba recibe la suya.
-  db.prepare('UPDATE restaurantes SET cocina_usuario = ?, clave_cocina_hash = ? WHERE id = ? AND cocina_usuario IS NULL')
-    .run(COCINA_PRUEBA.usuario, hashear(COCINA_PRUEBA.clave), DEMO);
+  // Etapa 9: el restaurante de prueba recibe los puestos y códigos que le falten. Los que puso el dueño no se tocan.
+  enTransaccion(() => completarPuestosDemo(ahora));
+  // Una base de antes de la etapa 6 se completa una vez, sin borrar nada.
+  enTransaccion(() => completarEtapa6(ahora, false));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) sembrar();

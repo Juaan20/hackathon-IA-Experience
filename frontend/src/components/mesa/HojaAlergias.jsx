@@ -1,10 +1,12 @@
 import { botonPrincipal } from '../../estilos.js'
 import { useIdioma } from '../../idioma.js'
 import AlergenoIcono from '../AlergenoIcono.jsx'
+import { choqueConVegano } from './choqueDieta.js'
 import HojaCliente from './HojaCliente.jsx'
 
-export default function HojaAlergias({ alergenos, marcadas, alCambiar, alCerrar }) {
-  const { t, nombres } = useIdioma()
+export default function HojaAlergias({ alergenos, marcadas, dieta = null, alCambiar, alCerrar }) {
+  const { t, nombres, unir } = useIdioma()
+  const choque = choqueConVegano(dieta, marcadas)
   return (
     <HojaCliente titulo={t.tituloAlergias} alCerrar={alCerrar}>
       <form method="dialog">
@@ -31,6 +33,11 @@ export default function HojaAlergias({ alergenos, marcadas, alCambiar, alCerrar 
             })}
           </div>
         </fieldset>
+        {choque.length > 0 && (
+          <p className="mt-3 rounded-xl border-2 border-revisar-borde bg-revisar p-3 text-sm font-semibold">
+            {t.choqueDieta(t.vegano, unir(nombres(choque, alergenos)))}
+          </p>
+        )}
         <div className="sticky bottom-0 bg-papel py-3">
           <button className={botonPrincipal}>{t.hecho}</button>
         </div>

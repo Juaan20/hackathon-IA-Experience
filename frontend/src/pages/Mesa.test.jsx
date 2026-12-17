@@ -212,6 +212,51 @@ test('la ficha muestra el sello Vegano o Vegetariano solo si está marcado y se 
   expect(within(screen.getByRole('dialog')).getByText('Vegan')).toBeVisible()
 })
 
+test('la dieta elegida se ve en la carta: aviso, platos que coinciden resaltados y el resto atenuados', async () => {
+  leerCarta.mockResolvedValue({
+    ...CARTA,
+    platos: CARTA.platos.map((p) => (p.id === 7 ? { ...p, vegano: true, vegetariano: true }
+      : p.id === 12 ? { ...p, vegano: false, vegetariano: true } : p)),
+  })
+  abrirMesa()
+  await pulsar('Dieta')
+  await usuario.click(within(screen.getByRole('dialog', { name: 'Mi dieta' })).getByRole('radio', { name: 'Vegano' }))
+  await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Hecho' }))
+
+  const aviso = screen.getByRole('region', { name: 'Tu dieta: Vegano' })
+  expect(aviso).toHaveTextContent('1 de 3 platos marcados como Vegano')
+  expect(aviso).toHaveTextContent(/los demás se atenúan/)
+
+  const arroz = screen.getByRole('button', { name: /^Arroz meloso/ })
+  expect(arroz).toHaveTextContent('Marcado como Vegano')
+  expect(arroz).not.toHaveClass('opacity-60')
+  const pollo = screen.getByRole('button', { name: /^Pollo asado/ })
+  expect(pollo).toHaveTextContent('No marcado como Vegano')
+  expect(pollo).toHaveClass('opacity-60')
+  const tarta = screen.getByRole('button', { name: /^Tarta del día/ })
+  expect(tarta).toHaveTextContent('No marcado como Vegano')
+})
+
+test('avisa si se marcan Vegano y alergia a la leche o los huevos, sin bloquear', async () => {
+  abrirMesa()
+  await pulsar('Mis alergias: 0')
+  const alergias = within(screen.getByRole('dialog', { name: 'Mis alergias' }))
+  await usuario.click(alergias.getByRole('checkbox', { name: /leche/i }))
+  await usuario.click(alergias.getByRole('button', { name: 'Hecho' }))
+
+  await pulsar('Dieta')
+  const hojaDieta = within(screen.getByRole('dialog', { name: 'Mi dieta' }))
+  await usuario.click(hojaDieta.getByRole('radio', { name: 'Vegano' }))
+  expect(hojaDieta.getByText(/Has marcado Vegano y alergia a leche/)).toBeVisible()
+  // No bloquea: se puede guardar igualmente.
+  await usuario.click(hojaDieta.getByRole('button', { name: 'Hecho' }))
+  expect(screen.getByRole('button', { name: 'Dieta: Vegano' })).toBeVisible()
+
+  await pulsar('Mis alergias: 1')
+  const hojaAlergias = within(screen.getByRole('dialog', { name: 'Mis alergias' }))
+  expect(hojaAlergias.getByText(/Has marcado Vegano y alergia a leche/)).toBeVisible()
+})
+
 test('en inglés, los ejemplos y la respuesta del asistente salen en inglés', async () => {
   localStorage.setItem('comanda:idioma', 'en')
   preguntarAsistente.mockResolvedValue({

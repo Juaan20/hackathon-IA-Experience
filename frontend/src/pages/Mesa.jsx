@@ -339,7 +339,7 @@ export default function Mesa() {
                   {menuDia && cambiando === null && (
                     <TarjetaMenu menu={menuDia} enPedido={pedido.menus.length} alElegir={() => setHoja({ menu: true, indice: null })} />
                   )}
-                  <ListaPlatos carta={carta} misAlergias={misAlergias} alElegir={(plato) => setHoja({ plato, indice: cambiando })} />
+                  <ListaPlatos carta={carta} misAlergias={misAlergias} dieta={dieta} alElegir={(plato) => setHoja({ plato, indice: cambiando })} />
                 </>
               ) : (
                 <div role="status" aria-label={t.cargandoCarta} className="space-y-2.5 px-3 pt-3">
@@ -378,10 +378,10 @@ export default function Mesa() {
         </main>
 
         {hoja?.alergiasAntes && (
-          <HojaAlergias alergenos={alergenos} marcadas={misAlergias} alCambiar={guardarAlergias} alCerrar={cerrarAlergias} />
+          <HojaAlergias alergenos={alergenos} marcadas={misAlergias} dieta={dieta} alCambiar={guardarAlergias} alCerrar={cerrarAlergias} />
         )}
         {hoja?.dieta && (
-          <HojaDieta dieta={dieta} alCambiar={guardarDieta} alCerrar={() => setHoja(null)} />
+          <HojaDieta dieta={dieta} marcadas={misAlergias} alergenos={alergenos} alCambiar={guardarDieta} alCerrar={() => setHoja(null)} />
         )}
         {hoja?.plato && (
           <HojaPlato

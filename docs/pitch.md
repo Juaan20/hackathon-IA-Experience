@@ -1,6 +1,5 @@
 # Pitch · La nota que no se pierde
 
-> **BORRADOR.** Escrito el 16/12/2026 a partir de la documentación (`plan.md`, `planIA.md`, `02-investigacion.md`, `04-jurado.md`). **Todavía no hay código de front ni de la mayor parte del back:** todo lo que se cuenta aquí es lo que el plan dice que hará. Antes de presentar, repasad la lista "Pendiente de confirmar" del final.
 > Duración supuesta: 3 minutos (no constan las bases). Criterios del jurado: supuestos, los de `01-requisitos.md`, sección 3.
 
 ## Reglas para quien hable

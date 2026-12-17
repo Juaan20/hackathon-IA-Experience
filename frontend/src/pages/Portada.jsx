@@ -71,9 +71,9 @@ export default function Portada() {
             <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-linea p-3.5">
               <div>
                 <strong className="block">Ensalada de quinoa</strong>
-                <small className="text-tinta-suave">Sin alérgenos declarados</small>
+                <small className="text-tinta-suave">Ningún alérgeno declarado por el local</small>
               </div>
-              <span className="rounded-full bg-exito px-2.5 py-1 text-xs font-bold text-white">OK</span>
+              <span className="rounded-full bg-exito px-2.5 py-1 text-xs font-bold text-white">Informado</span>
             </div>
             <div className="rounded-xl bg-boli p-3.5 text-center font-bold text-white">Enviar a cocina</div>
           </div>

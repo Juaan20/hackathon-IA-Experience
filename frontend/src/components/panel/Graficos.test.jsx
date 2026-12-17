@@ -1,7 +1,7 @@
 // Panel visual: cifras de hoy, gráfica de 28 días, media por día de la semana y reparto por categoría.
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import Categorias from './Categorias.jsx'
 import Cifras from './Cifras.jsx'
 import GraficoSemana from './GraficoSemana.jsx'
@@ -29,8 +29,11 @@ test('la media por día no cuenta hoy y va de lunes a domingo', () => {
   expect(medias.find((m) => m.n === 3)).toEqual({ n: 3, dias: 3, media: 10000 })
 })
 
-test('las cifras de hoy comparan con el mismo día de la semana pasada', () => {
+test('las cifras de hoy comparan con el mismo día de la semana pasada', async () => {
+  // Las cifras animan de 0 al valor en 900 ms: se deja terminar la animación.
+  vi.useFakeTimers()
   render(<Cifras hoy={HOY} tendencia={{ dias: DIAS }} />)
+  await act(() => vi.advanceTimersByTimeAsync(1000))
   const ventas = screen.getByText('Ventas sin IVA').parentElement
   expect(ventas).toHaveTextContent('50,00 €')
   expect(ventas).toHaveTextContent('El miércoles pasado100,00 €')
